@@ -24,6 +24,20 @@ data class DesiDialogChoice(
     val onSelect: () -> Unit
 )
 
+
+data class DesiLiveStatPill(
+    val label: String,
+    val value: String,
+    val accentColor: Int
+)
+
+data class DesiLiveHubAction(
+    val emoji: String,
+    val title: String,
+    val subtitle: String,
+    val onExecute: () -> String
+)
+
 object DesiTheme {
 
     // Royal Desi Peacock & Saffron Gold Palette
@@ -385,6 +399,131 @@ object DesiTheme {
             ))
         }
         dialog.setContentView(wrapper)
+        dialog.window?.setLayout(
+            (activity.resources.displayMetrics.widthPixels * 0.95f).toInt(),
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        dialog.show()
+        LiveAnimations.popIn(card)
+    }
+
+    /**
+     * Zero-lag Live Action Hub: tapping any action executes immediately and updates
+     * the stats header, feedback banner, and action list in-place in 0ms without closing!
+     */
+    fun showLiveActionHub(
+        activity: Activity,
+        title: String,
+        subtitleProvider: () -> String,
+        statsProvider: () -> List<DesiLiveStatPill>,
+        actionsProvider: () -> List<DesiLiveHubAction>,
+        onClose: (() -> Unit)? = null
+    ) {
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        lateinit var subtitleView: TextView
+        lateinit var statsStrip: LinearLayout
+        lateinit var feedbackView: TextView
+        lateinit var listContainer: LinearLayout
+
+        fun renderLiveContent() {
+            subtitleView.text = subtitleProvider()
+
+            statsStrip.removeAllViews()
+            statsProvider().forEach { st ->
+                val box = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    background = rounded(BG_CARD, 14, activity, strokeColor = BORDER_SUBTLE)
+                    setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 8), dp(activity, 8))
+                    addView(label(activity, st.label, 10.5f, TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+                    addView(label(activity, st.value, 13.5f, st.accentColor, bold = true, gravity = Gravity.CENTER).apply {
+                        setPadding(0, dp(activity, 2), 0, 0)
+                    })
+                }
+                statsStrip.addView(box, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(dp(activity, 3), 0, dp(activity, 3), 0)
+                })
+            }
+
+            listContainer.removeAllViews()
+            actionsProvider().forEach { act ->
+                val row = buildActionRow(activity, act.emoji, act.title, act.subtitle, BG_CARD) {
+                    val feedback = act.onExecute()
+                    feedbackView.text = feedback
+                    feedbackView.visibility = View.VISIBLE
+                    feedbackView.alpha = 0.6f
+                    feedbackView.animate().alpha(1f).setDuration(120L).start()
+                    renderLiveContent()
+                }
+                listContainer.addView(row, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 0, 0, dp(activity, 8)) })
+            }
+        }
+
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(BG_SURFACE, 24, activity, strokeColor = GOLD, strokeDp = 1)
+            setPadding(dp(activity, 18), dp(activity, 18), dp(activity, 18), dp(activity, 16))
+
+            addView(label(activity, title, 17f, GOLD, bold = true))
+
+            subtitleView = label(activity, "", 12f, TEXT_SECONDARY).apply {
+                setPadding(0, dp(activity, 3), 0, dp(activity, 10))
+            }
+            addView(subtitleView)
+
+            statsStrip = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            addView(statsStrip, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, dp(activity, 10)) })
+
+            feedbackView = label(activity, "", 12.5f, STAT_HAPPY, bold = true, gravity = Gravity.CENTER).apply {
+                background = rounded(BG_CARD_ALT, 12, activity, strokeColor = BORDER_GOLD)
+                setPadding(dp(activity, 10), dp(activity, 8), dp(activity, 10), dp(activity, 8))
+                visibility = View.GONE
+            }
+            addView(feedbackView, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, dp(activity, 10)) })
+
+            listContainer = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+            val scroll = ScrollView(activity).apply { addView(listContainer) }
+            addView(scroll, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            ))
+
+            val doneBtn = primaryButton(activity, "DONE") {
+                dialog.dismiss()
+                onClose?.invoke()
+            }
+            addView(doneBtn, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, dp(activity, 6), 0, 0) })
+        }
+
+        renderLiveContent()
+
+        val wrapper = LinearLayout(activity).apply {
+            setPadding(dp(activity, 14), dp(activity, 14), dp(activity, 14), dp(activity, 14))
+            addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        dialog.setContentView(wrapper)
+        dialog.setOnCancelListener { onClose?.invoke() }
         dialog.window?.setLayout(
             (activity.resources.displayMetrics.widthPixels * 0.95f).toInt(),
             LinearLayout.LayoutParams.WRAP_CONTENT

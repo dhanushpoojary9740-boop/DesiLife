@@ -19,6 +19,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import com.desilife.app.LegacyManagerBridge
+import com.desilife.app.MainActivity
 import com.desilife.app.core.DesiChallengesManager
 import com.desilife.app.core.DesiCinemaStudio
 import com.desilife.app.core.DesiStartupTank
@@ -176,6 +177,14 @@ class DesiShellController(private val activity: Activity) {
         bannerOverlay?.showBanner(message, color)
     }
 
+    private fun setShellView(view: View) {
+        if (activity is MainActivity) {
+            activity.setShellContentView(view)
+        } else {
+            activity.setContentView(view)
+        }
+    }
+
     private fun configureSystemBars() {
         activity.window.statusBarColor = DesiTheme.BG_DEEP
         activity.window.navigationBarColor = DesiTheme.BG_SURFACE
@@ -315,7 +324,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v3.5 • UNICORN TANK, CHALLENGES & DYNASTY", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v3.6 • INSTANT ENGINE & LIVE WELLNESS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -325,7 +334,7 @@ class DesiShellController(private val activity: Activity) {
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        activity.setContentView(rootFrame)
+        setShellView(rootFrame)
     }
 
     // =========================================================================
@@ -482,7 +491,7 @@ class DesiShellController(private val activity: Activity) {
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        activity.setContentView(rootFrame)
+        setShellView(rootFrame)
     }
 
     private fun createStyledSpinner(items: Array<String>): Spinner {
@@ -604,7 +613,7 @@ class DesiShellController(private val activity: Activity) {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
-        activity.setContentView(rootFrame)
+        setShellView(rootFrame)
         lastDisplayedCash = engine.money
         refreshShellUI(rebuildTab = true)
     }
@@ -723,7 +732,13 @@ class DesiShellController(private val activity: Activity) {
                 setPadding(0, DesiTheme.dp(activity, 4), 0, DesiTheme.dp(activity, 2))
 
                 val cFame = DesiTheme.pill(activity, "🌟 Fame 0%", DesiTheme.BG_CARD, DesiTheme.GOLD, strokeColor = DesiTheme.BORDER_SUBTLE)
-                val cStress = DesiTheme.pill(activity, "🌿 Stress 20%", DesiTheme.BG_CARD, DesiTheme.STAT_STRESS, strokeColor = DesiTheme.BORDER_SUBTLE)
+                val cStress = DesiTheme.pill(activity, "🌿 Stress 20%", DesiTheme.BG_CARD, DesiTheme.STAT_STRESS, strokeColor = DesiTheme.BORDER_SUBTLE).apply {
+                    isClickable = true
+                    setOnClickListener {
+                        LiveAnimations.bounceTap(this)
+                        bridge.openMentalHealth()
+                    }
+                }
                 val cSeason = DesiTheme.pill(activity, "☀️ Summer • 📈", DesiTheme.BG_CARD, DesiTheme.TEXT_PRIMARY, strokeColor = DesiTheme.BORDER_SUBTLE).apply {
                     isClickable = true
                     setOnClickListener {
@@ -918,7 +933,7 @@ class DesiShellController(private val activity: Activity) {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
         view.alpha = 0f
-        view.animate().alpha(1f).setDuration(180L).start()
+        view.animate().alpha(1f).setDuration(95L).start()
     }
 
     // =========================================================================
@@ -1668,10 +1683,17 @@ class DesiShellController(private val activity: Activity) {
     }
 
     private fun runPostBirthdayEvents() {
-        bridge.runAnnualHealthAndMentalCheck {
-            refreshShellUI(rebuildTab = true)
-            triggerInteractiveScenario()
-        }
+        bridge.runAnnualHealthAndMentalCheck(
+            onWarning = { warn ->
+                if (!warn.isNullOrBlank()) {
+                    showBanner(warn, DesiTheme.STAT_HEALTH)
+                }
+            },
+            onDone = {
+                refreshShellUI(rebuildTab = true)
+                triggerInteractiveScenario()
+            }
+        )
     }
 
     private fun triggerInteractiveScenario() {

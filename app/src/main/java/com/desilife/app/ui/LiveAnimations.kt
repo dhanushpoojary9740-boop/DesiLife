@@ -545,7 +545,7 @@ class AnimatedStatBar(
                 fillView.requestLayout()
             } else {
                 ValueAnimator.ofInt(fromW, toW).apply {
-                    duration = 420L
+                    duration = 165L
                     interpolator = DecelerateInterpolator()
                     addUpdateListener { anim ->
                         fillView.layoutParams = fillView.layoutParams.apply {
@@ -656,12 +656,12 @@ object LiveAnimations {
         view.animate()
             .scaleX(0.93f)
             .scaleY(0.93f)
-            .setDuration(75L)
+            .setDuration(45L)
             .withEndAction {
                 view.animate()
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(170L)
+                    .setDuration(110L)
                     .setInterpolator(OvershootInterpolator(2.2f))
                     .start()
             }
@@ -676,8 +676,8 @@ object LiveAnimations {
             .alpha(1f)
             .scaleX(1f)
             .scaleY(1f)
-            .setDuration(240L)
-            .setInterpolator(OvershootInterpolator(1.3f))
+            .setDuration(140L)
+            .setInterpolator(OvershootInterpolator(1.15f))
             .start()
     }
 
@@ -687,8 +687,8 @@ object LiveAnimations {
         view.animate()
             .alpha(1f)
             .translationY(0f)
-            .setStartDelay((index * 35L).coerceAtMost(220L))
-            .setDuration(240L)
+            .setStartDelay((index * 14L).coerceAtMost(90L))
+            .setDuration(135L)
             .setInterpolator(DecelerateInterpolator())
             .start()
     }
@@ -714,7 +714,7 @@ object LiveAnimations {
             return
         }
         ValueAnimator.ofInt(fromValue, toValue).apply {
-            duration = 520L
+            duration = 210L
             interpolator = DecelerateInterpolator()
             addUpdateListener { anim ->
                 val v = anim.animatedValue as Int
