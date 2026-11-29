@@ -123,7 +123,6 @@ class DesiShellController(private val activity: Activity) {
 
     fun onCreate() {
         DesiTheme.loadSavedPalette(activity)
-        configureSystemBars()
 
         bridge = LegacyManagerBridge(
             activity = activity,
@@ -248,68 +247,95 @@ class DesiShellController(private val activity: Activity) {
             activity.setContentView(view)
         }
         configureSystemBars()
-        view.post { view.requestApplyInsets() }
+        view.post {
+            runCatching { view.requestApplyInsets() }
+        }
     }
 
     private fun configureSystemBars() {
-        val window = activity.window
-        if (Build.VERSION.SDK_INT >= 30) {
-            // Android 15+ enforces edge-to-edge for targetSdk 35; embrace it cleanly and pad foreground UI via WindowInsets
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.setSystemBarsAppearance(
-                0,
-                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            run {
-                window.statusBarColor = DesiTheme.BG_DEEP
-                window.navigationBarColor = DesiTheme.BG_SURFACE
-                if (Build.VERSION.SDK_INT >= 23) {
-                    var flags = window.decorView.systemUiVisibility
-                    flags = flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
-                    window.decorView.systemUiVisibility = flags
+        runCatching {
+            val window = activity.window ?: return
+            val decor = window.decorView
+            if (Build.VERSION.SDK_INT >= 30) {
+                window.setDecorFitsSystemWindows(false)
+                // Always access insetsController after DecorView is attached to avoid PhoneWindow NPE
+                decor.post {
+                    runCatching {
+                        window.insetsController?.setSystemBarsAppearance(
+                            0,
+                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                        )
+                    }
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                run {
+                    window.statusBarColor = DesiTheme.BG_DEEP
+                    window.navigationBarColor = DesiTheme.BG_SURFACE
+                    if (Build.VERSION.SDK_INT >= 23) {
+                        var flags = decor.systemUiVisibility
+                        flags = flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+                        decor.systemUiVisibility = flags
+                    }
                 }
             }
         }
     }
 
-    private fun applySafeSystemInsets(target: View, includeIme: Boolean = false) {
-        val baseLeft = target.paddingLeft
-        val baseTop = target.paddingTop
-        val baseRight = target.paddingRight
-        val baseBottom = target.paddingBottom
+    private fun extractSafeInsets(insets: WindowInsets?, includeIme: Boolean): IntArray {
+        if (insets == null) return intArrayOf(0, 0, 0, 0)
+        return if (Build.VERSION.SDK_INT >= 30) {
+            var mask = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            if (includeIme) mask = mask or WindowInsets.Type.ime()
+            val safe = insets.getInsets(mask)
+            intArrayOf(safe.left, safe.top, safe.right, safe.bottom)
+        } else {
+            @Suppress("DEPRECATION")
+            intArrayOf(
+                insets.systemWindowInsetLeft,
+                insets.systemWindowInsetTop,
+                insets.systemWindowInsetRight,
+                insets.systemWindowInsetBottom
+            )
+        }
+    }
 
-        target.setOnApplyWindowInsetsListener { v, insets ->
-            val left: Int
-            val top: Int
-            val right: Int
-            val bottom: Int
-            if (Build.VERSION.SDK_INT >= 30) {
-                var mask = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
-                if (includeIme) mask = mask or WindowInsets.Type.ime()
-                val safe = insets.getInsets(mask)
-                left = safe.left
-                top = safe.top
-                right = safe.right
-                bottom = safe.bottom
-            } else {
-                @Suppress("DEPRECATION")
-                run {
-                    left = insets.systemWindowInsetLeft
-                    top = insets.systemWindowInsetTop
-                    right = insets.systemWindowInsetRight
-                    bottom = insets.systemWindowInsetBottom
+    private fun bindSafeSystemInsets(
+        hostRoot: View,
+        targets: List<View>,
+        includeIme: Boolean = false
+    ) {
+        val basePaddings = targets.map {
+            intArrayOf(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom)
+        }
+
+        fun applyInsetsNow(insets: WindowInsets?) {
+            val safe = extractSafeInsets(insets, includeIme)
+            targets.forEachIndexed { idx, target ->
+                val b = basePaddings[idx]
+                target.setPadding(
+                    b[0] + safe[0],
+                    b[1] + safe[1],
+                    b[2] + safe[2],
+                    b[3] + safe[3]
+                )
+            }
+        }
+
+        hostRoot.setOnApplyWindowInsetsListener { _, insets ->
+            runCatching { applyInsetsNow(insets) }
+            insets
+        }
+
+        // Immediate fallback for devices where insets arrived before listener attachment
+        hostRoot.post {
+            runCatching {
+                val rootInsets = hostRoot.rootWindowInsets ?: activity.window?.decorView?.rootWindowInsets
+                if (rootInsets != null) {
+                    applyInsetsNow(rootInsets)
                 }
             }
-            v.setPadding(
-                baseLeft + left,
-                baseTop + top,
-                baseRight + right,
-                baseBottom + bottom
-            )
-            insets
         }
     }
 
@@ -452,11 +478,11 @@ class DesiShellController(private val activity: Activity) {
             clipToPadding = false
             addView(content)
         }
-        applySafeSystemInsets(scroll, includeIme = false)
         rootFrame.addView(scroll, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
+        bindSafeSystemInsets(rootFrame, listOf(scroll), includeIme = false)
         setShellView(rootFrame)
     }
 
@@ -612,11 +638,11 @@ class DesiShellController(private val activity: Activity) {
             clipToPadding = false
             addView(content)
         }
-        applySafeSystemInsets(scroll, includeIme = true)
         rootFrame.addView(scroll, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
+        bindSafeSystemInsets(rootFrame, listOf(scroll), includeIme = true)
         setShellView(rootFrame)
     }
 
@@ -670,7 +696,6 @@ class DesiShellController(private val activity: Activity) {
         val column = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
         }
-        applySafeSystemInsets(column, includeIme = false)
         DesiPremiumFx.attachBlurTarget(column)
 
         column.addView(buildTopIdentityBar(), LinearLayout.LayoutParams(
@@ -721,7 +746,6 @@ class DesiShellController(private val activity: Activity) {
 
         // Layer 3: Sliding Glassmorphism Top Banner Overlay
         val banner = DesiBannerOverlay(activity)
-        applySafeSystemInsets(banner, includeIme = false)
         bannerOverlay = banner
         rootFrame.addView(banner, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
@@ -768,6 +792,7 @@ class DesiShellController(private val activity: Activity) {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
+        bindSafeSystemInsets(rootFrame, listOf(column, banner), includeIme = false)
         setShellView(rootFrame)
         lastDisplayedCash = engine.money
         refreshShellUI(rebuildTab = true)
