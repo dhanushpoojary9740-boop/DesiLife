@@ -10,6 +10,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -245,13 +247,69 @@ class DesiShellController(private val activity: Activity) {
         } else {
             activity.setContentView(view)
         }
+        configureSystemBars()
+        view.post { view.requestApplyInsets() }
     }
 
     private fun configureSystemBars() {
-        activity.window.statusBarColor = DesiTheme.BG_DEEP
-        activity.window.navigationBarColor = DesiTheme.BG_SURFACE
+        val window = activity.window
         if (Build.VERSION.SDK_INT >= 30) {
-            activity.window.setDecorFitsSystemWindows(true)
+            // Android 15+ enforces edge-to-edge for targetSdk 35; embrace it cleanly and pad foreground UI via WindowInsets
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.setSystemBarsAppearance(
+                0,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            run {
+                window.statusBarColor = DesiTheme.BG_DEEP
+                window.navigationBarColor = DesiTheme.BG_SURFACE
+                if (Build.VERSION.SDK_INT >= 23) {
+                    var flags = window.decorView.systemUiVisibility
+                    flags = flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+                    window.decorView.systemUiVisibility = flags
+                }
+            }
+        }
+    }
+
+    private fun applySafeSystemInsets(target: View, includeIme: Boolean = false) {
+        val baseLeft = target.paddingLeft
+        val baseTop = target.paddingTop
+        val baseRight = target.paddingRight
+        val baseBottom = target.paddingBottom
+
+        target.setOnApplyWindowInsetsListener { v, insets ->
+            val left: Int
+            val top: Int
+            val right: Int
+            val bottom: Int
+            if (Build.VERSION.SDK_INT >= 30) {
+                var mask = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+                if (includeIme) mask = mask or WindowInsets.Type.ime()
+                val safe = insets.getInsets(mask)
+                left = safe.left
+                top = safe.top
+                right = safe.right
+                bottom = safe.bottom
+            } else {
+                @Suppress("DEPRECATION")
+                run {
+                    left = insets.systemWindowInsetLeft
+                    top = insets.systemWindowInsetTop
+                    right = insets.systemWindowInsetRight
+                    bottom = insets.systemWindowInsetBottom
+                }
+            }
+            v.setPadding(
+                baseLeft + left,
+                baseTop + top,
+                baseRight + right,
+                baseBottom + bottom
+            )
+            insets
         }
     }
 
@@ -391,8 +449,10 @@ class DesiShellController(private val activity: Activity) {
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
+            clipToPadding = false
             addView(content)
         }
+        applySafeSystemInsets(scroll, includeIme = false)
         rootFrame.addView(scroll, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
@@ -549,8 +609,10 @@ class DesiShellController(private val activity: Activity) {
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
+            clipToPadding = false
             addView(content)
         }
+        applySafeSystemInsets(scroll, includeIme = true)
         rootFrame.addView(scroll, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
@@ -604,10 +666,11 @@ class DesiShellController(private val activity: Activity) {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
-        // Layer 1: Blur-capable Vertical BitLife Architecture
+        // Layer 1: Blur-capable Vertical BitLife Architecture (padded cleanly for status bar, camera cutout & nav bar)
         val column = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
         }
+        applySafeSystemInsets(column, includeIme = false)
         DesiPremiumFx.attachBlurTarget(column)
 
         column.addView(buildTopIdentityBar(), LinearLayout.LayoutParams(
@@ -658,6 +721,7 @@ class DesiShellController(private val activity: Activity) {
 
         // Layer 3: Sliding Glassmorphism Top Banner Overlay
         val banner = DesiBannerOverlay(activity)
+        applySafeSystemInsets(banner, includeIme = false)
         bannerOverlay = banner
         rootFrame.addView(banner, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
