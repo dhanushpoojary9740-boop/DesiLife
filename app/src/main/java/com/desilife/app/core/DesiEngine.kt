@@ -156,12 +156,44 @@ class DesiEngine(private val activity: Activity) {
         return next
     }
 
+    fun isSoundEnabled(): Boolean =
+        activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+            .getBoolean("ui_sound_fx", true)
+
+    fun toggleSoundEnabled(): Boolean {
+        val prefs = activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+        val next = !prefs.getBoolean("ui_sound_fx", true)
+        prefs.edit().putBoolean("ui_sound_fx", next).apply()
+        return next
+    }
+
+    fun recordNetWorthPoint() {
+        val nw = getNetWorth()
+        val old = save.getString("kt_nw_history", "") ?: ""
+        val list = if (old.isBlank()) mutableListOf() else old.split(",").mapNotNull { it.toLongOrNull() }.toMutableList()
+        list.add(nw)
+        val trimmed = if (list.size > 30) list.takeLast(30) else list
+        save.edit().putString("kt_nw_history", trimmed.joinToString(",")).apply()
+    }
+
+    fun getNetWorthHistory(): List<Long> {
+        val raw = save.getString("kt_nw_history", "") ?: ""
+        val list = if (raw.isBlank()) mutableListOf() else raw.split(",").mapNotNull { it.toLongOrNull() }.toMutableList()
+        val live = getNetWorth()
+        if (list.isEmpty() || list.last() != live) list.add(live)
+        return list
+    }
+
     fun getFormattedAge(): String {
         if (ageMonths == 0) return "$age ${if (age == 1) "yr" else "yrs"}"
         return "$age yr ${ageMonths}m"
     }
 
     fun getActiveRoleTag(): String {
+        val proCricketLv = DesiCricketCareer.getLevel(this)
+        if (proCricketLv >= 3) return "🏏 ${DesiCricketCareer.getLevelTitle(proCricketLv)}"
+        val cinemaTier = DesiCinemaStudio.getActorTier(this)
+        if (cinemaTier >= 2) return "🎬 ${DesiCinemaStudio.getActorTierTitle(cinemaTier)}"
         val mafiaRank = save.getInt("mafia_rank", 0)
         if (mafiaRank >= 3) return "♛ Underworld Boss"
         val office = save.getString("political_office", "Ordinary Citizen") ?: "Ordinary Citizen"
@@ -251,6 +283,7 @@ class DesiEngine(private val activity: Activity) {
         setStress(12)
 
         val monthName = listOf("January", "March", "May", "August", "October", "November").random()
+        recordNetWorthPoint()
         addLifeEvent("🍼 Born as $playerName in $city ($monthName). Family: $family. Talent: ${chosenTalent.displayName}.")
         saveGame()
     }
@@ -290,6 +323,7 @@ class DesiEngine(private val activity: Activity) {
         DesiLifeProfile.initNewLifeProfile(save, inheritedTalent, nextGeneration)
         DesiEconomyNewsEngine.initForNewLife(save)
         setStress(18)
+        recordNetWorthPoint()
         addLifeEvent("👑 Generation #$nextGeneration began! Inherited ${DesiLifeProfile.formatInr(inheritedCash.toLong())} from $parentName.")
         saveGame()
     }
@@ -603,8 +637,13 @@ class DesiEngine(private val activity: Activity) {
             .putInt("kt_lottery_tickets_year", 0)
             .putInt("kt_superover_year", 0)
             .putInt("kt_flashtrade_year", 0)
+            .putInt("kt_quiz_year", 0)
+            .putInt("kt_lockpick_year", 0)
             .putBoolean("kt_festival_claimed_year", false)
             .apply()
+
+        DesiCinemaStudio.onAnnualReset(this)
+        DesiCricketCareer.onAnnualReset(this)
 
         // Advance Indian Economy Cycle, Season & Bullion Prices
         val econLog = DesiEconomyNewsEngine.advanceYear(this)
@@ -678,7 +717,7 @@ class DesiEngine(private val activity: Activity) {
         money = romanceTick.newMoney
         romanceTick.logMessage?.let { addLifeEvent("❤️ $it") }
 
-        getNetWorth()
+        recordNetWorthPoint()
         saveGame()
         return highlights
     }
