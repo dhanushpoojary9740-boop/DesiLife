@@ -1574,3 +1574,417 @@ class LiveDestinyWheelView(
         canvas.drawPath(pointerPath, pointerPaint)
     }
 }
+
+
+/**
+ * 60fps Sriharikota ISRO Rocket Launch & Orbital Telemetry Visualizer
+ * with thrust exhaust particles, scrolling starfield & live altitude km readout.
+ */
+class LiveRocketLaunchView(
+    ctx: Context,
+    private val vehicleName: String,
+    private val targetKm: Int
+) : View(ctx) {
+
+    private data class Flame(var x: Float, var y: Float, var vx: Float, var vy: Float, var size: Float, var life: Float)
+    private data class Star(var xFrac: Float, var yFrac: Float, val r: Float)
+
+    private val stars = List(34) { Star(Random.nextFloat(), Random.nextFloat(), Random.nextFloat() * 2.5f + 1f) }
+    private val flames = mutableListOf<Flame>()
+    private var progress = 0f
+    private var missionOk = true
+    private var running = false
+    private var callback: (() -> Unit)? = null
+
+    private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(200, 235, 248, 255) }
+    private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F5F8F6") }
+    private val saffronStripe = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DesiTheme.SAFFRON }
+    private val greenStripe = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DesiTheme.STAT_HAPPY }
+    private val flamePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val hudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val nosePath = Path()
+    private val finPath = Path()
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!running) return
+            progress += 0.011f
+            val w = width.toFloat().coerceAtLeast(100f)
+            val h = height.toFloat().coerceAtLeast(100f)
+            val rx = w * 0.5f + if (progress < 0.25f) (Random.nextFloat() * 5f - 2.5f) else 0f
+            val ry = h * (0.78f - progress * 0.50f)
+
+            // Scroll stars downward faster as altitude climbs
+            for (s in stars) {
+                s.yFrac += 0.004f + progress * 0.025f
+                if (s.yFrac > 1f) {
+                    s.yFrac = 0f
+                    s.xFrac = Random.nextFloat()
+                }
+            }
+
+            // Spawn rocket exhaust flames
+            repeat(3) {
+                flames.add(
+                    Flame(
+                        x = rx + Random.nextFloat() * 14f - 7f,
+                        y = ry + 34f,
+                        vx = Random.nextFloat() * 3f - 1.5f,
+                        vy = Random.nextFloat() * 7f + 5f,
+                        size = Random.nextFloat() * 9f + 5f,
+                        life = 1f
+                    )
+                )
+            }
+            val it = flames.iterator()
+            while (it.hasNext()) {
+                val f = it.next()
+                f.x += f.vx
+                f.y += f.vy
+                f.life -= 0.075f
+                if (f.life <= 0f) it.remove()
+            }
+
+            invalidate()
+            val stopAt = if (missionOk) 1.0f else 0.68f
+            if (progress >= stopAt) {
+                running = false
+                callback?.invoke()
+            } else {
+                postDelayed(this, 16L)
+            }
+        }
+    }
+
+    fun startLaunch(willSucceed: Boolean, onDone: () -> Unit) {
+        missionOk = willSucceed
+        callback = onDone
+        progress = 0f
+        flames.clear()
+        running = true
+        removeCallbacks(loop)
+        post(loop)
+    }
+
+    override fun onDetachedFromWindow() {
+        running = false
+        removeCallbacks(loop)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(80f)
+        val h = height.toFloat().coerceAtLeast(80f)
+
+        skyPaint.shader = LinearGradient(
+            0f, 0f, 0f, h,
+            intArrayOf(Color.parseColor("#040914"), Color.parseColor("#0B1F2A"), Color.parseColor("#132D2B")),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(RectF(0f, 0f, w, h), 22f, 22f, skyPaint)
+
+        // Starfield
+        for (s in stars) {
+            canvas.drawCircle(s.xFrac * w, s.yFrac * h, s.r, starPaint)
+        }
+
+        // Exhaust plume
+        for (f in flames) {
+            val alpha = (f.life.coerceIn(0f, 1f) * 240f).toInt()
+            flamePaint.color = if (f.life > 0.55f) Color.argb(alpha, 255, 240, 160) else Color.argb(alpha, 243, 120, 42)
+            canvas.drawCircle(f.x, f.y, f.size * f.life + 2f, flamePaint)
+        }
+
+        // Stylized Indian Launch Vehicle (PSLV / LVM3)
+        val cx = w * 0.5f + if (running && progress < 0.28f) (Random.nextFloat() * 4f - 2f) else 0f
+        val cy = h * (0.78f - progress * 0.50f)
+
+        // Side boosters
+        canvas.drawRoundRect(RectF(cx - 24f, cy - 8f, cx - 14f, cy + 32f), 5f, 5f, bodyPaint)
+        canvas.drawRoundRect(RectF(cx + 14f, cy - 8f, cx + 24f, cy + 32f), 5f, 5f, bodyPaint)
+        // Core fuselage
+        canvas.drawRoundRect(RectF(cx - 12f, cy - 30f, cx + 12f, cy + 34f), 6f, 6f, bodyPaint)
+        // Tricolour bands
+        canvas.drawRect(cx - 12f, cy - 12f, cx + 12f, cy - 6f, saffronStripe)
+        canvas.drawRect(cx - 12f, cy, cx + 12f, cy + 6f, greenStripe)
+        // Nose cone
+        nosePath.reset()
+        nosePath.moveTo(cx, cy - 54f)
+        nosePath.lineTo(cx - 12f, cy - 28f)
+        nosePath.lineTo(cx + 12f, cy - 28f)
+        nosePath.close()
+        canvas.drawPath(nosePath, bodyPaint)
+        // Fins
+        finPath.reset()
+        finPath.moveTo(cx - 24f, cy + 20f)
+        finPath.lineTo(cx - 32f, cy + 36f)
+        finPath.lineTo(cx - 24f, cy + 34f)
+        finPath.close()
+        canvas.drawPath(finPath, saffronStripe)
+        finPath.reset()
+        finPath.moveTo(cx + 24f, cy + 20f)
+        finPath.lineTo(cx + 32f, cy + 36f)
+        finPath.lineTo(cx + 24f, cy + 34f)
+        finPath.close()
+        canvas.drawPath(finPath, saffronStripe)
+
+        // Telemetry HUD
+        hudPaint.textSize = (w * 0.036f).coerceIn(22f, 32f)
+        val altNow = (targetKm * (progress * progress)).toInt()
+        val mach = String.format("%.1f", progress * 22.5f)
+        canvas.drawText("VEHICLE: $vehicleName", 22f, 38f, hudPaint)
+        canvas.drawText("ALT: ${altNow} km  •  MACH $mach", 22f, 70f, hudPaint)
+    }
+}
+
+/**
+ * 60fps Interactive Bharat Esports Reflex Target-Lock Arena (Touch-driven tactical mini-game).
+ */
+class LiveEsportsTargetView(ctx: Context) : View(ctx) {
+
+    private var active = false
+    private var totalTargets = 8
+    private var spawned = 0
+    private var hits = 0
+    private var targetX = 0.5f
+    private var targetY = 0.5f
+    private var targetLife = 0f // 1f -> 0f
+    private var hitFlash = 0f
+    private var hitX = 0f
+    private var hitY = 0f
+
+    private var onHitCb: ((Int, Int) -> Unit)? = null
+    private var onCompleteCb: ((Int, Int) -> Unit)? = null
+
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0A1715") }
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(45, 63, 163, 245)
+        strokeWidth = 1.5f
+    }
+    private val outerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 5f
+        color = DesiTheme.GOLD
+    }
+    private val innerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = DesiTheme.SAFFRON
+    }
+    private val centerDot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
+    private val burstPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 4f
+    }
+    private val hudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_PRIMARY
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!active) return
+            targetLife -= 0.016f
+            if (hitFlash > 0f) hitFlash = (hitFlash - 0.08f).coerceAtLeast(0f)
+
+            if (targetLife <= 0f) {
+                if (spawned >= totalTargets) {
+                    active = false
+                    invalidate()
+                    onCompleteCb?.invoke(hits, totalTargets)
+                    return
+                } else {
+                    spawnNextTarget()
+                }
+            }
+            invalidate()
+            postDelayed(this, 16L)
+        }
+    }
+
+    private fun spawnNextTarget() {
+        spawned++
+        targetX = Random.nextFloat() * 0.68f + 0.16f
+        targetY = Random.nextFloat() * 0.56f + 0.24f
+        targetLife = 1f
+    }
+
+    fun startMatch(
+        totalTargets: Int,
+        onHitFeedback: (Int, Int) -> Unit,
+        onComplete: (Int, Int) -> Unit
+    ) {
+        this.totalTargets = totalTargets
+        this.onHitCb = onHitFeedback
+        this.onCompleteCb = onComplete
+        spawned = 0
+        hits = 0
+        hitFlash = 0f
+        active = true
+        spawnNextTarget()
+        removeCallbacks(loop)
+        post(loop)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!active || event.actionMasked != MotionEvent.ACTION_DOWN) return super.onTouchEvent(event)
+        val tx = targetX * width
+        val ty = targetY * height
+        val dx = event.x - tx
+        val dy = event.y - ty
+        val hitRadius = (minOf(width, height) * 0.17f).coerceAtLeast(62f)
+        if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+            hits++
+            hitX = tx
+            hitY = ty
+            hitFlash = 1f
+            onHitCb?.invoke(hits, totalTargets)
+            if (spawned >= totalTargets) {
+                active = false
+                removeCallbacks(loop)
+                invalidate()
+                onCompleteCb?.invoke(hits, totalTargets)
+            } else {
+                spawnNextTarget()
+            }
+            invalidate()
+            return true
+        }
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        active = false
+        removeCallbacks(loop)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(80f)
+        val h = height.toFloat().coerceAtLeast(80f)
+
+        canvas.drawRoundRect(RectF(0f, 0f, w, h), 22f, 22f, bgPaint)
+        for (i in 1..4) {
+            canvas.drawLine(w * (i / 5f), 0f, w * (i / 5f), h, gridPaint)
+            canvas.drawLine(0f, h * (i / 5f), w, h * (i / 5f), gridPaint)
+        }
+
+        if (active && targetLife > 0f) {
+            val tx = targetX * w
+            val ty = targetY * h
+            val baseR = minOf(w, h) * 0.12f
+            val ringR = baseR * (0.55f + targetLife * 0.85f)
+            canvas.drawCircle(tx, ty, ringR, outerPaint)
+            canvas.drawCircle(tx, ty, baseR * 0.62f, innerPaint)
+            canvas.drawCircle(tx, ty, baseR * 0.22f, centerDot)
+        }
+
+        if (hitFlash > 0f) {
+            burstPaint.color = Color.argb((hitFlash * 230).toInt(), 46, 204, 113)
+            canvas.drawCircle(hitX, hitY, (1.2f - hitFlash) * 90f + 22f, burstPaint)
+        }
+
+        hudPaint.textSize = (w * 0.036f).coerceIn(22f, 32f)
+        canvas.drawText("TARGET $spawned/$totalTargets  •  HITS: $hits", 20f, 38f, hudPaint)
+    }
+}
+
+/**
+ * 60fps Animated CIBIL Credit Score Speedometer Gauge (300 to 900) with Colour Arcs & Sweeping Needle.
+ */
+class LiveCibilGaugeView(ctx: Context) : View(ctx) {
+
+    private var animatedScore = 300f
+    private var targetScore = 720
+    private var anim: ValueAnimator? = null
+
+    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val needlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        strokeWidth = 6f
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DesiTheme.GOLD }
+    private val scorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_PRIMARY
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val arcRect = RectF()
+
+    fun setScore(score: Int) {
+        targetScore = score.coerceIn(300, 900)
+        anim?.cancel()
+        anim = ValueAnimator.ofFloat(300f, targetScore.toFloat()).apply {
+            duration = 950L
+            interpolator = android.view.animation.DecelerateInterpolator(2.2f)
+            addUpdateListener {
+                animatedScore = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        anim?.cancel()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(80f)
+        val h = height.toFloat().coerceAtLeast(80f)
+        val r = minOf(w * 0.42f, h * 0.72f)
+        val cx = w * 0.5f
+        val cy = h * 0.76f
+        arcPaint.strokeWidth = r * 0.16f
+        arcRect.set(cx - r, cy - r, cx + r, cy + r)
+
+        // 4 Indian CIBIL Credit Zones across 180° semi-circle (180° to 360°)
+        arcPaint.color = Color.parseColor("#EB5757") // 300-550 Poor
+        canvas.drawArc(arcRect, 180f, 65f, false, arcPaint)
+        arcPaint.color = Color.parseColor("#F39C38") // 550-680 Fair
+        canvas.drawArc(arcRect, 248f, 44f, false, arcPaint)
+        arcPaint.color = Color.parseColor("#2ECC71") // 680-780 Good
+        canvas.drawArc(arcRect, 295f, 38f, false, arcPaint)
+        arcPaint.color = DesiTheme.GOLD              // 780-900 Elite
+        canvas.drawArc(arcRect, 336f, 24f, false, arcPaint)
+
+        // Sweeping needle
+        val norm = ((animatedScore - 300f) / 600f).coerceIn(0f, 1f)
+        val angleRad = Math.toRadians((180.0 + norm * 180.0))
+        val nx = cx + (cos(angleRad) * (r * 0.78f)).toFloat()
+        val ny = cy + (sin(angleRad) * (r * 0.78f)).toFloat()
+        canvas.drawLine(cx, cy, nx, ny, needlePaint)
+        canvas.drawCircle(cx, cy, 11f, hubPaint)
+
+        scorePaint.textSize = (r * 0.36f).coerceIn(32f, 56f)
+        labelPaint.textSize = (r * 0.14f).coerceIn(18f, 26f)
+        canvas.drawText(animatedScore.toInt().toString(), cx, cy - r * 0.24f, scorePaint)
+        val tier = when {
+            animatedScore >= 780f -> "ELITE PRIME"
+            animatedScore >= 700f -> "GOOD STANDING"
+            animatedScore >= 600f -> "FAIR CREDIT"
+            else -> "REBUILDING"
+        }
+        canvas.drawText(tier, cx, cy + r * 0.24f, labelPaint)
+    }
+}

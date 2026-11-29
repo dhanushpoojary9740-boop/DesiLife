@@ -21,6 +21,10 @@ import android.widget.TextView
 import com.desilife.app.LegacyManagerBridge
 import com.desilife.app.MainActivity
 import com.desilife.app.core.DesiAstrologyHub
+import com.desilife.app.core.DesiBankingVault
+import com.desilife.app.core.DesiEsportsArena
+import com.desilife.app.core.DesiSocialCircle
+import com.desilife.app.core.DesiSpaceAgency
 import com.desilife.app.core.DesiDestinyWheel
 import com.desilife.app.core.DesiLandlordEmpire
 import com.desilife.app.core.DesiPhilanthropyTrust
@@ -366,7 +370,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v6.0 • LANDLORD, SYNDICATE MAP & DESTINY WHEEL", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v6.5 • ISRO SPACE, ESPORTS & CIBIL VAULT", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1178,6 +1182,21 @@ class DesiShellController(private val activity: Activity) {
                 DesiSyndicateEmpire.openSyndicateHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
+        if (engine.age >= 20) {
+            addShortcut("🛰️ ISRO") {
+                DesiSpaceAgency.openSpaceAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
+        if (engine.age >= 13) {
+            addShortcut("🎮 Esports") {
+                DesiEsportsArena.openEsportsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
+        if (engine.age >= 18) {
+            addShortcut("🏦 CIBIL Vault") {
+                DesiBankingVault.openBankingVaultHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
         addShortcut("🪷 Charity") {
             DesiPhilanthropyTrust.openPhilanthropyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
@@ -1344,7 +1363,13 @@ class DesiShellController(private val activity: Activity) {
         addDirectoryItem(col, 8, "🎥", "Indian Cinema, OTT & Music Studio", DesiCinemaStudio.getSummary(engine)) {
             DesiCinemaStudio.openStudioHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
-        addDirectoryItem(col, 9, "🔨", "Pro Cricket & LIVE IPL Auction", "${DesiCricketCareer.getLevelTitle(DesiCricketCareer.getLevel(engine))} • ${DesiCricketCareer.getTeamName(engine)}") {
+        addDirectoryItem(col, 8, "🛰️", "ISRO Space Odyssey & LIVE Rocket Launch", DesiSpaceAgency.getSummary(engine.save)) {
+            DesiSpaceAgency.openSpaceAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 9, "🎮", "Bharat Esports & LIVE Reflex LAN Finals", DesiEsportsArena.getSummary(engine.save)) {
+            DesiEsportsArena.openEsportsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 10, "🔨", "Pro Cricket & LIVE IPL Auction", "${DesiCricketCareer.getLevelTitle(DesiCricketCareer.getLevel(engine))} • ${DesiCricketCareer.getTeamName(engine)}") {
             DesiCricketCareer.openProCricketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addDirectoryItem(col, 10, "🦈", "Unicorn Startup & Bharat Shark Tank", DesiStartupTank.getSummary(engine)) {
@@ -1611,7 +1636,10 @@ class DesiShellController(private val activity: Activity) {
             DesiRealismManager.openPetsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addDirectoryItem(col, 2, "👨‍👩‍👧", "Family & Household", "Parents, spouse, children & family legacy") { bridge.openFamily() }
-        addDirectoryItem(col, 3, "🤝", "Friends & Social Circle", "Manage friendships & social decisions") { bridge.openRelations() }
+        addDirectoryItem(col, 3, "🤝", "Friends, Mentors & Rivals (0ms)", DesiSocialCircle.getSummary(engine.save)) {
+            DesiSocialCircle.openSocialCircleHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 4, "💬", "Classic Social Legacy Panel", "Traditional relationship choices") { bridge.openRelations() }
 
         addSectionHeader(col, "GENERATIONAL LEGACY", "Plan your Will & explore your visual family tree")
         addDirectoryItem(col, 4, "🌳", "Visual Family Dynasty Tree", "Interactive lineage map: Roots → You → Partner → Heirs") { showDynastyTreeSheet() }
@@ -1669,7 +1697,10 @@ class DesiShellController(private val activity: Activity) {
         addDirectoryItem(col, 4, "🏡", "Lifestyle & Housing Tier", DesiRealismManager.getLifestyleTierName(engine.save)) {
             DesiRealismManager.openLifestyleHousingHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
-        addDirectoryItem(col, 5, "🏦", "Finance, Banking & Loans", "Savings, FDs, CIBIL score, taxes & insurance") { bridge.openFinance() }
+        addDirectoryItem(col, 5, "🏦", "Desi Banking, CIBIL Gauge & ITR Vault (0ms)", DesiBankingVault.getSummary(engine.save)) {
+            DesiBankingVault.openBankingVaultHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 6, "🧾", "Classic Finance Legacy Panel", "Traditional savings & insurance panel") { bridge.openFinance() }
         addDirectoryItem(col, 6, "📊", "Dalal Street Wealth Terminal (0ms)", DesiWealthTerminal.getSummary(engine.save)) {
             DesiWealthTerminal.openWealthTerminal(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
@@ -2236,6 +2267,8 @@ class DesiShellController(private val activity: Activity) {
         val museumVal = engine.getMuseumCollectionInr()
         val dematVal = engine.getWealthPortfolioInr()
         val landlordVal = engine.getLandlordPortfolioInr()
+        val vaultDeps = engine.getVaultDepositsInr()
+        val vaultLoan = engine.getVaultLoanDebtInr()
         val personal = engine.save.getInt("houseValue", 0).coerceAtLeast(0).toLong() +
             engine.save.getInt("vehicleValue", 0).coerceAtLeast(0).toLong()
 
@@ -2244,14 +2277,16 @@ class DesiShellController(private val activity: Activity) {
             engine.save.getInt("business_loan", 0).coerceAtLeast(0).toLong() +
             loanPrefs.getLong("outstanding", 0L).coerceAtLeast(0L)
 
-        val totalAssets = cash + bank + inv + dematVal + landlordVal + props + biz + bullion + startupEq + luxuryVal + museumVal + personal
-        val netWorth = totalAssets - debt
+        val totalAssets = cash + bank + vaultDeps + inv + dematVal + landlordVal + props + biz + bullion + startupEq + luxuryVal + museumVal + personal
+        val totalDebt = debt + vaultLoan
+        val netWorth = totalAssets - totalDebt
         val inr = NumberFormat.getCurrencyInstance(Locale("en", "IN"))
 
         val report = buildString {
             append("ASSETS\n")
             append("• Cash on Hand: ${inr.format(cash)}\n")
-            append("• Bank Balances & FDs: ${inr.format(bank)}\n")
+            append("• Desi Vault FDs & PPF: ${inr.format(vaultDeps)}\n")
+            append("• Legacy Bank Balances: ${inr.format(bank)}\n")
             append("• Dalal Street Terminal Portfolio: ${inr.format(dematVal)}\n")
             append("• Legacy Investments & Stocks: ${inr.format(inv)}\n")
             append("• 24K Gold & Silver Locker: ${inr.format(bullion)}\n")
@@ -2264,7 +2299,7 @@ class DesiShellController(private val activity: Activity) {
             append("• House & Vehicles: ${inr.format(personal)}\n")
             append("Total Assets: ${inr.format(totalAssets)}\n\n")
             append("LIABILITIES\n")
-            append("• Outstanding Loans: ${inr.format(debt)}\n\n")
+            append("• Outstanding Loans & Credit: ${inr.format(totalDebt)}\n\n")
             append("NET WORTH: ${inr.format(netWorth)}")
         }
         val dialog = Dialog(activity)
