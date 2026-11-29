@@ -9,6 +9,7 @@ import com.desilife.app.engine.LegacyRibbonManager
 import com.desilife.app.engine.MatrimonyDramaManager
 import com.desilife.app.engine.NriEmigrationManager
 import com.desilife.app.engine.SpecialTalent
+import kotlin.math.ln
 import kotlin.random.Random
 
 data class JournalEntry(
@@ -80,7 +81,7 @@ class DesiEngine(private val activity: Activity) {
     var degreeCompleted: Boolean = false
     var masterCompleted: Boolean = false
 
-    // UI Callback for Live Floating Delta Popups & Celebrations
+    // UI Callbacks for Live Animations & Celebrations
     var onDeltaEvent: ((StatDelta) -> Unit)? = null
     var onCelebration: ((String) -> Unit)? = null
 
@@ -96,7 +97,42 @@ class DesiEngine(private val activity: Activity) {
     fun getKarma(): Int = DesiLifeProfile.getKarma(save)
     fun getGeneration(): Int = DesiLifeProfile.getGeneration(save)
     fun getTalent(): SpecialTalent = DesiLifeProfile.getTalent(save)
-    fun getNetWorth(): Long = DesiLifeProfile.computeNetWorth(activity, save, money)
+    fun getSeason(): IndianSeason = DesiEconomyNewsEngine.getSeason(save)
+    fun getEconomyPhase(): EconomyPhase = DesiEconomyNewsEngine.getPhase(save)
+    fun getBullionValueInr(): Long = DesiRealismManager.getBullionValueInr(save)
+
+    fun getNetWorth(): Long {
+        val base = DesiLifeProfile.computeNetWorth(activity, save, money)
+        val total = base + getBullionValueInr()
+        val peak = save.getLong("kt_peak_net_worth", 0L)
+        if (total > peak) {
+            save.edit().putLong("kt_peak_net_worth", total).apply()
+        }
+        return total
+    }
+
+    /**
+     * Dynamic 0–1000 Desi Life Score combining core stats, wealth, fame, skills & bucket-list progress.
+     */
+    fun getLifeScore(): Int {
+        val statScore = ((health + happiness + intelligence + getLooks()) / 4.0 * 4.5).toInt() // up to 450
+        val wealthScore = if (getNetWorth() <= 0L) 0 else (ln((getNetWorth() / 1000.0).coerceAtLeast(1.0)) * 22.0).toInt().coerceIn(0, 260)
+        val fameKarmaScore = ((getFame() * 1.1) + (getKarma() * 0.8)).toInt().coerceIn(0, 170)
+        val goalSkillScore = (DesiRealismManager.getCompletedGoalCount(this) * 7 + DesiRealismManager.getHighestSkillLevel(save) * 4).coerceIn(0, 120)
+        return (statScore + wealthScore + fameKarmaScore + goalSkillScore).coerceIn(0, 1000)
+    }
+
+    fun getLifeRankTitle(): String {
+        val score = getLifeScore()
+        return when {
+            score >= 880 -> "👑 Bharatiya Legend"
+            score >= 760 -> "💎 Icon of India"
+            score >= 640 -> "🌟 Rising Powerhouse"
+            score >= 520 -> "🚀 Ambitious Achiever"
+            score >= 380 -> "🇮🇳 Grounded Citizen"
+            else -> "🌱 Fresh Journey"
+        }
+    }
 
     fun isLightFeedTheme(): Boolean =
         activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
@@ -203,8 +239,14 @@ class DesiEngine(private val activity: Activity) {
         }
 
         DesiLifeProfile.initNewLifeProfile(save, chosenTalent, 1)
+        DesiEconomyNewsEngine.initForNewLife(save)
         if (chosenTalent == SpecialTalent.CODING) {
             intelligence = (intelligence + 12).coerceAtMost(100)
+            save.edit().putInt("kt_skill_lv_coding", 3).apply()
+        } else if (chosenTalent == SpecialTalent.CRICKET) {
+            save.edit().putInt("kt_skill_lv_cricket", 3).apply()
+        } else if (chosenTalent == SpecialTalent.ACTING) {
+            save.edit().putInt("kt_skill_lv_speaking", 3).apply()
         }
         setStress(12)
 
@@ -246,6 +288,7 @@ class DesiEngine(private val activity: Activity) {
         educationStatus = if (childAge >= 18) "PUC Passed" else "Continuing education"
 
         DesiLifeProfile.initNewLifeProfile(save, inheritedTalent, nextGeneration)
+        DesiEconomyNewsEngine.initForNewLife(save)
         setStress(18)
         addLifeEvent("👑 Generation #$nextGeneration began! Inherited ${DesiLifeProfile.formatInr(inheritedCash.toLong())} from $parentName.")
         saveGame()
@@ -385,7 +428,7 @@ class DesiEngine(private val activity: Activity) {
         if (!logText.isNullOrBlank()) {
             addLifeEvent(logText)
         }
-        DesiLifeProfile.computeNetWorth(activity, save, money)
+        getNetWorth()
         saveGame()
 
         val delta = StatDelta(
@@ -425,7 +468,7 @@ class DesiEngine(private val activity: Activity) {
         if (newIntelligence != null) intelligence = newIntelligence.coerceIn(0, 100)
 
         if (!description.isNullOrBlank()) addLifeEvent(description)
-        DesiLifeProfile.computeNetWorth(activity, save, money)
+        getNetWorth()
         saveGame()
 
         val delta = StatDelta(
@@ -447,8 +490,8 @@ class DesiEngine(private val activity: Activity) {
         val entry = "Age $age • ${description.trim()}"
         var updated = if (old.isEmpty()) entry else "$old\n$entry"
         val entries = updated.split("\n")
-        if (entries.size > 220) {
-            updated = entries.takeLast(220).joinToString("\n")
+        if (entries.size > 240) {
+            updated = entries.takeLast(240).joinToString("\n")
         }
         save.edit().putString("life_events", updated).apply()
     }
@@ -553,16 +596,24 @@ class DesiEngine(private val activity: Activity) {
     fun processAnnualBirthdayInternals(): List<String> {
         val highlights = mutableListOf<String>()
 
-        // Reset yearly cooldowns for extras
+        // Reset yearly cooldowns for extras & mini-games
         save.edit()
             .putInt("kt_gym_sessions_year", 0)
             .putInt("kt_cricket_matches_year", 0)
             .putInt("kt_lottery_tickets_year", 0)
+            .putInt("kt_superover_year", 0)
+            .putInt("kt_flashtrade_year", 0)
             .putBoolean("kt_festival_claimed_year", false)
             .apply()
 
+        // Advance Indian Economy Cycle, Season & Bullion Prices
+        val econLog = DesiEconomyNewsEngine.advanceYear(this)
+
         // Family age-up & upkeep
         processAnnualFamilyUpdate()
+
+        // Realism update: Lifestyle rent/benefits, Pet aging, Skill cooldown reset
+        DesiRealismManager.onAnnualUpdate(this)
 
         // Milestone age log
         val milestone = when (age) {
@@ -571,12 +622,12 @@ class DesiEngine(private val activity: Activity) {
             6 -> "🏫 First day of school begins."
             15 -> "📝 Entered Class 10 — SSLC board exam year!"
             16 -> "🎓 Ready to pick your PUC stream."
-            18 -> "🇮🇳 Turned 18! Adult careers, driving, voting, NRI & romance unlocked!"
+            18 -> "🇮🇳 Turned 18! Adult careers, driving, voting, NRI, trading & romance unlocked!"
             21 -> "✨ Turned 21 — prime career & business building years!"
             60 -> "🪷 Turned 60 — eligible for senior benefits & legacy planning."
             else -> {
                 happiness = (happiness - 1).coerceAtLeast(0)
-                "🎂 Turned $age years old."
+                "🎂 Turned $age years old. $econLog"
             }
         }
         addLifeEvent(milestone)
@@ -627,7 +678,7 @@ class DesiEngine(private val activity: Activity) {
         money = romanceTick.newMoney
         romanceTick.logMessage?.let { addLifeEvent("❤️ $it") }
 
-        DesiLifeProfile.computeNetWorth(activity, save, money)
+        getNetWorth()
         saveGame()
         return highlights
     }

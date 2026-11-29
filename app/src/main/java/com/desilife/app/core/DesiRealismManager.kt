@@ -1,0 +1,574 @@
+package com.desilife.app.core
+
+import android.app.Activity
+import android.content.SharedPreferences
+import com.desilife.app.engine.DesiLifeProfile
+import com.desilife.app.engine.LegacyRibbonManager
+import com.desilife.app.ui.DesiDialogChoice
+import com.desilife.app.ui.DesiTheme
+import kotlin.math.roundToInt
+import kotlin.random.Random
+
+object DesiRealismManager {
+
+    // =========================================================================
+    // 1. 24K GOLD & SILVER BULLION LOCKER
+    // =========================================================================
+
+    fun getBullionValueInr(save: SharedPreferences): Long {
+        val goldGrams = save.getInt("kt_gold_grams", 0).coerceAtLeast(0)
+        val silverUnits = save.getInt("kt_silver_units", 0).coerceAtLeast(0)
+        val goldVal = goldGrams.toLong() * DesiEconomyNewsEngine.getGoldPricePerGram(save).toLong()
+        val silverVal = silverUnits.toLong() * DesiEconomyNewsEngine.getSilverPricePer100g(save).toLong()
+        return goldVal + silverVal
+    }
+
+    fun openBullionLocker(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
+        val save = engine.save
+        val gold1g = DesiEconomyNewsEngine.getGoldPricePerGram(save)
+        val gold10g = DesiEconomyNewsEngine.getGoldPricePer10g(save)
+        val silver100g = DesiEconomyNewsEngine.getSilverPricePer100g(save)
+        val ownedGold = save.getInt("kt_gold_grams", 0)
+        val ownedSilver = save.getInt("kt_silver_units", 0)
+        val totalVal = getBullionValueInr(save)
+
+        val choices = listOf(
+            DesiDialogChoice("🪙", "Buy 1g 24K Gold Coin (${DesiLifeProfile.formatInr(gold1g.toLong())})", "Owned: ${ownedGold}g • Safe inflation hedge") {
+                if (engine.money < gold1g) {
+                    DesiTheme.showInfoSheet(activity, "Insufficient Cash", "1g 24K Gold costs ${DesiLifeProfile.formatInr(gold1g.toLong())}.")
+                } else {
+                    save.edit().putInt("kt_gold_grams", ownedGold + 1).apply()
+                    engine.applyDelta(cashDelta = -gold1g, happinessDelta = 2, logText = "🪙 Bought 1g 24K Gold at ${DesiLifeProfile.formatInr(gold1g.toLong())}.")
+                    onDone()
+                }
+            },
+            DesiDialogChoice("✨", "Buy 10g 24K Gold Biscuit (${DesiLifeProfile.formatInr(gold10g.toLong())})", "Classic Indian wealth builder") {
+                if (engine.money < gold10g) {
+                    DesiTheme.showInfoSheet(activity, "Insufficient Cash", "10g 24K Gold costs ${DesiLifeProfile.formatInr(gold10g.toLong())}.")
+                } else {
+                    save.edit().putInt("kt_gold_grams", ownedGold + 10).apply()
+                    engine.applyDelta(cashDelta = -gold10g, happinessDelta = 5, logText = "✨ Bought 10g 24K Gold biscuit for ${DesiLifeProfile.formatInr(gold10g.toLong())}.", celebrate = "Gold Locker +10g!")
+                    onDone()
+                }
+            },
+            DesiDialogChoice("🥈", "Buy 100g Silver Bar (${DesiLifeProfile.formatInr(silver100g.toLong())})", "Owned: ${ownedSilver * 100}g") {
+                if (engine.money < silver100g) {
+                    DesiTheme.showInfoSheet(activity, "Insufficient Cash", "100g Silver costs ${DesiLifeProfile.formatInr(silver100g.toLong())}.")
+                } else {
+                    save.edit().putInt("kt_silver_units", ownedSilver + 1).apply()
+                    engine.applyDelta(cashDelta = -silver100g, happinessDelta = 2, logText = "🥈 Bought 100g Silver bar for ${DesiLifeProfile.formatInr(silver100g.toLong())}.")
+                    onDone()
+                }
+            },
+            DesiDialogChoice("💵", "Sell 5g Gold (or all held)", "Live sell value: ${DesiLifeProfile.formatInr((minOf(5, ownedGold) * gold1g).toLong())}") {
+                if (ownedGold <= 0) {
+                    DesiTheme.showInfoSheet(activity, "Empty Gold Locker", "You do not hold any 24K Gold yet.")
+                } else {
+                    val qty = minOf(5, ownedGold)
+                    val proceeds = qty * gold1g
+                    save.edit().putInt("kt_gold_grams", ownedGold - qty).apply()
+                    engine.applyDelta(cashDelta = proceeds, logText = "💵 Sold ${qty}g 24K Gold for ${DesiLifeProfile.formatInr(proceeds.toLong())}.")
+                    onDone()
+                }
+            },
+            DesiDialogChoice("🏦", "Liquidate All Silver (${ownedSilver * 100}g)", "Live value: ${DesiLifeProfile.formatInr((ownedSilver * silver100g).toLong())}") {
+                if (ownedSilver <= 0) {
+                    DesiTheme.showInfoSheet(activity, "No Silver", "You do not hold any Silver bars yet.")
+                } else {
+                    val proceeds = ownedSilver * silver100g
+                    save.edit().putInt("kt_silver_units", 0).apply()
+                    engine.applyDelta(cashDelta = proceeds, logText = "💵 Sold ${ownedSilver * 100}g Silver for ${DesiLifeProfile.formatInr(proceeds.toLong())}.")
+                    onDone()
+                }
+            }
+        )
+
+        DesiTheme.showChoiceSheet(
+            activity,
+            "🪙 24K GOLD & SILVER LOCKER",
+            "Live Locker Value: ${DesiLifeProfile.formatInr(totalVal)}  •  Gold ₹${gold10g}/10g",
+            choices
+        )
+    }
+
+    // =========================================================================
+    // 2. SKILLS (LV 1–10) & INDIAN SIDE-HUSTLES
+    // =========================================================================
+
+    private data class SkillDef(val key: String, val emoji: String, val title: String, val hustleName: String, val basePay: Int)
+
+    private val SKILLS = listOf(
+        SkillDef("coding", "💻", "Coding & AI Apps", "Freelance Android / AI Gig", 18_000),
+        SkillDef("trading", "📈", "Stock & Swing Trading", "Dalal Street Swing Trade", 22_000),
+        SkillDef("cricket", "🏏", "Cricket Mastery", "Weekend Club Match Fee", 12_000),
+        SkillDef("speaking", "🎤", "Public Speaking & Comedy", "Stand-Up Open Mic / Emcee", 15_000),
+        SkillDef("cooking", "🍛", "Desi Culinary Arts", "Weekend Cloud Kitchen Orders", 14_000),
+        SkillDef("editing", "🎬", "Video & Reel Editing", "Creator Reel Editing Package", 16_000)
+    )
+
+    fun getSkillLevel(save: SharedPreferences, key: String): Int =
+        save.getInt("kt_skill_lv_$key", 1).coerceIn(1, 10)
+
+    fun getHighestSkillLevel(save: SharedPreferences): Int =
+        SKILLS.maxOf { getSkillLevel(save, it.key) }
+
+    fun openSkillsAndHustlesHub(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
+        val save = engine.save
+        val phase = DesiEconomyNewsEngine.getPhase(save)
+        val summary = SKILLS.joinToString(" • ") { "${it.emoji} Lv${getSkillLevel(save, it.key)}" }
+
+        val choices = listOf(
+            DesiDialogChoice("🧠", "Train a Skill (Lv 1 → 10)", "Up to 3 training sessions/year • Boosts payouts & Smarts") {
+                openTrainSkillMenu(activity, engine, onDone)
+            },
+            DesiDialogChoice("⚡", "Run a Side-Hustle (${(phase.hustleMultiplier * 100).roundToInt()}% Economy Rate)", "Earn extra ₹ cash based on your Skill Level") {
+                openSideHustleMenu(activity, engine, onDone)
+            },
+            DesiDialogChoice("🛵", "Quick Delivery / Tuition Gig (Age 16+)", "Guaranteed ₹4,500–₹9,000 cash, Stress +6") {
+                if (engine.age < 16) {
+                    DesiTheme.showInfoSheet(activity, "Too Young", "Part-time gigs unlock at age 16.")
+                    return@DesiDialogChoice
+                }
+                val used = save.getInt("kt_hustles_year", 0)
+                if (used >= 3) {
+                    DesiTheme.showInfoSheet(activity, "Fatigue Limit", "You already did 3 side-hustles this year. Rest until next year!")
+                    return@DesiDialogChoice
+                }
+                save.edit().putInt("kt_hustles_year", used + 1).apply()
+                val pay = (Random.nextInt(4500, 9500) * phase.hustleMultiplier).roundToInt()
+                engine.applyDelta(
+                    cashDelta = pay,
+                    stressDelta = 6,
+                    happinessDelta = 1,
+                    logText = "🛵 Completed weekend delivery & tuition gigs (+${DesiLifeProfile.formatInr(pay.toLong())})."
+                )
+                onDone()
+            }
+        )
+
+        DesiTheme.showChoiceSheet(activity, "⚡ SKILLS & INDIAN SIDE-HUSTLES", summary, choices)
+    }
+
+    private fun openTrainSkillMenu(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
+        val save = engine.save
+        val trained = save.getInt("kt_skill_trains_year", 0)
+        if (trained >= 3) {
+            DesiTheme.showInfoSheet(activity, "Training Limit", "You already completed 3 skill sessions this year. Age up to train more!")
+            return
+        }
+
+        val choices = SKILLS.map { sk ->
+            val lv = getSkillLevel(save, sk.key)
+            val xp = save.getInt("kt_skill_xp_${sk.key}", 0)
+            DesiDialogChoice(sk.emoji, "${sk.title} (Lv $lv/10)", "XP: $xp/100 • Course fee: ₹1,000") {
+                if (lv >= 10) {
+                    DesiTheme.showInfoSheet(activity, "Mastered!", "You already mastered ${sk.title} at Level 10!")
+                    return@DesiDialogChoice
+                }
+                val fee = if (engine.money >= 1000) 1000 else 0
+                val gainedXp = Random.nextInt(38, 65) + (engine.intelligence / 5)
+                var newXp = xp + gainedXp
+                var newLv = lv
+                var leveledUp = false
+                if (newXp >= 100) {
+                    newXp -= 100
+                    newLv = (lv + 1).coerceAtMost(10)
+                    leveledUp = true
+                }
+                save.edit()
+                    .putInt("kt_skill_lv_${sk.key}", newLv)
+                    .putInt("kt_skill_xp_${sk.key}", newXp)
+                    .putInt("kt_skill_trains_year", trained + 1)
+                    .apply()
+
+                engine.applyDelta(
+                    cashDelta = -fee,
+                    intelDelta = if (leveledUp) 3 else 1,
+                    stressDelta = 3,
+                    happinessDelta = if (leveledUp) 6 else 2,
+                    logText = if (leveledUp) "⚡ Leveled up ${sk.title} to Level $newLv!" else "📘 Practised ${sk.title} (+$gainedXp XP).",
+                    celebrate = if (leveledUp) "${sk.title} Lv $newLv!" else null
+                )
+                onDone()
+            }
+        }
+        DesiTheme.showChoiceSheet(activity, "🧠 TRAIN A REAL-WORLD SKILL", "Sessions left this year: ${3 - trained}", choices)
+    }
+
+    private fun openSideHustleMenu(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
+        if (engine.age < 16) {
+            DesiTheme.showInfoSheet(activity, "Age Requirement", "Side-hustles unlock at age 16.")
+            return
+        }
+        val save = engine.save
+        val used = save.getInt("kt_hustles_year", 0)
+        if (used >= 3) {
+            DesiTheme.showInfoSheet(activity, "Burnout Guard", "You already ran 3 side-hustles this year. Age up to recharge!")
+            return
+        }
+        val phase = DesiEconomyNewsEngine.getPhase(save)
+
+        val choices = SKILLS.map { sk ->
+            val lv = getSkillLevel(save, sk.key)
+            val estPay = ((sk.basePay * (0.65 + lv * 0.35)) * phase.hustleMultiplier).roundToInt()
+            DesiDialogChoice(sk.emoji, sk.hustleName, "Requires ${sk.title} (Lv $lv) • Est. ~${DesiLifeProfile.formatInr(estPay.toLong())}") {
+                save.edit().putInt("kt_hustles_year", used + 1).apply()
+                val actualPay = (estPay * Random.nextDouble(0.80, 1.30)).roundToInt()
+                val fameBump = if (sk.key == "speaking" || sk.key == "editing") 2 else 0
+                engine.applyDelta(
+                    cashDelta = actualPay,
+                    stressDelta = 8,
+                    fameDelta = fameBump,
+                    happinessDelta = 4,
+                    logText = "${sk.emoji} Crushed ${sk.hustleName} (Lv $lv) and earned ${DesiLifeProfile.formatInr(actualPay.toLong())}!"
+                )
+                onDone()
+            }
+        }
+        DesiTheme.showChoiceSheet(activity, "⚡ CHOOSE A SIDE-HUSTLE", "Economy: ${phase.title} • Hustles left: ${3 - used}", choices)
+    }
+
+    // =========================================================================
+    // 3. DESI PETS & COMPANIONS
+    // =========================================================================
+
+    fun getPetSummary(save: SharedPreferences): String {
+        val name = save.getString("kt_pet_name", "") ?: ""
+        if (name.isEmpty()) return "No pet adopted yet"
+        val breed = save.getString("kt_pet_breed", "Pet") ?: "Pet"
+        val pAge = save.getInt("kt_pet_age", 1)
+        val bond = save.getInt("kt_pet_bond", 75)
+        return "$name the $breed (Age $pAge • Bond $bond%)"
+    }
+
+    fun openPetsHub(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
+        val save = engine.save
+        val petName = save.getString("kt_pet_name", "") ?: ""
+
+        if (petName.isEmpty()) {
+            val breeds = listOf(
+                Triple("🐕", "Indie Desi Pup (Rescue)", 0 to "Free shelter adoption • +10 Karma!"),
+                Triple("🦮", "Golden Retriever", 25_000 to "₹25,000 • Pure joy & loyalty"),
+                Triple("🐈", "Persian Cat", 18_000 to "₹18,000 • Calm & aesthetic"),
+                Triple("🦜", "Talking Indian Parrot", 8_000 to "₹8,000 • Chatty companion"),
+                Triple("🐎", "Royal Marwari Horse", 3_50_000 to "₹3,50,000 • Status & +6 Fame!")
+            )
+            val petNames = listOf("Bruno", "Sheru", "Coco", "Milo", "Simba", "Chintu", "Rocky", "Moti", "Leo", "Kulfi")
+
+            val choices = breeds.map { (ico, breed, pair) ->
+                val (cost, desc) = pair
+                DesiDialogChoice(ico, "Adopt $breed", desc) {
+                    if (engine.money < cost) {
+                        DesiTheme.showInfoSheet(activity, "Insufficient Cash", "Adoption requires ${DesiLifeProfile.formatInr(cost.toLong())}.")
+                        return@DesiDialogChoice
+                    }
+                    val chosenName = petNames.random()
+                    save.edit()
+                        .putString("kt_pet_name", chosenName)
+                        .putString("kt_pet_breed", breed)
+                        .putString("kt_pet_emoji", ico)
+                        .putInt("kt_pet_age", 1)
+                        .putInt("kt_pet_health", 95)
+                        .putInt("kt_pet_bond", 75)
+                        .apply()
+
+                    engine.applyDelta(
+                        cashDelta = -cost,
+                        happinessDelta = 12,
+                        stressDelta = -10,
+                        karmaDelta = if (cost == 0) 10 else 3,
+                        fameDelta = if (cost >= 3_50_000) 6 else 0,
+                        logText = "$ico Adopted $chosenName the $breed!",
+                        celebrate = "Welcome $chosenName!"
+                    )
+                    onDone()
+                }
+            }
+            DesiTheme.showChoiceSheet(activity, "🐾 ADOPT A DESI COMPANION", "Pets lower stress, boost happiness & unlock milestones", choices)
+        } else {
+            val breed = save.getString("kt_pet_breed", "Companion") ?: "Companion"
+            val ico = save.getString("kt_pet_emoji", "🐕") ?: "🐕"
+            val pAge = save.getInt("kt_pet_age", 1)
+            val pHealth = save.getInt("kt_pet_health", 90)
+            val pBond = save.getInt("kt_pet_bond", 75)
+
+            val choices = listOf(
+                DesiDialogChoice("🎾", "Walk & Play Together (Free)", "Bond +10, Stress -8, Happiness +6") {
+                    val nb = (pBond + 10).coerceAtMost(100)
+                    save.edit().putInt("kt_pet_bond", nb).apply()
+                    engine.applyDelta(happinessDelta = 6, stressDelta = -8, healthDelta = 2, logText = "$ico Took $petName for an evening walk & play session.")
+                    onDone()
+                },
+                DesiDialogChoice("🦴", "Gourmet Pet Treats & Grooming (₹1,500)", "Bond +15, Pet Health +8, Looks +1") {
+                    if (engine.money < 1500) {
+                        DesiTheme.showInfoSheet(activity, "Budget Short", "Requires ₹1,500.")
+                    } else {
+                        save.edit()
+                            .putInt("kt_pet_bond", (pBond + 15).coerceAtMost(100))
+                            .putInt("kt_pet_health", (pHealth + 8).coerceAtMost(100))
+                            .apply()
+                        engine.applyDelta(cashDelta = -1500, happinessDelta = 7, karmaDelta = 3, logText = "🦴 Spoiled $petName with gourmet treats & grooming.")
+                        onDone()
+                    }
+                },
+                DesiDialogChoice("🩺", "Visit Veterinary Clinic (₹3,000)", "Restores Pet Health (+25%)") {
+                    if (engine.money < 3000) {
+                        DesiTheme.showInfoSheet(activity, "Budget Short", "Vet checkup costs ₹3,000.")
+                    } else {
+                        val nh = (pHealth + 25).coerceAtMost(100)
+                        save.edit().putInt("kt_pet_health", nh).apply()
+                        engine.applyDelta(cashDelta = -3000, happinessDelta = 4, logText = "🩺 Took $petName for a veterinary checkup (Health: $nh%).")
+                        onDone()
+                    }
+                }
+            )
+            DesiTheme.showChoiceSheet(
+                activity,
+                "$ico $petName ($breed)",
+                "Age: $pAge yrs  •  Health: $pHealth%  •  Bond: $pBond%",
+                choices
+            )
+        }
+    }
+
+    // =========================================================================
+    // 4. LIFESTYLE & HOUSING TIER (AGE 18+)
+    // =========================================================================
+
+    fun getLifestyleTierName(save: SharedPreferences): String = when (save.getInt("kt_lifestyle_tier", 0)) {
+        1 -> "PG / Shared Hostel (₹6k/mo)"
+        2 -> "City 2BHK Flat (₹20k/mo)"
+        3 -> "Luxury Villa / Penthouse (₹70k/mo)"
+        else -> "Living with Family (Free)"
+    }
+
+    fun openLifestyleHousingHub(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
+        if (engine.age < 18) {
+            DesiTheme.showInfoSheet(activity, "🏡 Lifestyle & Housing", "Independent housing tiers unlock at age 18.")
+            return
+        }
+        val current = engine.save.getInt("kt_lifestyle_tier", 0)
+        val tiers = listOf(
+            Triple(0, "🏠 Live with Family (₹0/yr)", "Save maximum cash • Zero rent"),
+            Triple(1, "🛏️ PG / Shared Hostel (₹72,000/yr)", "Independent budget living"),
+            Triple(2, "🏢 City 2BHK Apartment (₹2,40,000/yr)", "Happiness +5, Stress -6 every year"),
+            Triple(3, "🏰 Luxury Villa / Penthouse (₹8,40,000/yr)", "Happiness +10, Looks +3, Fame +2, Stress -12/yr")
+        )
+        val choices = tiers.map { (id, title, sub) ->
+            val tag = if (id == current) " ✓ ACTIVE" else ""
+            DesiDialogChoice("🏡", "$title$tag", sub) {
+                engine.save.edit().putInt("kt_lifestyle_tier", id).apply()
+                engine.applyDelta(happinessDelta = if (id > current) 5 else 0, logText = "🏡 Updated living standard to: $title.")
+                onDone()
+            }
+        }
+        DesiTheme.showChoiceSheet(activity, "🏡 LIFESTYLE & HOUSING TIER", "Current: ${getLifestyleTierName(engine.save)}", choices)
+    }
+
+    // =========================================================================
+    // 5. DESI BUCKET LIST GOALS & CLAIMABLE REWARDS (12 MILESTONES)
+    // =========================================================================
+
+    private data class BucketGoal(
+        val id: String,
+        val emoji: String,
+        val title: String,
+        val rewardCash: Int,
+        val rewardDesc: String,
+        val isCompleted: (DesiEngine) -> Boolean
+    )
+
+    private val GOALS = listOf(
+        BucketGoal("first_lakh", "💰", "First ₹1 Lakh Saved", 15_000, "+₹15,000 & +6 Happy") { it.getNetWorth() >= 1_00_000L },
+        BucketGoal("crorepati", "💎", "Become a Crorepati (₹1 Cr+)", 2_50_000, "+₹2.5L & +8 Fame") { it.getNetWorth() >= 1_00_00_000L },
+        BucketGoal("graduate", "🎓", "Earn a College Degree", 25_000, "+₹25,000 & +5 Smarts") { it.degreeCompleted },
+        BucketGoal("postgrad", "🏆", "Complete Master's / PhD", 50_000, "+₹50,000 & +6 Smarts") { it.masterCompleted },
+        BucketGoal("married", "💍", "Tie the Knot (Shubh Vivah)", 51_000, "+₹51,000 Shagun & +10 Happy") { it.save.getBoolean("family_married", false) },
+        BucketGoal("pet_lover", "🐾", "Adopt a Loyal Pet", 10_000, "+₹10,000 & +8 Karma") { !(it.save.getString("kt_pet_name", "") ?: "").isEmpty() },
+        BucketGoal("influencer", "🎬", "Hit 1 Lakh Followers (Verified)", 1_00_000, "+₹1 Lakh & +10 Fame") {
+            listOf("Instagram", "YouTube", "X").any { p -> it.save.getLong("kt_followers_$p", 0L) >= 100_000L }
+        },
+        BucketGoal("nri_life", "✈️", "Live Abroad as an NRI", 1_00_000, "+₹1 Lakh & +8 Happy") { DesiLifeProfile.isNri(it.save) },
+        BucketGoal("gold_collector", "🪙", "Hold 50g+ of 24K Gold", 50_000, "+₹50,000 & +5 Happy") { it.save.getInt("kt_gold_grams", 0) >= 50 },
+        BucketGoal("skill_master", "⚡", "Reach Level 5 in Any Skill", 35_000, "+₹35,000 & +5 Smarts") { getHighestSkillLevel(it.save) >= 5 },
+        BucketGoal("karma_saint", "🪷", "Reach 85+ Hidden Karma", 25_000, "+₹25,000 & +12 Happy") { it.getKarma() >= 85 },
+        BucketGoal("golden_50", "🌅", "Reach Golden Age 50+", 50_000, "+₹50,000 & +10 Health") { it.age >= 50 }
+    )
+
+    fun getUnclaimedGoalCount(engine: DesiEngine): Int =
+        GOALS.count { g -> g.isCompleted(engine) && !engine.save.getBoolean("kt_goal_claimed_${g.id}", false) }
+
+    fun getCompletedGoalCount(engine: DesiEngine): Int =
+        GOALS.count { it.isCompleted(engine) }
+
+    fun openBucketListHub(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
+        val choices = GOALS.map { g ->
+            val done = g.isCompleted(engine)
+            val claimed = engine.save.getBoolean("kt_goal_claimed_${g.id}", false)
+            val status = when {
+                claimed -> "✅ CLAIMED"
+                done -> "🎁 TAP TO CLAIM (${g.rewardDesc})"
+                else -> "🔒 Locked • Reward: ${g.rewardDesc}"
+            }
+            DesiDialogChoice(g.emoji, g.title, status) {
+                when {
+                    claimed -> DesiTheme.showInfoSheet(activity, "✅ Already Claimed", "You already claimed the reward for '${g.title}'.")
+                    done -> {
+                        engine.save.edit().putBoolean("kt_goal_claimed_${g.id}", true).apply()
+                        engine.applyDelta(
+                            cashDelta = g.rewardCash,
+                            happinessDelta = 8,
+                            fameDelta = if (g.id == "crorepati" || g.id == "influencer") 8 else 2,
+                            karmaDelta = if (g.id == "pet_lover") 8 else 2,
+                            logText = "🏆 Bucket List Milestone Completed: ${g.title} (+${DesiLifeProfile.formatInr(g.rewardCash.toLong())})!",
+                            celebrate = "Goal Unlocked!"
+                        )
+                        onDone()
+                    }
+                    else -> DesiTheme.showInfoSheet(activity, "🎯 Keep Going!", "Complete '${g.title}' during this life to claim ${g.rewardDesc}.")
+                }
+            }
+        }
+        val doneCount = getCompletedGoalCount(engine)
+        DesiTheme.showChoiceSheet(
+            activity,
+            "🏆 DESI BUCKET LIST ($doneCount/${GOALS.size})",
+            "Complete life goals to claim ₹ rewards & boost your Life Score",
+            choices
+        )
+    }
+
+    // =========================================================================
+    // 6. LEGAL, BAIL & PRISON APPEALS HUB
+    // =========================================================================
+
+    fun openLegalAndBailHub(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
+        val save = engine.save
+        val hasRecord = save.getBoolean("criminal_record", false)
+        val crimes = save.getInt("crime_count", 0)
+        val jailYears = save.getInt("jail_years", 0)
+
+        val status = if (hasRecord) {
+            "Criminal Record: ACTIVE ($crimes offences • $jailYears jail yrs)"
+        } else {
+            "Clean Citizen Record ✓ (No pending cases)"
+        }
+
+        val choices = listOf(
+            DesiDialogChoice("⚖️", "Hire Senior High Court Advocate (₹2,00,000)", "Attempt to expunge criminal record & clear visa blocks") {
+                if (!hasRecord) {
+                    DesiTheme.showInfoSheet(activity, "Clean Record", "Your legal record is already completely clean!")
+                    return@DesiDialogChoice
+                }
+                if (engine.money < 2_00_000) {
+                    DesiTheme.showInfoSheet(activity, "Legal Fee", "Senior Advocate retainer is ₹2,00,000.")
+                    return@DesiDialogChoice
+                }
+                val won = Random.nextInt(100) < 75
+                if (won) {
+                    save.edit().putBoolean("criminal_record", false).putInt("wanted_level", 0).apply()
+                    engine.applyDelta(
+                        cashDelta = -2_00_000,
+                        happinessDelta = 15,
+                        stressDelta = -18,
+                        logText = "⚖️ High Court cleared your record! NRI visas & public roles re-opened.",
+                        celebrate = "Case Dismissed!"
+                    )
+                } else {
+                    engine.applyDelta(
+                        cashDelta = -2_00_000,
+                        stressDelta = 8,
+                        logText = "⚖️ Appeal was adjourned—try again next year."
+                    )
+                }
+                onDone()
+            },
+            DesiDialogChoice("📚", "Study Indian Constitutional Law (Free)", "Smarts +5, Karma +3, Stress -3") {
+                engine.applyDelta(intelDelta = 5, karmaDelta = 3, stressDelta = -3, logText = "📚 Studied Indian legal rights & constitutional law.")
+                onDone()
+            },
+            DesiDialogChoice("🤝", "Community Service & Legal Aid (Free)", "Karma +10, improves public reputation") {
+                engine.applyDelta(karmaDelta = 10, happinessDelta = 5, stressDelta = -4, logText = "🤝 Volunteered for free legal-aid and community clean-up.")
+                onDone()
+            }
+        )
+        DesiTheme.showChoiceSheet(activity, "⚖️ HIGH COURT & LEGAL HUB", status, choices)
+    }
+
+    // =========================================================================
+    // 7. ANNUAL BIRTHDAY TICK FOR ALL REALISM SYSTEMS
+    // =========================================================================
+
+    fun onAnnualUpdate(engine: DesiEngine) {
+        val save = engine.save
+        // Reset yearly skill/hustle counters
+        save.edit()
+            .putInt("kt_skill_trains_year", 0)
+            .putInt("kt_hustles_year", 0)
+            .apply()
+
+        // 1. Lifestyle housing rent & passive bonuses
+        if (engine.age >= 18) {
+            when (save.getInt("kt_lifestyle_tier", 0)) {
+                1 -> {
+                    val rent = 72_000
+                    if (engine.money >= rent) {
+                        engine.money -= rent
+                    } else {
+                        engine.setStress(engine.getStress() + 5)
+                    }
+                }
+                2 -> {
+                    val rent = 2_40_000
+                    if (engine.money >= rent) {
+                        engine.money -= rent
+                        engine.happiness = (engine.happiness + 5).coerceAtMost(100)
+                        engine.setStress(engine.getStress() - 6)
+                    } else {
+                        save.edit().putInt("kt_lifestyle_tier", 1).apply()
+                        engine.addLifeEvent("🏠 Could not afford 2BHK rent—moved to a PG hostel.")
+                    }
+                }
+                3 -> {
+                    val rent = 8_40_000
+                    if (engine.money >= rent) {
+                        engine.money -= rent
+                        engine.happiness = (engine.happiness + 10).coerceAtMost(100)
+                        DesiLifeProfile.adjustStat(save, "kt_looks", 3)
+                        DesiLifeProfile.adjustStat(save, "kt_fame", 2)
+                        engine.setStress(engine.getStress() - 12)
+                    } else {
+                        save.edit().putInt("kt_lifestyle_tier", 2).apply()
+                        engine.addLifeEvent("🏡 Downsized from Luxury Villa to a 2BHK apartment.")
+                    }
+                }
+            }
+        }
+
+        // 2. Pet aging & joy
+        val petName = save.getString("kt_pet_name", "") ?: ""
+        if (petName.isNotEmpty()) {
+            val newPetAge = save.getInt("kt_pet_age", 1) + 1
+            val petHealth = (save.getInt("kt_pet_health", 90) - Random.nextInt(3, 9)).coerceAtLeast(0)
+            val ico = save.getString("kt_pet_emoji", "🐕") ?: "🐕"
+            if (newPetAge >= 14 || petHealth <= 0) {
+                save.edit()
+                    .putString("kt_pet_name", "")
+                    .putString("kt_pet_breed", "")
+                    .apply()
+                engine.happiness = (engine.happiness - 12).coerceAtLeast(0)
+                engine.addLifeEvent("🕯️ Your beloved pet $petName passed away peacefully after $newPetAge wonderful years.")
+            } else {
+                save.edit()
+                    .putInt("kt_pet_age", newPetAge)
+                    .putInt("kt_pet_health", petHealth)
+                    .apply()
+                engine.happiness = (engine.happiness + 3).coerceAtMost(100)
+                engine.setStress(engine.getStress() - 4)
+                if (newPetAge % 3 == 0) {
+                    engine.addLifeEvent("$ico Celebrated $petName's birthday (Age $newPetAge)!")
+                }
+            }
+        }
+    }
+}
