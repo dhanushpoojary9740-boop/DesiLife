@@ -1,1 +1,740 @@
+package com.desilife.app.core
 
+import android.app.Activity
+import android.content.Context
+import android.content.SharedPreferences
+import com.desilife.app.engine.DesiLifeProfile
+import com.desilife.app.engine.FameCreatorManager
+import com.desilife.app.engine.LegacyRibbonManager
+import com.desilife.app.engine.MatrimonyDramaManager
+import com.desilife.app.engine.NriEmigrationManager
+import com.desilife.app.engine.SpecialTalent
+import kotlin.random.Random
+
+data class JournalEntry(
+    val age: Int,
+    val tag: String,
+    val text: String
+)
+
+data class StatDelta(
+    val cashDelta: Int = 0,
+    val healthDelta: Int = 0,
+    val happinessDelta: Int = 0,
+    val intelDelta: Int = 0,
+    val looksDelta: Int = 0,
+    val fameDelta: Int = 0,
+    val stressDelta: Int = 0,
+    val karmaDelta: Int = 0,
+    val highlightText: String? = null
+) {
+    fun hasAny(): Boolean =
+        cashDelta != 0 || healthDelta != 0 || happinessDelta != 0 ||
+            intelDelta != 0 || looksDelta != 0 || fameDelta != 0 ||
+            stressDelta != 0 || karmaDelta != 0 || !highlightText.isNullOrBlank()
+}
+
+class DesiEngine(private val activity: Activity) {
+
+    val save: SharedPreferences = activity.getSharedPreferences("DesiLifeSave", Context.MODE_PRIVATE)
+
+    // Core Character Identity
+    var playerName: String = "Player"
+    var gender: String = "Male"
+    var city: String = "Bengaluru, Karnataka"
+    var family: String = "Middle Class"
+
+    // Time & Core Stats
+    var age: Int = 0
+    var ageMonths: Int = 0
+    var health: Int = 100
+    var happiness: Int = 100
+    var intelligence: Int = 50
+    var money: Int = 5000
+    var examMarks: Int = 0
+
+    // Education State (100% compatible with existing DesiLifeSave keys)
+    var schoolType: String = ""
+    var pucStream: String = ""
+    var degreeCourse: String = ""
+    var educationStatus: String = "Not enrolled"
+    var masterCourse: String = ""
+
+    var schoolStudyEffort: Int = 0
+    var pucStudyEffort: Int = 0
+    var pucStudySessions: Int = 0
+    var pucStartAge: Int = -1
+    var degreeStudyEffort: Int = 0
+    var degreeStudySessions: Int = 0
+    var degreeStartAge: Int = -1
+    var degreeExamLastAge: Int = -1
+    var masterStartAge: Int = -1
+    var masterStudyEffort: Int = 0
+    var masterStudySessions: Int = 0
+    var masterExamLastAge: Int = -1
+
+    var sslcAttempted: Boolean = false
+    var sslcPassed: Boolean = false
+    var pucAttempted: Boolean = false
+    var pucPassed: Boolean = false
+    var degreeCompleted: Boolean = false
+    var masterCompleted: Boolean = false
+
+    // UI Callback for Live Floating Delta Popups & Celebrations
+    var onDeltaEvent: ((StatDelta) -> Unit)? = null
+    var onCelebration: ((String) -> Unit)? = null
+
+    fun hasSavedLife(): Boolean = save.getBoolean("created", false)
+
+    fun getStress(): Int = save.getInt("mental_stress", 20).coerceIn(0, 100)
+    fun setStress(value: Int) {
+        save.edit().putInt("mental_stress", value.coerceIn(0, 100)).apply()
+    }
+
+    fun getLooks(): Int = DesiLifeProfile.getLooks(save)
+    fun getFame(): Int = DesiLifeProfile.getFame(save)
+    fun getKarma(): Int = DesiLifeProfile.getKarma(save)
+    fun getGeneration(): Int = DesiLifeProfile.getGeneration(save)
+    fun getTalent(): SpecialTalent = DesiLifeProfile.getTalent(save)
+    fun getNetWorth(): Long = DesiLifeProfile.computeNetWorth(activity, save, money)
+
+    fun isLightFeedTheme(): Boolean =
+        activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+            .getBoolean("ui_light_feed", false)
+
+    fun toggleFeedTheme(): Boolean {
+        val prefs = activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+        val next = !prefs.getBoolean("ui_light_feed", false)
+        prefs.edit().putBoolean("ui_light_feed", next).apply()
+        return next
+    }
+
+    fun isYearlyAgeMode(): Boolean =
+        activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+            .getBoolean("ui_yearly_mode", true)
+
+    fun toggleAgeMode(): Boolean {
+        val prefs = activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+        val next = !prefs.getBoolean("ui_yearly_mode", true)
+        prefs.edit().putBoolean("ui_yearly_mode", next).apply()
+        return next
+    }
+
+    fun getFormattedAge(): String {
+        if (ageMonths == 0) return "$age ${if (age == 1) "yr" else "yrs"}"
+        return "$age yr ${ageMonths}m"
+    }
+
+    fun getActiveRoleTag(): String {
+        val mafiaRank = save.getInt("mafia_rank", 0)
+        if (mafiaRank >= 3) return "♛ Underworld Boss"
+        val office = save.getString("political_office", "Ordinary Citizen") ?: "Ordinary Citizen"
+        if (office != "Ordinary Citizen" && office.isNotBlank()) return "🏛️ $office"
+        val job = save.getString("employment_job", "") ?: ""
+        if (job.isNotBlank()) return "💼 $job"
+        val legacyJob = save.getString("job", "") ?: ""
+        if (legacyJob.isNotBlank()) return "💼 $legacyJob"
+        if (getFame() >= 45) return "🌟 Indian Creator"
+        if (DesiLifeProfile.isNri(save)) return "✈️ NRI in ${DesiLifeProfile.getCountry(save)}"
+        if (age < 5) return "🍼 Toddler"
+        if (educationStatus != "Not enrolled") return "🎓 $educationStatus"
+        return "🇮🇳 Citizen"
+    }
+
+    fun getMoodEmoji(): String {
+        if (health < 25) return "🤒"
+        if (getStress() > 80) return "😫"
+        if (happiness >= 85) return if (gender.equals("Female", true)) "👩🏽‍💼" else "👨🏽‍💼"
+        if (happiness >= 55) return if (gender.equals("Female", true)) "👩🏽" else "👨🏽"
+        return "😔"
+    }
+
+    fun startNewLife(
+        name: String,
+        chosenGender: String,
+        chosenCity: String,
+        chosenFamily: String,
+        chosenTalent: SpecialTalent
+    ) {
+        resetAllGamePrefs()
+
+        playerName = name
+        gender = chosenGender
+        city = chosenCity
+        family = chosenFamily
+
+        age = 0
+        ageMonths = 0
+        health = Random.nextInt(82, 100)
+        happiness = Random.nextInt(78, 100)
+        intelligence = Random.nextInt(45, 78)
+        examMarks = 0
+
+        schoolType = ""
+        pucStream = ""
+        degreeCourse = ""
+        masterCourse = ""
+        educationStatus = "Not enrolled"
+
+        schoolStudyEffort = 0
+        pucStudyEffort = 0
+        pucStudySessions = 0
+        pucStartAge = -1
+        degreeStudyEffort = 0
+        degreeStudySessions = 0
+        degreeStartAge = -1
+        degreeExamLastAge = -1
+        masterStartAge = -1
+        masterStudyEffort = 0
+        masterStudySessions = 0
+        masterExamLastAge = -1
+
+        sslcAttempted = false
+        sslcPassed = false
+        pucAttempted = false
+        pucPassed = false
+        degreeCompleted = false
+        masterCompleted = false
+
+        money = when (family) {
+            "Poor" -> 500
+            "Rich" -> 500_000
+            else -> 5_000
+        }
+
+        DesiLifeProfile.initNewLifeProfile(save, chosenTalent, 1)
+        if (chosenTalent == SpecialTalent.CODING) {
+            intelligence = (intelligence + 12).coerceAtMost(100)
+        }
+        setStress(12)
+
+        val monthName = listOf("January", "March", "May", "August", "October", "November").random()
+        addLifeEvent("🍼 Born as $playerName in $city ($monthName). Family: $family. Talent: ${chosenTalent.displayName}.")
+        saveGame()
+    }
+
+    fun startNextGeneration(
+        childName: String,
+        childAge: Int,
+        inheritedCash: Int,
+        newIntelligence: Int,
+        nextGeneration: Int,
+        inheritedTalent: SpecialTalent,
+        parentName: String
+    ) {
+        resetAllGamePrefs()
+
+        playerName = childName
+        age = childAge
+        ageMonths = 0
+        money = inheritedCash
+        health = Random.nextInt(80, 96)
+        happiness = 65
+        intelligence = newIntelligence
+        examMarks = 0
+
+        schoolType = if (childAge >= 6) "Private School" else ""
+        pucStream = if (childAge >= 16) "Science" else ""
+        degreeCourse = ""
+        masterCourse = ""
+        sslcAttempted = childAge >= 16
+        sslcPassed = childAge >= 16
+        pucAttempted = childAge >= 18
+        pucPassed = childAge >= 18
+        degreeCompleted = false
+        masterCompleted = false
+        educationStatus = if (childAge >= 18) "PUC Passed" else "Continuing education"
+
+        DesiLifeProfile.initNewLifeProfile(save, inheritedTalent, nextGeneration)
+        setStress(18)
+        addLifeEvent("👑 Generation #$nextGeneration began! Inherited ${DesiLifeProfile.formatInr(inheritedCash.toLong())} from $parentName.")
+        saveGame()
+    }
+
+    fun resetAllGamePrefs() {
+        save.edit().clear().commit()
+        listOf(
+            "desilife_finance_data",
+            "desilife_loan_data",
+            "desilife_bank_data",
+            "desilife_household_data",
+            "desilife_insurance_data",
+            "desilife_investment_data",
+            "desilife_career_data"
+        ).forEach { prefName ->
+            activity.getSharedPreferences(prefName, Context.MODE_PRIVATE).edit().clear().commit()
+        }
+    }
+
+    fun saveGame() {
+        save.edit()
+            .putBoolean("created", true)
+            .putString("name", playerName)
+            .putString("gender", gender)
+            .putString("city", city)
+            .putString("family", family)
+            .putString("schoolType", schoolType)
+            .putString("pucStream", pucStream)
+            .putString("degreeCourse", degreeCourse)
+            .putString("educationStatus", educationStatus)
+            .putString("masterCourse", masterCourse)
+            .putInt("schoolStudyEffort", schoolStudyEffort)
+            .putInt("pucStudyEffort", pucStudyEffort)
+            .putInt("pucStudySessions", pucStudySessions)
+            .putInt("pucStartAge", pucStartAge)
+            .putInt("degreeStudyEffort", degreeStudyEffort)
+            .putInt("degreeStudySessions", degreeStudySessions)
+            .putInt("degreeStartAge", degreeStartAge)
+            .putInt("degreeExamLastAge", degreeExamLastAge)
+            .putInt("masterStartAge", masterStartAge)
+            .putInt("masterStudyEffort", masterStudyEffort)
+            .putInt("masterStudySessions", masterStudySessions)
+            .putInt("masterExamLastAge", masterExamLastAge)
+            .putBoolean("masterCompleted", masterCompleted)
+            .putInt("age", age)
+            .putInt("age_months", ageMonths)
+            .putInt("health", health)
+            .putInt("happiness", happiness)
+            .putInt("intelligence", intelligence)
+            .putInt("money", money)
+            .putInt("examMarks", examMarks)
+            .putBoolean("sslcAttempted", sslcAttempted)
+            .putBoolean("sslcPassed", sslcPassed)
+            .putBoolean("pucAttempted", pucAttempted)
+            .putBoolean("pucPassed", pucPassed)
+            .putBoolean("degreeCompleted", degreeCompleted)
+            .apply()
+    }
+
+    fun loadGame() {
+        playerName = save.getString("name", "Player") ?: "Player"
+        gender = save.getString("gender", "Male") ?: "Male"
+        city = save.getString("city", "Bengaluru, Karnataka") ?: "Bengaluru, Karnataka"
+        family = save.getString("family", "Middle Class") ?: "Middle Class"
+
+        age = save.getInt("age", 0)
+        ageMonths = save.getInt("age_months", 0).coerceIn(0, 11)
+        health = save.getInt("health", 100).coerceIn(0, 100)
+        happiness = save.getInt("happiness", 100).coerceIn(0, 100)
+        intelligence = save.getInt("intelligence", 50).coerceIn(0, 100)
+        money = save.getInt("money", 5000).coerceAtLeast(0)
+
+        schoolType = save.getString("schoolType", "") ?: ""
+        pucStream = save.getString("pucStream", "") ?: ""
+        degreeCourse = save.getString("degreeCourse", "") ?: ""
+        educationStatus = save.getString("educationStatus", "Not enrolled") ?: "Not enrolled"
+        masterCourse = save.getString("masterCourse", "") ?: ""
+
+        schoolStudyEffort = save.getInt("schoolStudyEffort", 0)
+        pucStudyEffort = save.getInt("pucStudyEffort", 0)
+        pucStudySessions = save.getInt("pucStudySessions", 0)
+        pucStartAge = save.getInt("pucStartAge", -1)
+        degreeStudyEffort = save.getInt("degreeStudyEffort", 0)
+        degreeStudySessions = save.getInt("degreeStudySessions", 0)
+        degreeStartAge = save.getInt("degreeStartAge", -1)
+        degreeExamLastAge = save.getInt("degreeExamLastAge", -1)
+        masterStartAge = save.getInt("masterStartAge", -1)
+        masterStudyEffort = save.getInt("masterStudyEffort", 0)
+        masterStudySessions = save.getInt("masterStudySessions", 0)
+        masterExamLastAge = save.getInt("masterExamLastAge", -1)
+        masterCompleted = save.getBoolean("masterCompleted", false)
+        examMarks = save.getInt("examMarks", 0)
+
+        sslcPassed = save.getBoolean(
+            "sslcPassed",
+            educationStatus == "SSLC Passed" || educationStatus == "PUC Passed" || degreeCourse.isNotEmpty()
+        )
+        pucPassed = save.getBoolean(
+            "pucPassed",
+            educationStatus == "PUC Passed" || degreeCourse.isNotEmpty()
+        )
+        degreeCompleted = save.getBoolean("degreeCompleted", educationStatus == "Graduated")
+        sslcAttempted = save.getBoolean("sslcAttempted", sslcPassed)
+        pucAttempted = save.getBoolean("pucAttempted", pucPassed)
+
+        if (age in 6..14 && schoolType.isEmpty()) {
+            educationStatus = "Class ${age - 5}"
+        }
+    }
+
+    // --- MUTATION HELPERS WITH LIVE DELTA FEEDBACK ---
+
+    fun applyDelta(
+        cashDelta: Int = 0,
+        healthDelta: Int = 0,
+        happinessDelta: Int = 0,
+        intelDelta: Int = 0,
+        looksDelta: Int = 0,
+        fameDelta: Int = 0,
+        stressDelta: Int = 0,
+        karmaDelta: Int = 0,
+        logText: String? = null,
+        celebrate: String? = null
+    ) {
+        if (cashDelta != 0) {
+            money = (money.toLong() + cashDelta).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        }
+        if (healthDelta != 0) health = (health + healthDelta).coerceIn(0, 100)
+        if (happinessDelta != 0) happiness = (happiness + happinessDelta).coerceIn(0, 100)
+        if (intelDelta != 0) intelligence = (intelligence + intelDelta).coerceIn(0, 100)
+        if (looksDelta != 0) DesiLifeProfile.adjustStat(save, "kt_looks", looksDelta)
+        if (fameDelta != 0) DesiLifeProfile.adjustStat(save, "kt_fame", fameDelta)
+        if (karmaDelta != 0) DesiLifeProfile.adjustStat(save, "kt_karma", karmaDelta)
+        if (stressDelta != 0) setStress(getStress() + stressDelta)
+
+        if (!logText.isNullOrBlank()) {
+            addLifeEvent(logText)
+        }
+        DesiLifeProfile.computeNetWorth(activity, save, money)
+        saveGame()
+
+        val delta = StatDelta(
+            cashDelta = cashDelta,
+            healthDelta = healthDelta,
+            happinessDelta = happinessDelta,
+            intelDelta = intelDelta,
+            looksDelta = looksDelta,
+            fameDelta = fameDelta,
+            stressDelta = stressDelta,
+            karmaDelta = karmaDelta,
+            highlightText = celebrate
+        )
+        if (delta.hasAny()) {
+            onDeltaEvent?.invoke(delta)
+        }
+        if (!celebrate.isNullOrBlank()) {
+            onCelebration?.invoke(celebrate)
+        }
+    }
+
+    fun applyExternalDelta(
+        newMoney: Int,
+        newHealth: Int,
+        newHappiness: Int,
+        newIntelligence: Int?,
+        description: String?
+    ) {
+        val dCash = newMoney.coerceAtLeast(0) - money
+        val dHealth = newHealth.coerceIn(0, 100) - health
+        val dHappy = newHappiness.coerceIn(0, 100) - happiness
+        val dIntel = if (newIntelligence != null) newIntelligence.coerceIn(0, 100) - intelligence else 0
+
+        money = newMoney.coerceAtLeast(0)
+        health = newHealth.coerceIn(0, 100)
+        happiness = newHappiness.coerceIn(0, 100)
+        if (newIntelligence != null) intelligence = newIntelligence.coerceIn(0, 100)
+
+        if (!description.isNullOrBlank()) addLifeEvent(description)
+        DesiLifeProfile.computeNetWorth(activity, save, money)
+        saveGame()
+
+        val delta = StatDelta(
+            cashDelta = dCash,
+            healthDelta = dHealth,
+            happinessDelta = dHappy,
+            intelDelta = dIntel
+        )
+        if (delta.hasAny()) {
+            onDeltaEvent?.invoke(delta)
+        }
+    }
+
+    // --- LIFE CHRONOLOGY JOURNAL ---
+
+    fun addLifeEvent(description: String?) {
+        if (description.isNullOrBlank()) return
+        val old = save.getString("life_events", "") ?: ""
+        val entry = "Age $age • ${description.trim()}"
+        var updated = if (old.isEmpty()) entry else "$old\n$entry"
+        val entries = updated.split("\n")
+        if (entries.size > 220) {
+            updated = entries.takeLast(220).joinToString("\n")
+        }
+        save.edit().putString("life_events", updated).apply()
+    }
+
+    fun getGroupedJournal(): List<Pair<Int, List<String>>> {
+        val raw = save.getString("life_events", "") ?: ""
+        if (raw.isBlank()) return emptyList()
+
+        val grouped = linkedMapOf<Int, MutableList<String>>()
+        val regex = Regex("^Age\\s+(\\d+)\\s*•\\s*(.*)$")
+        for (line in raw.split("\n")) {
+            val trimmed = line.trim()
+            if (trimmed.isEmpty()) continue
+            val m = regex.find(trimmed)
+            val entryAge = m?.groupValues?.get(1)?.toIntOrNull() ?: age
+            val body = m?.groupValues?.get(2)?.trim() ?: trimmed
+            grouped.getOrPut(entryAge) { mutableListOf() }.add(body)
+        }
+        return grouped.entries.map { it.key to it.value.toList() }
+    }
+
+    fun getEventCount(): Int {
+        val raw = save.getString("life_events", "") ?: ""
+        return if (raw.isBlank()) 0 else raw.split("\n").size
+    }
+
+    fun recordFinancialTransaction(category: String, amount: Long, balance: Long) {
+        if (amount == 0L) return
+        val dir = if (amount > 0) "INCOME" else "EXPENSE"
+        val signed = (if (amount > 0) "+₹" else "-₹") + kotlin.math.abs(amount)
+        val entry = "Age ${getFormattedAge()} | $dir | $category | $signed | Balance: ₹$balance"
+        val old = save.getString("transaction_history", "") ?: ""
+        var updated = if (old.isEmpty()) entry else "$old\n$entry"
+        val entries = updated.split("\n")
+        if (entries.size > 500) updated = entries.takeLast(500).joinToString("\n")
+        save.edit().putString("transaction_history", updated).apply()
+        addLifeEvent("${if (amount > 0) "💰 Income" else "💸 Expense"}: $category ($signed).")
+        saveGame()
+    }
+
+    fun recordFinancialAssetEvent(category: String, change: Long, details: String) {
+        if (change == 0L) return
+        val sign = if (change > 0) "+₹" else "-₹"
+        val entry = "Age ${getFormattedAge()} | $category | $sign${kotlin.math.abs(change)} | $details"
+        val old = save.getString("asset_history", "") ?: ""
+        var updated = if (old.isEmpty()) entry else "$old\n$entry"
+        val entries = updated.split("\n")
+        if (entries.size > 300) updated = entries.takeLast(300).joinToString("\n")
+        save.edit().putString("asset_history", updated).apply()
+        addLifeEvent("📈 Asset update: $category $sign${kotlin.math.abs(change)} ($details).")
+        saveGame()
+    }
+
+    // --- EDUCATION ENGINE ---
+
+    fun getDegreeDuration(course: String): Int = when {
+        course.startsWith("MBBS") || course.startsWith("B.V.Sc") -> 6
+        course.startsWith("BDS") || course.startsWith("B.Arch") -> 5
+        course.startsWith("B.E.") || course.startsWith("B.Tech") ||
+            course.startsWith("B.Pharm") || course.startsWith("B.Des") -> 4
+        course.startsWith("B.Ed") -> 2
+        else -> 3
+    }
+
+    fun getMasterDuration(course: String): Int = when {
+        course.startsWith("LLM") -> 1
+        course.startsWith("PhD") -> 5
+        else -> 2
+    }
+
+    fun studyEducation(level: String): String {
+        return when (level) {
+            "School" -> {
+                schoolStudyEffort = (schoolStudyEffort + 15).coerceAtMost(100)
+                applyDelta(intelDelta = 3, happinessDelta = -1, stressDelta = 2, logText = "📖 Focused school study session completed.")
+                "Studied hard! Prep is now $schoolStudyEffort/100."
+            }
+            "PUC" -> {
+                if (pucStudySessions >= 5) return "Already completed 5 PUC study sessions this year."
+                pucStudySessions++
+                pucStudyEffort = (pucStudyEffort + 20).coerceAtMost(100)
+                applyDelta(intelDelta = 4, happinessDelta = -1, stressDelta = 3, logText = "📖 Studied hard for PUC ($pucStream).")
+                "PUC prep boosted to $pucStudyEffort/100."
+            }
+            "Degree" -> {
+                if (degreeStudySessions >= 3) return "Already completed 3 college study sessions this year."
+                degreeStudySessions++
+                degreeStudyEffort = (degreeStudyEffort + 25).coerceAtMost(100)
+                applyDelta(intelDelta = 4, happinessDelta = -1, stressDelta = 3, logText = "📖 Completed focused study for $degreeCourse.")
+                "College prep boosted to $degreeStudyEffort/100."
+            }
+            else -> {
+                if (masterStudySessions >= 3) return "Already completed 3 postgraduate sessions this year."
+                masterStudySessions++
+                masterStudyEffort = (masterStudyEffort + 25).coerceAtMost(100)
+                applyDelta(intelDelta = 4, happinessDelta = -1, stressDelta = 4, logText = "📖 Researched & studied for $masterCourse.")
+                "PG prep boosted to $masterStudyEffort/100."
+            }
+        }
+    }
+
+    fun processAnnualBirthdayInternals(): List<String> {
+        val highlights = mutableListOf<String>()
+
+        // Reset yearly cooldowns for extras
+        save.edit()
+            .putInt("kt_gym_sessions_year", 0)
+            .putInt("kt_cricket_matches_year", 0)
+            .putInt("kt_lottery_tickets_year", 0)
+            .putBoolean("kt_festival_claimed_year", false)
+            .apply()
+
+        // Family age-up & upkeep
+        processAnnualFamilyUpdate()
+
+        // Milestone age log
+        val milestone = when (age) {
+            1 -> "🎂 Celebrated your 1st birthday with family & laddoos!"
+            5 -> "🎒 Ready to start primary school!"
+            6 -> "🏫 First day of school begins."
+            15 -> "📝 Entered Class 10 — SSLC board exam year!"
+            16 -> "🎓 Ready to pick your PUC stream."
+            18 -> "🇮🇳 Turned 18! Adult careers, driving, voting, NRI & romance unlocked!"
+            21 -> "✨ Turned 21 — prime career & business building years!"
+            60 -> "🪷 Turned 60 — eligible for senior benefits & legacy planning."
+            else -> {
+                happiness = (happiness - 1).coerceAtLeast(0)
+                "🎂 Turned $age years old."
+            }
+        }
+        addLifeEvent(milestone)
+
+        // Reset study counters for new academic year
+        schoolStudyEffort = (schoolStudyEffort - 15).coerceAtLeast(0)
+        pucStudySessions = 0
+        pucStudyEffort = (pucStudyEffort - 15).coerceAtLeast(0)
+        degreeStudySessions = 0
+        degreeStudyEffort = (degreeStudyEffort - 20).coerceAtLeast(0)
+        masterStudySessions = 0
+        masterStudyEffort = (masterStudyEffort - 20).coerceAtLeast(0)
+
+        if (!sslcPassed) sslcAttempted = false
+        if (!pucPassed) pucAttempted = false
+
+        if (age in 6..14 && schoolType.isNotEmpty()) {
+            educationStatus = "Class ${age - 5}"
+        } else if (age >= 15 && !sslcPassed) {
+            educationStatus = "SSLC Exam Prep"
+        }
+        if (age >= 16 && sslcPassed && !pucPassed) {
+            educationStatus = if (pucStream.isEmpty()) "PUC Admission Pending"
+            else "PUC Year ${(age - 15).coerceIn(1, 2)}"
+        }
+        if (age >= 18 && degreeCourse.isNotEmpty() && !degreeCompleted && pucPassed) {
+            val yrs = (age - degreeStartAge).coerceAtLeast(0)
+            educationStatus = "Degree Year ${(yrs + 1).coerceAtMost(getDegreeDuration(degreeCourse))}"
+        }
+        if (age >= 18 && masterCourse.isNotEmpty() && !masterCompleted) {
+            val yrs = (age - masterStartAge).coerceAtLeast(0)
+            educationStatus = "$masterCourse – Yr ${(yrs + 1).coerceAtMost(getMasterDuration(masterCourse))}"
+        }
+
+        // Automatic board & university exams
+        highlights.addAll(processAutomaticExams())
+
+        // Kotlin engine annual ticks (Fame, NRI, Romance)
+        val fameTick = FameCreatorManager.applyAnnualFameUpdate(save, money)
+        money = fameTick.newMoney
+        fameTick.logMessage?.let { addLifeEvent("🎬 $it") }
+
+        val nriTick = NriEmigrationManager.applyAnnualNriUpdate(save, money)
+        money = nriTick.newMoney
+        nriTick.logMessage?.let { addLifeEvent("✈️ $it") }
+
+        val romanceTick = MatrimonyDramaManager.applyAnnualRomanceUpdate(save, money)
+        money = romanceTick.newMoney
+        romanceTick.logMessage?.let { addLifeEvent("❤️ $it") }
+
+        DesiLifeProfile.computeNetWorth(activity, save, money)
+        saveGame()
+        return highlights
+    }
+
+    private fun processAnnualFamilyUpdate() {
+        val married = save.getBoolean("family_married", false)
+        val children = save.getString("family_children", "") ?: ""
+        var childCount = 0
+
+        if (children.isNotBlank()) {
+            val updated = children.split("|").mapNotNull { raw ->
+                val item = raw.trim()
+                if (item.isEmpty()) return@mapNotNull null
+                childCount++
+                val start = item.lastIndexOf("(Age ")
+                val end = item.lastIndexOf(")")
+                if (start >= 0 && end > start) {
+                    val parsed = item.substring(start + 5, end).trim().toIntOrNull()
+                    if (parsed != null) {
+                        "${item.substring(0, start).trim()} (Age ${parsed + 1})"
+                    } else item
+                } else item
+            }.joinToString("|")
+            save.edit().putString("family_children", updated).apply()
+        }
+
+        if (married) {
+            val upkeep = 5000 + childCount * 2000
+            if (money >= upkeep) {
+                money -= upkeep
+                addLifeEvent("🏠 Paid annual family upkeep of ${DesiLifeProfile.formatInr(upkeep.toLong())}.")
+            } else {
+                happiness = (happiness - 3).coerceAtLeast(0)
+                addLifeEvent("⚠️ Struggled to afford family upkeep of ${DesiLifeProfile.formatInr(upkeep.toLong())}.")
+            }
+        }
+    }
+
+    private fun processAutomaticExams(): List<String> {
+        val results = mutableListOf<String>()
+
+        if (!sslcPassed && schoolType.isNotEmpty() && age >= 15) {
+            sslcAttempted = true
+            examMarks = (20 + intelligence / 3 + schoolStudyEffort / 3 + Random.nextInt(26)).coerceAtMost(100)
+            sslcPassed = examMarks >= 40
+            educationStatus = if (sslcPassed) "SSLC Passed" else "SSLC Failed"
+            val msg = "📝 SSLC Board Exam: ${if (sslcPassed) "PASSED 🎉" else "FAILED"} ($examMarks/100)."
+            addLifeEvent(msg)
+            results.add(msg)
+            if (sslcPassed) onCelebration?.invoke("SSLC Passed!")
+        }
+
+        if (sslcPassed && !pucPassed && pucStream.isNotEmpty() && pucStartAge >= 0 && age >= pucStartAge + 2) {
+            pucAttempted = true
+            examMarks = (18 + intelligence / 3 + pucStudyEffort / 3 + Random.nextInt(26)).coerceAtMost(100)
+            pucPassed = examMarks >= 40
+            educationStatus = if (pucPassed) "PUC Passed" else "PUC Failed"
+            val msg = "🎓 PUC ($pucStream) Board Exam: ${if (pucPassed) "PASSED 🎉" else "FAILED"} ($examMarks/100)."
+            addLifeEvent(msg)
+            results.add(msg)
+            if (pucPassed) onCelebration?.invoke("PUC Passed!")
+        }
+
+        if (pucPassed && degreeCourse.isNotEmpty() && !degreeCompleted &&
+            degreeStartAge >= 0 && age >= degreeStartAge + getDegreeDuration(degreeCourse)
+        ) {
+            examMarks = (15 + intelligence / 3 + degreeStudyEffort / 3 + Random.nextInt(26)).coerceAtMost(100)
+            if (examMarks >= 40) {
+                degreeCompleted = true
+                educationStatus = "Graduated ($degreeCourse)"
+                intelligence = (intelligence + 10).coerceAtMost(100)
+                happiness = (happiness + 10).coerceAtMost(100)
+                val msg = "🎓 Graduated in $degreeCourse with $examMarks/100!"
+                addLifeEvent(msg)
+                results.add(msg)
+                onCelebration?.invoke("Graduated!")
+            } else {
+                educationStatus = "Degree Exam Failed"
+                val msg = "📝 Failed final $degreeCourse exam ($examMarks/100). Retake next year."
+                addLifeEvent(msg)
+                results.add(msg)
+            }
+        }
+
+        if (degreeCompleted && masterCourse.isNotEmpty() && !masterCompleted &&
+            masterStartAge >= 0 && age >= masterStartAge + getMasterDuration(masterCourse)
+        ) {
+            examMarks = (15 + intelligence / 3 + masterStudyEffort / 3 + Random.nextInt(26)).coerceAtMost(100)
+            if (examMarks >= 40) {
+                masterCompleted = true
+                educationStatus = "Postgraduate ($masterCourse)"
+                intelligence = (intelligence + 12).coerceAtMost(100)
+                happiness = (happiness + 10).coerceAtMost(100)
+                val msg = "🏆 Completed $masterCourse with $examMarks/100!"
+                addLifeEvent(msg)
+                results.add(msg)
+                onCelebration?.invoke("Master's Complete!")
+            } else {
+                educationStatus = "PG Exam Failed"
+                val msg = "📝 Failed final $masterCourse exam ($examMarks/100). Retake next year."
+                addLifeEvent(msg)
+                results.add(msg)
+            }
+        }
+
+        return results
+    }
+
+    fun checkDeath(): String? = LegacyRibbonManager.checkMortality(age, health)
+}
