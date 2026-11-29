@@ -38,6 +38,7 @@ import com.desilife.app.core.DesiCareerSuite
 import com.desilife.app.core.DesiGoaCasino
 import com.desilife.app.core.DesiPodcastEmpire
 import com.desilife.app.core.DesiWealthTerminal
+import com.desilife.app.core.DesiWorldSync
 import com.desilife.app.core.DesiChallengesManager
 import com.desilife.app.core.DesiElectionArena
 import com.desilife.app.core.DesiPrisonArena
@@ -377,7 +378,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v7.5 • LIVING BHARAT, HIGHWAY & FESTIVALS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v8.0 • UNIFIED LIVING WORLD ENGINE", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1103,7 +1104,7 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 18) {
             addShortcut("🦈 Shark Tank") {
-                DesiStartupTank.openStartupTankHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Startup & Shark Tank")) DesiStartupTank.openStartupTankHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 8) {
@@ -1130,12 +1131,12 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 16) {
             addShortcut("🎥 Cinema") {
-                DesiCinemaStudio.openStudioHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Indian Cinema Studio")) DesiCinemaStudio.openStudioHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 14) {
             addShortcut("🏟️ IPL Pro") {
-                DesiCricketCareer.openProCricketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Pro Cricket & IPL")) DesiCricketCareer.openProCricketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 12) {
@@ -1144,7 +1145,7 @@ class DesiShellController(private val activity: Activity) {
             }
         }
         addShortcut("🗺️ Travel") {
-            DesiTravelAndFestivals.openTravelPassport(activity, engine) { refreshShellUI(rebuildTab = true) }
+            if (DesiWorldSync.guardFreeCitizen(activity, engine, "World Travel")) DesiTravelAndFestivals.openTravelPassport(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         if (engine.age >= 13) {
             addShortcut("📱 DesiGram") {
@@ -1158,7 +1159,7 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 21) {
             addShortcut("🗳️ Elections") {
-                DesiElectionArena.openElectionArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Bharat Election Arena")) DesiElectionArena.openElectionArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 18) {
@@ -1166,7 +1167,7 @@ class DesiShellController(private val activity: Activity) {
                 DesiWealthTerminal.openWealthTerminal(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
             addShortcut("🎲 Goa Casino") {
-                DesiGoaCasino.openCasinoHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Mandovi Goa Casino")) DesiGoaCasino.openCasinoHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
             addShortcut("🕶️ Bazaar") {
                 DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
@@ -1191,7 +1192,7 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 20) {
             addShortcut("🛰️ ISRO") {
-                DesiSpaceAgency.openSpaceAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "ISRO Sriharikota")) DesiSpaceAgency.openSpaceAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 13) {
@@ -1220,6 +1221,24 @@ class DesiShellController(private val activity: Activity) {
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ))
+
+        // Realistic Central Jail Alert Banner whenever the player is serving a sentence!
+        if (DesiWorldSync.isJailed(engine.save)) {
+            val jailBanner = DesiTheme.buildFeaturedSpotlightCard(
+                ctx = activity,
+                emoji = "⛓️",
+                tagText = "CENTRAL JAIL LOCKDOWN • ${DesiWorldSync.getPrisonYearsLeft(engine.save)} YR(S) LEFT",
+                title = "You Are Serving a Prison Sentence",
+                subtitle = "Outside careers, travel & casino are restricted. Tap here for High Court Bail or LIVE Prison Break!",
+                accentColor = DesiTheme.STAT_HEALTH
+            ) {
+                DesiPrisonArena.openCentralJailHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            wrapper.addView(jailBanner, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 4), DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 4)) })
+        }
 
         // Compact Live Chapter & Seasonal Festival Banner inside Life Tab
         val festReady = DesiFestivalCalendar.isFestivalReady(engine)
@@ -1469,7 +1488,7 @@ class DesiShellController(private val activity: Activity) {
                 subtitle = DesiElectionArena.getSummary(save),
                 accentColor = DesiTheme.GOLD
             ) {
-                DesiElectionArena.openElectionArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Bharat Election Arena")) DesiElectionArena.openElectionArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
             col.addView(spotlightElection, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1526,7 +1545,7 @@ class DesiShellController(private val activity: Activity) {
                 subtitle = DesiSpaceAgency.getSummary(save),
                 accentColor = DesiTheme.STAT_SMARTS
             ) {
-                DesiSpaceAgency.openSpaceAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "ISRO Sriharikota")) DesiSpaceAgency.openSpaceAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
             col.addView(isroCard, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1541,12 +1560,12 @@ class DesiShellController(private val activity: Activity) {
                         "🔨", "Pro Cricket & IPL", "${DesiCricketCareer.getLevelTitle(DesiCricketCareer.getLevel(engine))} • Live Auction",
                         badge = "AUCTION",
                         accentColor = DesiTheme.GOLD
-                    ) { DesiCricketCareer.openProCricketHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Pro Cricket & IPL")) DesiCricketCareer.openProCricketHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🎥", "Cinema & OTT", DesiCinemaStudio.getSummary(engine),
                         badge = "BOX OFFICE",
                         accentColor = DesiTheme.STAT_LOOKS
-                    ) { DesiCinemaStudio.openStudioHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Indian Cinema Studio")) DesiCinemaStudio.openStudioHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🎮", "Bharat Esports", DesiEsportsArena.getSummary(save),
                         badge = "60FPS LAN",
@@ -1573,7 +1592,7 @@ class DesiShellController(private val activity: Activity) {
                 subtitle = DesiStartupTank.getSummary(engine),
                 accentColor = DesiTheme.STAT_HAPPY
             ) {
-                DesiStartupTank.openStartupTankHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Startup & Shark Tank")) DesiStartupTank.openStartupTankHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
             col.addView(tankCard, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -2041,7 +2060,7 @@ class DesiShellController(private val activity: Activity) {
                         "🎲", "Goa Casino", "60fps Royal Roulette, VIP Teen Patti & Derby",
                         badge = "60FPS VIP",
                         accentColor = DesiTheme.GOLD
-                    ) { DesiGoaCasino.openCasinoHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Mandovi Goa Casino")) DesiGoaCasino.openCasinoHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🔮", "Vedic Kundali", "${DesiAstrologyHub.getRashi(save)} • Horoscope & Gems",
                         badge = "CHAKRA",
@@ -2061,12 +2080,12 @@ class DesiShellController(private val activity: Activity) {
                         "🗺️", "Travel Passport", "Goa, Ladakh, Varanasi, Maldives & Europe",
                         badge = "${DesiTravelAndFestivals.getStampCount(engine)}/8",
                         accentColor = DesiTheme.STAT_SMARTS
-                    ) { DesiTravelAndFestivals.openTravelPassport(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "World Travel")) DesiTravelAndFestivals.openTravelPassport(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🛣️", "Highway Racing", DesiDrivingAcademy.getSummary(save),
                         badge = "60FPS RTO",
                         accentColor = DesiTheme.STAT_HAPPY
-                    ) { DesiDrivingAcademy.openDrivingHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Coastal Highway Racing")) DesiDrivingAcademy.openDrivingHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🪔", "Bharat Utsav", "${DesiFestivalCalendar.getCurrentFestivalBadge(engine)} • Live sky lanterns",
                         badge = if (DesiFestivalCalendar.isFestivalReady(engine)) "🎁 LIVE" else "UTSAV",
@@ -2362,6 +2381,7 @@ class DesiShellController(private val activity: Activity) {
     }
 
     private fun openNriEmigration() {
+        if (!DesiWorldSync.guardFreeCitizen(activity, engine, "NRI Visa & Emigration")) return
         NriEmigrationManager.openNriHub(
             activity, engine.save, engine.age, engine.money, engine.intelligence, engine.happiness, engine.degreeCompleted
         ) { newMoney, newHappiness, eventText ->
@@ -2683,7 +2703,7 @@ class DesiShellController(private val activity: Activity) {
 
         val totalAssets = cash + bank + vaultDeps + inv + dematVal + landlordVal + props + biz + franchiseVal + bullion + startupEq + luxuryVal + museumVal + personal
         val totalDebt = debt + vaultLoan
-        val netWorth = totalAssets - totalDebt
+        val netWorth = DesiWorldSync.computeTrueTotalNetWorth(activity, engine.save, engine.money)
         val inr = NumberFormat.getCurrencyInstance(Locale("en", "IN"))
 
         val report = buildString {
