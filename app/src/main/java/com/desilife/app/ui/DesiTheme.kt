@@ -1,0 +1,395 @@
+package com.desilife.app.ui
+
+import android.app.Activity
+import android.app.Dialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.Window
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.desilife.app.core.DesiEngine
+import com.desilife.app.core.InteractiveScenario
+
+data class DesiDialogChoice(
+    val emoji: String,
+    val title: String,
+    val subtitle: String,
+    val onSelect: () -> Unit
+)
+
+object DesiTheme {
+
+    // Royal Desi Peacock & Saffron Gold Palette
+    val BG_DEEP = Color.parseColor("#081311")
+    val BG_SURFACE = Color.parseColor("#10231F")
+    val BG_CARD = Color.parseColor("#16302A")
+    val BG_CARD_ALT = Color.parseColor("#1B3B34")
+    val BORDER_SUBTLE = Color.parseColor("#2A5247")
+    val BORDER_GOLD = Color.parseColor("#D9A443")
+
+    val GOLD = Color.parseColor("#F2BE5C")
+    val GOLD_DARK = Color.parseColor("#C98924")
+    val SAFFRON = Color.parseColor("#F39C38")
+    val TEXT_PRIMARY = Color.parseColor("#F5F8F6")
+    val TEXT_SECONDARY = Color.parseColor("#A7BEB6")
+    val TEXT_DARK = Color.parseColor("#142822")
+
+    // Classic BitLife Light Feed Palette
+    val FEED_LIGHT_BG = Color.parseColor("#F7F3E9")
+    val FEED_LIGHT_CARD = Color.parseColor("#FFFFFF")
+    val FEED_LIGHT_BORDER = Color.parseColor("#E3DAC8")
+    val FEED_LIGHT_TEXT = Color.parseColor("#1D2E28")
+    val FEED_LIGHT_MUTED = Color.parseColor("#5F716A")
+
+    // Semantic Stat Colors
+    val STAT_HAPPY = Color.parseColor("#2ECC71")
+    val STAT_HEALTH = Color.parseColor("#EB5757")
+    val STAT_SMARTS = Color.parseColor("#3FA3F5")
+    val STAT_LOOKS = Color.parseColor("#E57CC0")
+    val STAT_FAME = Color.parseColor("#F2BE5C")
+    val STAT_STRESS = Color.parseColor("#F39C38")
+
+    fun dp(ctx: Context, value: Int): Int =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            value.toFloat(),
+            ctx.resources.displayMetrics
+        ).toInt()
+
+    fun rounded(
+        fillColor: Int,
+        radiusDp: Int,
+        ctx: Context,
+        strokeColor: Int? = null,
+        strokeDp: Int = 1
+    ): GradientDrawable = GradientDrawable().apply {
+        setColor(fillColor)
+        cornerRadius = dp(ctx, radiusDp).toFloat()
+        if (strokeColor != null) {
+            setStroke(dp(ctx, strokeDp).coerceAtLeast(1), strokeColor)
+        }
+    }
+
+    fun gradient(
+        startColor: Int,
+        endColor: Int,
+        radiusDp: Int,
+        ctx: Context,
+        orientation: GradientDrawable.Orientation = GradientDrawable.Orientation.TL_BR,
+        strokeColor: Int? = null
+    ): GradientDrawable = GradientDrawable(orientation, intArrayOf(startColor, endColor)).apply {
+        cornerRadius = dp(ctx, radiusDp).toFloat()
+        if (strokeColor != null) {
+            setStroke(dp(ctx, 1).coerceAtLeast(1), strokeColor)
+        }
+    }
+
+    fun circle(
+        startColor: Int,
+        endColor: Int,
+        ctx: Context,
+        strokeColor: Int? = null,
+        strokeDp: Int = 2
+    ): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(startColor, endColor)
+    ).apply {
+        shape = GradientDrawable.OVAL
+        if (strokeColor != null) {
+            setStroke(dp(ctx, strokeDp), strokeColor)
+        }
+    }
+
+    fun label(
+        ctx: Context,
+        text: String,
+        sp: Float,
+        color: Int,
+        bold: Boolean = false,
+        gravity: Int = Gravity.START
+    ): TextView = TextView(ctx).apply {
+        this.text = text
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+        setTextColor(color)
+        this.gravity = gravity
+        typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        includeFontPadding = false
+    }
+
+    fun pill(
+        ctx: Context,
+        text: String,
+        bgColor: Int,
+        textColor: Int,
+        strokeColor: Int? = null
+    ): TextView = label(ctx, text, 11f, textColor, bold = true, gravity = Gravity.CENTER).apply {
+        background = rounded(bgColor, 99, ctx, strokeColor = strokeColor)
+        setPadding(dp(ctx, 10), dp(ctx, 5), dp(ctx, 10), dp(ctx, 5))
+    }
+
+    fun primaryButton(ctx: Context, text: String, onClick: () -> Unit): TextView {
+        return label(ctx, text, 15f, TEXT_DARK, bold = true, gravity = Gravity.CENTER).apply {
+            background = gradient(GOLD, SAFFRON, 16, ctx)
+            setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14))
+            elevation = dp(ctx, 4).toFloat()
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                LiveAnimations.bounceTap(this)
+                onClick()
+            }
+        }
+    }
+
+    fun secondaryButton(ctx: Context, text: String, onClick: () -> Unit): TextView {
+        return label(ctx, text, 14f, GOLD, bold = true, gravity = Gravity.CENTER).apply {
+            background = rounded(BG_CARD, 16, ctx, strokeColor = BORDER_SUBTLE)
+            setPadding(dp(ctx, 14), dp(ctx, 13), dp(ctx, 14), dp(ctx, 13))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                LiveAnimations.bounceTap(this)
+                onClick()
+            }
+        }
+    }
+
+    fun buildActionRow(
+        ctx: Context,
+        emoji: String,
+        title: String,
+        subtitle: String,
+        accentBg: Int = BG_CARD,
+        onClick: () -> Unit
+    ): LinearLayout {
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(accentBg, 16, ctx, strokeColor = BORDER_SUBTLE)
+            setPadding(dp(ctx, 13), dp(ctx, 12), dp(ctx, 13), dp(ctx, 12))
+            isClickable = true
+            isFocusable = true
+
+            val iconBadge = label(ctx, emoji, 20f, TEXT_PRIMARY, bold = false, gravity = Gravity.CENTER).apply {
+                background = rounded(BG_SURFACE, 12, ctx, strokeColor = BORDER_SUBTLE)
+            }
+            val iconParams = LinearLayout.LayoutParams(dp(ctx, 42), dp(ctx, 42))
+            addView(iconBadge, iconParams)
+
+            val textCol = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(ctx, 12), 0, dp(ctx, 8), 0)
+                addView(label(ctx, title, 14.5f, TEXT_PRIMARY, bold = true))
+                val sub = label(ctx, subtitle, 11.5f, TEXT_SECONDARY, bold = false)
+                sub.setPadding(0, dp(ctx, 2), 0, 0)
+                addView(sub)
+            }
+            addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+            addView(label(ctx, "›", 22f, GOLD, bold = true, gravity = Gravity.CENTER))
+
+            setOnClickListener {
+                LiveAnimations.bounceTap(this)
+                onClick()
+            }
+        }
+    }
+
+    fun showInfoSheet(activity: Activity, title: String, message: String, onDismiss: (() -> Unit)? = null) {
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(BG_SURFACE, 22, activity, strokeColor = BORDER_GOLD, strokeDp = 1)
+            setPadding(dp(activity, 20), dp(activity, 20), dp(activity, 20), dp(activity, 18))
+
+            addView(label(activity, title, 18f, GOLD, bold = true))
+
+            val scroll = ScrollView(activity).apply {
+                val body = label(activity, message, 14f, TEXT_PRIMARY).apply {
+                    setLineSpacing(4f, 1.15f)
+                    setPadding(0, dp(activity, 12), 0, dp(activity, 16))
+                }
+                addView(body)
+            }
+            val maxH = (activity.resources.displayMetrics.heightPixels * 0.52f).toInt()
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                height = LinearLayout.LayoutParams.WRAP_CONTENT
+            })
+            scroll.post {
+                if (scroll.height > maxH) {
+                    scroll.layoutParams = scroll.layoutParams.apply { height = maxH }
+                }
+            }
+
+            val okBtn = primaryButton(activity, "CONTINUE") {
+                dialog.dismiss()
+                onDismiss?.invoke()
+            }
+            addView(okBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+
+        val wrapper = LinearLayout(activity).apply {
+            setPadding(dp(activity, 18), dp(activity, 18), dp(activity, 18), dp(activity, 18))
+            addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        dialog.setContentView(wrapper)
+        dialog.window?.setLayout(
+            (activity.resources.displayMetrics.widthPixels * 0.94f).toInt(),
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        dialog.show()
+        LiveAnimations.popIn(card)
+    }
+
+    fun showChoiceSheet(
+        activity: Activity,
+        title: String,
+        subtitle: String,
+        choices: List<DesiDialogChoice>
+    ) {
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(BG_SURFACE, 24, activity, strokeColor = BORDER_GOLD, strokeDp = 1)
+            setPadding(dp(activity, 18), dp(activity, 18), dp(activity, 18), dp(activity, 16))
+
+            addView(label(activity, title, 17f, GOLD, bold = true))
+            val sub = label(activity, subtitle, 12.5f, TEXT_SECONDARY)
+            sub.setPadding(0, dp(activity, 4), 0, dp(activity, 12))
+            addView(sub)
+
+            val listContainer = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                choices.forEach { ch ->
+                    val row = buildActionRow(activity, ch.emoji, ch.title, ch.subtitle, BG_CARD) {
+                        dialog.dismiss()
+                        ch.onSelect()
+                    }
+                    addView(row, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { setMargins(0, 0, 0, dp(activity, 8)) })
+                }
+            }
+
+            val scroll = ScrollView(activity).apply { addView(listContainer) }
+            addView(scroll, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            ))
+
+            val closeBtn = secondaryButton(activity, "CLOSE") { dialog.dismiss() }
+            addView(closeBtn, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, dp(activity, 6), 0, 0) })
+        }
+
+        val wrapper = LinearLayout(activity).apply {
+            setPadding(dp(activity, 14), dp(activity, 14), dp(activity, 14), dp(activity, 14))
+            addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        dialog.setContentView(wrapper)
+        dialog.window?.setLayout(
+            (activity.resources.displayMetrics.widthPixels * 0.95f).toInt(),
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        dialog.show()
+        LiveAnimations.popIn(card)
+    }
+
+    fun showScenarioModal(
+        activity: Activity,
+        engine: DesiEngine,
+        scenario: InteractiveScenario,
+        onComplete: (String) -> Unit
+    ) {
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setCancelable(false)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(BG_SURFACE, 24, activity, strokeColor = GOLD, strokeDp = 1)
+            setPadding(dp(activity, 20), dp(activity, 18), dp(activity, 20), dp(activity, 18))
+
+            val badgeView = pill(activity, scenario.badge, BG_CARD_ALT, GOLD, strokeColor = BORDER_GOLD)
+            addView(badgeView, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+
+            val titleView = label(activity, scenario.title, 19f, TEXT_PRIMARY, bold = true).apply {
+                setPadding(0, dp(activity, 10), 0, dp(activity, 8))
+            }
+            addView(titleView)
+
+            val promptView = label(activity, scenario.prompt, 14f, TEXT_SECONDARY).apply {
+                setLineSpacing(4f, 1.15f)
+                setPadding(0, 0, 0, dp(activity, 16))
+            }
+            addView(promptView)
+
+            scenario.choices.forEach { choice ->
+                val btn = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = rounded(BG_CARD, 16, activity, strokeColor = BORDER_SUBTLE)
+                    setPadding(dp(activity, 14), dp(activity, 13), dp(activity, 14), dp(activity, 13))
+                    isClickable = true
+                    isFocusable = true
+
+                    addView(label(activity, choice.emoji, 20f, TEXT_PRIMARY))
+                    val txt = label(activity, choice.label, 14f, TEXT_PRIMARY, bold = true).apply {
+                        setPadding(dp(activity, 12), 0, 0, 0)
+                    }
+                    addView(txt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+                    setOnClickListener {
+                        LiveAnimations.bounceTap(this)
+                        dialog.dismiss()
+                        val outcome = choice.apply(engine)
+                        onComplete(outcome)
+                    }
+                }
+                addView(btn, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, 0, 0, dp(activity, 9)) })
+            }
+        }
+
+        val wrapper = LinearLayout(activity).apply {
+            setPadding(dp(activity, 14), dp(activity, 14), dp(activity, 14), dp(activity, 14))
+            addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        dialog.setContentView(wrapper)
+        dialog.window?.setLayout(
+            (activity.resources.displayMetrics.widthPixels * 0.95f).toInt(),
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        dialog.show()
+        LiveAnimations.popIn(card)
+    }
+}
