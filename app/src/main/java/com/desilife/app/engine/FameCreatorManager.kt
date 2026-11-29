@@ -8,7 +8,7 @@ import kotlin.random.Random
 
 object FameCreatorManager {
 
-    interface FameCallback {
+    fun interface FameCallback {
         fun onUpdate(newMoney: Int, newHappiness: Int, eventText: String)
     }
 
@@ -47,12 +47,9 @@ object FameCreatorManager {
         }
 
         val statusSummary =
-            "Fame: $fame%  •  Looks: ${DesiLifeProfile.getLooks(save)}%
-" +
-                "Instagram: ${fmt(ig, "followers")}
-" +
-                "YouTube: ${fmt(yt, "subs")}
-" +
+            "Fame: $fame%  •  Looks: ${DesiLifeProfile.getLooks(save)}%\n" +
+                "Instagram: ${fmt(ig, "followers")}\n" +
+                "YouTube: ${fmt(yt, "subs")}\n" +
                 "X: ${fmt(x, "followers")}"
 
         val options = arrayOf(

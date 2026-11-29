@@ -170,38 +170,21 @@ object DesiLifeProfile {
         } else ""
 
         return buildString {
-            append("Name: ${playerName ?: "Player"}
-")
-            append("Generation: #${getGeneration(save)}
-")
-            append("Age: $ageText
-")
-            append("Location: $country$nriTag
-")
-            append("Special Talent: ${talent.displayName}
-
-")
-            append("Health: $health%
-")
-            append("Happiness: $happiness%
-")
-            append("Intelligence: $intelligence%
-")
-            append("Looks: ${getLooks(save)}%
-")
-            append("Fame: ${getFame(save)}%
-")
-            append("Karma (Hidden): ${getKarma(save)}%
-
-")
-            append("Cash on Hand: ${formatInr(money.toLong())}
-")
-            append("Current Net Worth: ${formatInr(netWorth)}
-")
-            append("Peak Net Worth: ${formatInr(peak)}
-")
-            append("Education: ${educationStatus ?: "Not enrolled"}
-")
+            append("Name: ${playerName ?: "Player"}\n")
+            append("Generation: #${getGeneration(save)}\n")
+            append("Age: $ageText\n")
+            append("Location: $country$nriTag\n")
+            append("Special Talent: ${talent.displayName}\n\n")
+            append("Health: $health%\n")
+            append("Happiness: $happiness%\n")
+            append("Intelligence: $intelligence%\n")
+            append("Looks: ${getLooks(save)}%\n")
+            append("Fame: ${getFame(save)}%\n")
+            append("Karma (Hidden): ${getKarma(save)}%\n\n")
+            append("Cash on Hand: ${formatInr(money.toLong())}\n")
+            append("Current Net Worth: ${formatInr(netWorth)}\n")
+            append("Peak Net Worth: ${formatInr(peak)}\n")
+            append("Education: ${educationStatus ?: "Not enrolled"}\n")
             append("Recorded Life Events: $eventCount")
         }
     }

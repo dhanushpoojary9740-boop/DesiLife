@@ -7,7 +7,7 @@ import kotlin.random.Random
 
 object NriEmigrationManager {
 
-    interface NriCallback {
+    fun interface NriCallback {
         fun onUpdate(newMoney: Int, newHappiness: Int, eventText: String)
     }
 

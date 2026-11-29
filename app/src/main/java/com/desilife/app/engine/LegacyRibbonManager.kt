@@ -12,7 +12,7 @@ import kotlin.random.Random
 object LegacyRibbonManager {
 
     private val gson = Gson()
-    private val CHILD_REGEX = Regex("^(.*?)\s*\(Age\s+(\d+)\)$")
+    private val CHILD_REGEX = Regex("^(.*?)\\s*\\(Age\\s+(\\d+)\\)$")
 
     data class ChildHeir(val name: String, val age: Int)
 
@@ -78,12 +78,8 @@ object LegacyRibbonManager {
                         } else {
                             "Current Will Mode: $mode" +
                                 (if (mode == "SOLE_HEIR" && chosen.isNotEmpty()) " (Sole Heir: $chosen)" else "") +
-                                "
-
-Heirs:
-" +
-                                children.joinToString("
-") { "• ${it.name} (Age ${it.age})" }
+                                "\n\nHeirs:\n" +
+                                children.joinToString("\n") { "• ${it.name} (Age ${it.age})" }
                         }
                         AlertDialog.Builder(activity)
                             .setTitle("Family Heirs")
@@ -221,20 +217,12 @@ Heirs:
         )
 
         val summary = buildString {
-            append("$playerName passed away at age $age.
-")
-            append("Cause: $causeOfDeath
-
-")
-            append("🏅 RIBBON EARNED: $ribbonTitle
-")
-            append("$ribbonDesc
-
-")
-            append("Generation: #$generation
-")
-            append("Peak Net Worth: ${DesiLifeProfile.formatInr(peak)}
-")
+            append("$playerName passed away at age $age.\n")
+            append("Cause: $causeOfDeath\n\n")
+            append("🏅 RIBBON EARNED: $ribbonTitle\n")
+            append("$ribbonDesc\n\n")
+            append("Generation: #$generation\n")
+            append("Peak Net Worth: ${DesiLifeProfile.formatInr(peak)}\n")
             append("Final Estate: ${DesiLifeProfile.formatInr(netWorth)}")
         }
 
@@ -302,13 +290,9 @@ Heirs:
         val msg = if (entries.isEmpty()) {
             "No completed lives yet. Complete a lifetime to unlock your first Indian Ribbon!"
         } else {
-            entries.joinToString("
-
-") {
-                "Gen #${it.generation} • ${it.fullName} (Age ${it.livedYears})
-" +
-                    "Ribbon: ${it.ribbon} • Peak ${DesiLifeProfile.formatInr(it.peakNetWorth)}
-" +
+            entries.joinToString("\n\n") {
+                "Gen #${it.generation} • ${it.fullName} (Age ${it.livedYears})\n" +
+                    "Ribbon: ${it.ribbon} • Peak ${DesiLifeProfile.formatInr(it.peakNetWorth)}\n" +
                     "Cause: ${it.causeOfDeath}"
             }
         }

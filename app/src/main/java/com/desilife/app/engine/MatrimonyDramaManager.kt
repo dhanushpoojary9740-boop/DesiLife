@@ -7,7 +7,7 @@ import kotlin.random.Random
 
 object MatrimonyDramaManager {
 
-    interface RomanceCallback {
+    fun interface RomanceCallback {
         fun onUpdate(newMoney: Int, newHappiness: Int, eventText: String)
     }
 
@@ -114,12 +114,9 @@ object MatrimonyDramaManager {
         val kundaliScore = Random.nextInt(18, 36)
 
         val desc = if (isArranged) {
-            "Your family brought a Rishta with $candidate.
-Kundali Compatibility: $kundaliScore / 36.
-Family vibe: ${if (loyalty >= 65) "Warm & grounded" else "Strong-willed & dramatic"}."
+            "Your family brought a Rishta with $candidate.\nKundali Compatibility: $kundaliScore / 36.\nFamily vibe: ${if (loyalty >= 65) "Warm & grounded" else "Strong-willed & dramatic"}."
         } else {
-            "You matched with $candidate on a dating app!
-Initial spark: ${Random.nextInt(65, 98)}%."
+            "You matched with $candidate on a dating app!\nInitial spark: ${Random.nextInt(65, 98)}%."
         }
 
         AlertDialog.Builder(activity)
