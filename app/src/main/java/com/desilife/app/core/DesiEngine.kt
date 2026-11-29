@@ -107,9 +107,11 @@ class DesiEngine(private val activity: Activity) {
 
     fun getMuseumCollectionInr(): Long = DesiBlackMarket.getMuseumValueInr(save)
 
+    fun getWealthPortfolioInr(): Long = DesiWealthTerminal.getPortfolioValueInr(save)
+
     fun getNetWorth(): Long {
         val base = DesiLifeProfile.computeNetWorth(activity, save, money)
-        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr()
+        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr() + getWealthPortfolioInr()
         val peak = save.getLong("kt_peak_net_worth", 0L)
         if (total > peak) {
             save.edit().putLong("kt_peak_net_worth", total).apply()
@@ -286,6 +288,7 @@ class DesiEngine(private val activity: Activity) {
 
         DesiLifeProfile.initNewLifeProfile(save, chosenTalent, 1)
         DesiEconomyNewsEngine.initForNewLife(save)
+        DesiAstrologyHub.initBirthChart(save)
         if (chosenTalent == SpecialTalent.CODING) {
             intelligence = (intelligence + 12).coerceAtMost(100)
             save.edit().putInt("kt_skill_lv_coding", 3).apply()
@@ -336,6 +339,7 @@ class DesiEngine(private val activity: Activity) {
 
         DesiLifeProfile.initNewLifeProfile(save, inheritedTalent, nextGeneration)
         DesiEconomyNewsEngine.initForNewLife(save)
+        DesiAstrologyHub.initBirthChart(save)
         setStress(18)
         recordNetWorthPoint()
         addLifeEvent("👑 Generation #$nextGeneration began! Inherited ${DesiLifeProfile.formatInr(inheritedCash.toLong())} from $parentName.")
@@ -663,6 +667,10 @@ class DesiEngine(private val activity: Activity) {
         DesiSocialFeed.onAnnualReset(this)
         DesiElectionArena.onAnnualUpdate(this)
         DesiBlackMarket.onAnnualUpdate(this)
+        DesiWealthTerminal.onAnnualUpdate(this)
+        DesiPodcastEmpire.onAnnualUpdate(this)
+        DesiGoaCasino.onAnnualReset(this)
+        DesiAstrologyHub.onAnnualReset(this)
         val jailLeft = save.getInt("kt_prison_years_left", 0)
         if (jailLeft > 0) {
             val nextY = (jailLeft - 1).coerceAtLeast(0)
