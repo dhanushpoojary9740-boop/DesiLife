@@ -48,7 +48,7 @@ object DesiLuxuryGarage {
     fun isOwned(save: SharedPreferences, id: String): Boolean =
         save.getBoolean("kt_lux_own_$id", false)
 
-    fun getCurrentValue(save: SharedPreferences, asset: LuxuryAsset): Long {
+    private fun getCurrentValue(save: SharedPreferences, asset: LuxuryAsset): Long {
         val stored = save.getLong("kt_lux_val_${asset.id}", -1L)
         return if (stored > 0L) stored else asset.priceInr.toLong()
     }
