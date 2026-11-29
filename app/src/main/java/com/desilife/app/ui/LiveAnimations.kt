@@ -8,14 +8,18 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RadialGradient
+import android.graphics.RectF
 import android.graphics.Shader
+import android.text.TextUtils
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.desilife.app.core.IndianSeason
 import com.desilife.app.core.StatDelta
 import com.desilife.app.engine.DesiLifeProfile
 import kotlin.math.cos
@@ -23,7 +27,11 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Ambient live canvas backdrop: gentle drifting golden diya/bokeh particles + breathing emerald aura.
+ * Weather & Season-Reactive Live Canvas Backdrop:
+ * - MONSOON: diagonal shimmering coastal raindrops + subtle distant lightning glow
+ * - DIWALI_AUTUMN: warm rising saffron diya embers + golden bokeh halos
+ * - SUMMER: drifting sunlight motes + royal gold aura
+ * - WINTER: crisp cool starlight dust + deep peacock aurora
  */
 class LiveBackdropView(ctx: Context) : View(ctx) {
 
@@ -39,40 +47,90 @@ class LiveBackdropView(ctx: Context) : View(ctx) {
 
     private val particles = mutableListOf<Particle>()
     private val particlePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 2.4f
+        strokeCap = Paint.Cap.ROUND
+    }
     private val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var season: IndianSeason = IndianSeason.SUMMER
     private var running = false
     private var tick = 0f
+    private var lightningAlpha = 0f
 
     private val frameRunnable = object : Runnable {
         override fun run() {
             if (!running) return
-            tick += 0.03f
+            tick += 0.032f
             updateParticles()
+            if (season == IndianSeason.MONSOON) {
+                if (lightningAlpha > 0f) {
+                    lightningAlpha = (lightningAlpha - 6f).coerceAtLeast(0f)
+                } else if (Random.nextInt(260) == 0) {
+                    lightningAlpha = 42f
+                }
+            } else {
+                lightningAlpha = 0f
+            }
             invalidate()
-            postDelayed(this, 33L) // Smooth lightweight ~30fps
+            postDelayed(this, 33L)
         }
+    }
+
+    fun setSeason(newSeason: IndianSeason) {
+        if (season == newSeason) return
+        season = newSeason
+        rebuildAura()
+        invalidate()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w <= 0 || h <= 0) return
         particles.clear()
-        repeat(24) {
+        repeat(30) {
             particles.add(
                 Particle(
                     x = Random.nextFloat() * w,
                     y = Random.nextFloat() * h,
                     radius = Random.nextFloat() * 4.5f + 1.8f,
-                    speedY = Random.nextFloat() * 0.7f + 0.25f,
-                    driftX = Random.nextFloat() * 0.5f - 0.25f,
-                    alpha = Random.nextInt(35, 115),
+                    speedY = Random.nextFloat() * 0.85f + 0.30f,
+                    driftX = Random.nextFloat() * 0.55f - 0.25f,
+                    alpha = Random.nextInt(40, 125),
                     phase = Random.nextFloat() * 6.28f
                 )
             )
         }
+        rebuildAura()
+    }
+
+    private fun rebuildAura() {
+        val w = width.toFloat().coerceAtLeast(100f)
+        val h = height.toFloat().coerceAtLeast(100f)
+        val colors = when (season) {
+            IndianSeason.MONSOON -> intArrayOf(
+                Color.argb(46, 63, 185, 225),
+                Color.argb(26, 26, 130, 118),
+                Color.TRANSPARENT
+            )
+            IndianSeason.DIWALI_AUTUMN -> intArrayOf(
+                Color.argb(66, 245, 168, 56),
+                Color.argb(30, 232, 108, 45),
+                Color.TRANSPARENT
+            )
+            IndianSeason.WINTER -> intArrayOf(
+                Color.argb(48, 122, 198, 245),
+                Color.argb(24, 46, 148, 138),
+                Color.TRANSPARENT
+            )
+            IndianSeason.SUMMER -> intArrayOf(
+                Color.argb(54, 242, 190, 92),
+                Color.argb(24, 46, 204, 113),
+                Color.TRANSPARENT
+            )
+        }
         auraPaint.shader = RadialGradient(
-            w * 0.5f, h * 0.14f, (w * 0.85f).coerceAtLeast(100f),
-            intArrayOf(Color.argb(52, 242, 190, 92), Color.argb(22, 46, 204, 113), Color.TRANSPARENT),
+            w * 0.5f, h * 0.14f, (w * 0.88f).coerceAtLeast(120f),
+            colors,
             floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -81,15 +139,27 @@ class LiveBackdropView(ctx: Context) : View(ctx) {
     private fun updateParticles() {
         val w = width.toFloat().coerceAtLeast(1f)
         val h = height.toFloat().coerceAtLeast(1f)
-        for (p in particles) {
-            p.y -= p.speedY
-            p.x += sin(tick + p.phase) * 0.45f + p.driftX
-            if (p.y < -12f) {
-                p.y = h + 12f
-                p.x = Random.nextFloat() * w
+        if (season == IndianSeason.MONSOON) {
+            for (p in particles) {
+                p.y += p.speedY * 14f + 5f
+                p.x -= 2.4f
+                if (p.y > h + 20f) {
+                    p.y = -20f
+                    p.x = Random.nextFloat() * (w + 120f)
+                }
+                if (p.x < -20f) p.x = w + 20f
             }
-            if (p.x < -12f) p.x = w + 12f
-            if (p.x > w + 12f) p.x = -12f
+        } else {
+            for (p in particles) {
+                p.y -= p.speedY
+                p.x += sin(tick + p.phase) * 0.48f + p.driftX
+                if (p.y < -14f) {
+                    p.y = h + 14f
+                    p.x = Random.nextFloat() * w
+                }
+                if (p.x < -14f) p.x = w + 14f
+                if (p.x > w + 14f) p.x = -14f
+            }
         }
     }
 
@@ -98,10 +168,26 @@ class LiveBackdropView(ctx: Context) : View(ctx) {
         canvas.drawColor(DesiTheme.BG_DEEP)
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), auraPaint)
 
-        for (p in particles) {
-            val shimmer = ((sin(tick * 2f + p.phase) + 1f) * 0.5f)
-            particlePaint.color = Color.argb((p.alpha * (0.55f + 0.45f * shimmer)).toInt(), 245, 202, 112)
-            canvas.drawCircle(p.x, p.y, p.radius, particlePaint)
+        if (lightningAlpha > 1f) {
+            canvas.drawColor(Color.argb(lightningAlpha.toInt(), 180, 230, 255))
+        }
+
+        if (season == IndianSeason.MONSOON) {
+            for (p in particles) {
+                rainPaint.color = Color.argb((p.alpha * 0.9f).toInt(), 155, 224, 240)
+                canvas.drawLine(p.x, p.y, p.x - 7f, p.y + 22f, rainPaint)
+            }
+        } else {
+            for (p in particles) {
+                val shimmer = ((sin(tick * 2.1f + p.phase) + 1f) * 0.5f)
+                val alpha = (p.alpha * (0.55f + 0.45f * shimmer)).toInt()
+                particlePaint.color = when (season) {
+                    IndianSeason.DIWALI_AUTUMN -> Color.argb(alpha, 255, 182, 72)
+                    IndianSeason.WINTER -> Color.argb(alpha, 195, 232, 255)
+                    else -> Color.argb(alpha, 245, 202, 112)
+                }
+                canvas.drawCircle(p.x, p.y, p.radius, particlePaint)
+            }
         }
     }
 
@@ -125,6 +211,193 @@ class LiveBackdropView(ctx: Context) : View(ctx) {
     override fun onDetachedFromWindow() {
         stopAnimation()
         super.onDetachedFromWindow()
+    }
+}
+
+/**
+ * Live Breaking Desi News Ticker with pulsing LIVE dot & smooth horizontal marquee.
+ */
+class LiveNewsTickerView(ctx: Context, onClick: () -> Unit) : LinearLayout(ctx) {
+
+    private val dotView: View
+    private val headlineView: TextView
+    private var pulseAnim: ObjectAnimator? = null
+
+    init {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background = DesiTheme.rounded(Color.parseColor("#CC0D1E1A"), 0, ctx)
+        setPadding(DesiTheme.dp(ctx, 10), DesiTheme.dp(ctx, 5), DesiTheme.dp(ctx, 10), DesiTheme.dp(ctx, 5))
+        isClickable = true
+        isFocusable = true
+
+        dotView = View(ctx).apply {
+            background = DesiTheme.circle(Color.parseColor("#FF5252"), Color.parseColor("#D50000"), ctx)
+        }
+        addView(dotView, LayoutParams(DesiTheme.dp(ctx, 7), DesiTheme.dp(ctx, 7)).apply {
+            setMargins(0, 0, DesiTheme.dp(ctx, 5), 0)
+        })
+
+        val liveLabel = DesiTheme.label(ctx, "LIVE", 9.5f, DesiTheme.GOLD, bold = true)
+        addView(liveLabel, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            setMargins(0, 0, DesiTheme.dp(ctx, 8), 0)
+        })
+
+        headlineView = DesiTheme.label(ctx, "", 11f, DesiTheme.TEXT_PRIMARY, bold = false).apply {
+            setSingleLine(true)
+            ellipsize = TextUtils.TruncateAt.MARQUEE
+            marqueeRepeatLimit = -1
+            isSelected = true
+            isFocusable = true
+            isFocusableInTouchMode = false
+        }
+        addView(headlineView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+
+        setOnClickListener {
+            LiveAnimations.hapticTick(this)
+            onClick()
+        }
+
+        pulseAnim = ObjectAnimator.ofFloat(dotView, View.ALPHA, 1f, 0.2f, 1f).apply {
+            duration = 1100L
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+    }
+
+    fun setHeadline(text: String) {
+        if (headlineView.text.toString() != text) {
+            headlineView.text = "   $text   "
+            headlineView.isSelected = true
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        pulseAnim?.cancel()
+        super.onDetachedFromWindow()
+    }
+}
+
+/**
+ * Custom Canvas Animated Radial Life-Score Gauge (0–1000) with smooth arc sweep.
+ */
+class RadialScoreRingView(ctx: Context) : View(ctx) {
+
+    private var animatedScore = 0f
+    private var targetScore = 0
+    private var rankSubtitle = "LIFE SCORE"
+
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        color = Color.parseColor("#1D3B34")
+    }
+    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        color = DesiTheme.GOLD
+    }
+    private val scoreTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_PRIMARY
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+    private val subTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+    private val arcRect = RectF()
+
+    fun setScore(score: Int, subtitle: String = "LIFE SCORE") {
+        targetScore = score.coerceIn(0, 1000)
+        rankSubtitle = subtitle
+        ValueAnimator.ofFloat(0f, targetScore.toFloat()).apply {
+            duration = 900L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                animatedScore = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val size = minOf(width, height).toFloat().coerceAtLeast(10f)
+        val stroke = size * 0.10f
+        trackPaint.strokeWidth = stroke
+        arcPaint.strokeWidth = stroke
+        val pad = stroke * 0.8f
+        val left = (width - size) * 0.5f + pad
+        val top = (height - size) * 0.5f + pad
+        arcRect.set(left, top, left + size - pad * 2f, top + size - pad * 2f)
+
+        canvas.drawArc(arcRect, 135f, 270f, false, trackPaint)
+        val sweep = (animatedScore / 1000f) * 270f
+        arcPaint.color = when {
+            animatedScore >= 750f -> DesiTheme.GOLD
+            animatedScore >= 500f -> DesiTheme.STAT_HAPPY
+            else -> DesiTheme.STAT_SMARTS
+        }
+        canvas.drawArc(arcRect, 135f, sweep, false, arcPaint)
+
+        scoreTextPaint.textSize = size * 0.25f
+        subTextPaint.textSize = size * 0.095f
+        val cx = width * 0.5f
+        val cy = height * 0.5f
+        canvas.drawText(animatedScore.toInt().toString(), cx, cy + size * 0.05f, scoreTextPaint)
+        canvas.drawText(rankSubtitle, cx, cy + size * 0.22f, subTextPaint)
+    }
+}
+
+/**
+ * Luxury Sliding Top Notification Banner (Glassmorphism Toast replacement).
+ */
+class DesiBannerOverlay(ctx: Context) : FrameLayout(ctx) {
+
+    init {
+        isClickable = false
+        isFocusable = false
+    }
+
+    fun showBanner(title: String, accentColor: Int = DesiTheme.GOLD) {
+        removeAllViews()
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = DesiTheme.rounded(Color.parseColor("#F2122924"), 18, context, strokeColor = accentColor, strokeDp = 1)
+            setPadding(DesiTheme.dp(context, 14), DesiTheme.dp(context, 10), DesiTheme.dp(context, 14), DesiTheme.dp(context, 10))
+            elevation = DesiTheme.dp(context, 10).toFloat()
+
+            addView(DesiTheme.label(context, title, 13f, DesiTheme.TEXT_PRIMARY, bold = true))
+        }
+        val params = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setMargins(DesiTheme.dp(context, 14), DesiTheme.dp(context, 58), DesiTheme.dp(context, 14), 0)
+        }
+        addView(card, params)
+
+        val startY = -DesiTheme.dp(context, 70).toFloat()
+        card.translationY = startY
+        card.alpha = 0f
+        card.animate()
+            .translationY(0f)
+            .alpha(1f)
+            .setDuration(260L)
+            .setInterpolator(OvershootInterpolator(1.1f))
+            .withEndAction {
+                card.postDelayed({
+                    card.animate()
+                        .translationY(startY)
+                        .alpha(0f)
+                        .setDuration(240L)
+                        .withEndAction { removeView(card) }
+                        .start()
+                }, 2200L)
+            }
+            .start()
     }
 }
 
@@ -164,9 +437,9 @@ class CelebrationBurstView(ctx: Context) : View(ctx) {
                 val s = it.next()
                 s.x += s.vx
                 s.y += s.vy
-                s.vy += 0.42f // Gravity
+                s.vy += 0.42f
                 s.vx *= 0.985f
-                s.life -= 0.025f
+                s.life -= 0.024f
                 if (s.life <= 0f) it.remove()
             }
             invalidate()
@@ -181,16 +454,16 @@ class CelebrationBurstView(ctx: Context) : View(ctx) {
     fun triggerBurst() {
         val cx = (width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels) * 0.5f
         val cy = (height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels) * 0.35f
-        repeat(42) {
+        repeat(48) {
             val angle = Random.nextDouble(0.0, Math.PI * 2)
-            val speed = Random.nextFloat() * 14f + 4f
+            val speed = Random.nextFloat() * 15f + 4f
             sparks.add(
                 Spark(
                     x = cx,
                     y = cy,
                     vx = (cos(angle) * speed).toFloat(),
                     vy = (sin(angle) * speed).toFloat() - 6f,
-                    size = Random.nextFloat() * 7f + 4f,
+                    size = Random.nextFloat() * 7.5f + 4f,
                     color = palette.random(),
                     life = 1f
                 )
@@ -255,11 +528,7 @@ class AnimatedStatBar(
         currentValue = safeTarget
         percentText.text = "$safeTarget%"
 
-        // Dynamic color warning when stat is critically low
-        val dynamicColor = when {
-            safeTarget < 25 -> DesiTheme.STAT_HEALTH
-            else -> barColor
-        }
+        val dynamicColor = if (safeTarget < 25) DesiTheme.STAT_HEALTH else barColor
         fillView.background = DesiTheme.rounded(dynamicColor, 99, context)
 
         track.post {
@@ -282,7 +551,6 @@ class AnimatedStatBar(
                     }
                     start()
                 }
-                // Brief highlight pulse on percentage text
                 percentText.setTextColor(if (safeTarget > old) DesiTheme.STAT_HAPPY else DesiTheme.STAT_HEALTH)
                 percentText.postDelayed({ percentText.setTextColor(DesiTheme.TEXT_PRIMARY) }, 650L)
             }
@@ -363,7 +631,22 @@ class FloatingDeltaOverlay(ctx: Context) : FrameLayout(ctx) {
 
 object LiveAnimations {
 
+    fun hapticTick(view: View?) {
+        view?.performHapticFeedback(
+            HapticFeedbackConstants.VIRTUAL_KEY,
+            HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+        )
+    }
+
+    fun hapticCelebrate(view: View?) {
+        view?.performHapticFeedback(
+            HapticFeedbackConstants.LONG_PRESS,
+            HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+        )
+    }
+
     fun bounceTap(view: View) {
+        hapticTick(view)
         view.animate().cancel()
         view.animate()
             .scaleX(0.93f)
