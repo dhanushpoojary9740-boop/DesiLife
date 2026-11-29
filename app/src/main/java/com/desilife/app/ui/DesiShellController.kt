@@ -30,6 +30,7 @@ import com.desilife.app.core.DesiLandlordEmpire
 import com.desilife.app.core.DesiPhilanthropyTrust
 import com.desilife.app.core.DesiSyndicateEmpire
 import com.desilife.app.core.DesiBlackMarket
+import com.desilife.app.core.DesiCareerSuite
 import com.desilife.app.core.DesiGoaCasino
 import com.desilife.app.core.DesiPodcastEmpire
 import com.desilife.app.core.DesiWealthTerminal
@@ -67,6 +68,8 @@ class DesiShellController(private val activity: Activity) {
     private lateinit var bridge: LegacyManagerBridge
 
     private var activeTab: Tab = Tab.LIFE
+    private var careerFilter: String = "ALL"
+    private var exploreFilter: String = "ALL"
     private var isInShell: Boolean = false
     private var isOnHomeOrCreate: Boolean = false
 
@@ -370,7 +373,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v6.5 • ISRO SPACE, ESPORTS & CIBIL VAULT", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v7.0 • LUXURY BENTO REDESIGN & CAREER SUITE", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1323,72 +1326,230 @@ class DesiShellController(private val activity: Activity) {
     }
 
     // =========================================================================
-    // TAB 1: CAREER, EDUCATION, SKILLS & SIDE-HUSTLES
+    // TAB 1: CAREER — LUXURY HERO KPI + FILTER PILLS + 2-COLUMN BENTO GLASS GRID
     // =========================================================================
 
     private fun buildCareerTab(): View {
         val col = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 10), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 22))
+            setPadding(DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 10), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 24))
         }
 
+        val save = engine.save
+        val monthlySal = DesiCareerSuite.getPrimaryMonthlySalary(save)
+        val perf = maxOf(save.getInt("employment_performance", 0), save.getInt("performance", 0))
+        val highestSkill = DesiRealismManager.getHighestSkillLevel(save)
+
+        // 1. Live Career Hero KPI Card
+        val hero = DesiTheme.buildKpiHeroCard(
+            ctx = activity,
+            eyebrow = "💼 PROFESSIONAL COMMAND",
+            headline = DesiCareerSuite.getPrimaryOccupationTitle(save),
+            subline = "Education: ${engine.educationStatus} • Talent: ${engine.getTalent().displayName}",
+            kpis = listOf(
+                DesiLiveStatPill("💰 Pay/mo", if (monthlySal > 0) DesiLifeProfile.formatInr(monthlySal.toLong()) else "₹0", DesiTheme.GOLD),
+                DesiLiveStatPill("📈 Perf.", "$perf%", if (perf >= 70) DesiTheme.STAT_HAPPY else DesiTheme.STAT_SMARTS),
+                DesiLiveStatPill("⚡ Skill", "Lv $highestSkill/10", DesiTheme.STAT_LOOKS)
+            ),
+            ctaLabel = "💼  OPEN CAREER COMMAND CENTER"
+        ) {
+            bridge.openCareerDashboard()
+        }
+        col.addView(hero, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 12)) })
+
+        // 2. Interactive Academic Journey Card
         col.addView(buildEducationCard(), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 14)) })
+        ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 12)) })
 
-        addSectionHeader(col, "SKILLS, SIDE-HUSTLES & ARENA", "Master real skills (Lv 1–10) & earn active ₹ income")
-        addDirectoryItem(col, 0, "⚡", "Skills & Indian Side-Hustles", "Highest Skill: Lv ${DesiRealismManager.getHighestSkillLevel(engine.save)} • Economy: ${engine.getEconomyPhase().title}") {
-            DesiRealismManager.openSkillsAndHustlesHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        // 3. Instant 0ms Category Filter Pills
+        val filterStrip = DesiTheme.buildCategoryFilterStrip(
+            ctx = activity,
+            categories = listOf(
+                "ALL" to "✨ All Paths",
+                "JOBS" to "🏛️ Jobs & Govt",
+                "STARDOM" to "🌟 Pro & Stardom",
+                "EMPIRE" to "🚀 Startups & Media"
+            ),
+            selectedKey = careerFilter
+        ) { picked ->
+            careerFilter = picked
+            renderActiveTab()
         }
-        addDirectoryItem(col, 1, "🏏", "LIVE Super-Over Cricket Mini-Game", "Interactive timing bat swing • Win ₹ cash & Fame!") {
-            DesiMiniGames.openCricketSuperOver(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 2, "🏛️", "LIVE Bharat UPSC / GK Rapid Quiz", "4-question lightning quiz • Win ₹50,000 & Smarts!") {
-            DesiMiniGames.openSarkariRapidQuiz(activity, engine) { refreshShellUI(rebuildTab = true) }
+        col.addView(filterStrip, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        // Section A: Jobs, Sarkari & Politics (Replaces all boring legacy panels!)
+        if (careerFilter == "ALL" || careerFilter == "JOBS") {
+            addSectionHeader(col, "JOBS, SARKARI & ELECTIONS", "Instant 0ms career studios — Pay-Matrix, MNCs & Live EVMs")
+
+            val spotlightElection = DesiTheme.buildFeaturedSpotlightCard(
+                ctx = activity,
+                emoji = "🗳️",
+                tagText = "LIVE EVM COUNTING",
+                title = "Bharat Election & Governance Arena",
+                subtitle = DesiElectionArena.getSummary(save),
+                accentColor = DesiTheme.GOLD
+            ) {
+                DesiElectionArena.openElectionArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            col.addView(spotlightElection, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 10)) })
+
+            DesiTheme.addBentoGrid(
+                activity,
+                col,
+                listOf(
+                    BentoTileSpec(
+                        "🏛️", "Public Service", "Karnataka & Central Govt Pay-Matrix, transfers & DA",
+                        badge = if ((save.getString("department", "") ?: "").isNotEmpty()) "ACTIVE" else "SARKARI",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) { bridge.openPublicService() },
+                    BentoTileSpec(
+                        "🏢", "Private MNCs", "Bengaluru/Mumbai tech, ESOPs & +35% hikes",
+                        badge = if ((save.getString("company", "") ?: "").isNotEmpty()) "MNC" else "CTC",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { bridge.openPrivateCareer() },
+                    BentoTileSpec(
+                        "🛠️", "Salaried Jobs", "Monthly salary, overtime sprints & promotions",
+                        badge = "0ms",
+                        accentColor = DesiTheme.GOLD
+                    ) { bridge.openGeneralEmployment() },
+                    BentoTileSpec(
+                        "📝", "UPSC & KPSC", "IAS, KAS, RBI Grade B, SBI PO & SSC CGL",
+                        badge = "EXAMS",
+                        accentColor = DesiTheme.SAFFRON
+                    ) { bridge.openGovernmentExams() },
+                    BentoTileSpec(
+                        "⚡", "Skills & Hustles", "Train Lv 1–10 skills & earn active ₹ gigs",
+                        badge = "LV $highestSkill",
+                        accentColor = DesiTheme.STAT_LOOKS
+                    ) { DesiRealismManager.openSkillsAndHustlesHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🎓", "UPSC GK Quiz", "4-question lightning round for ₹50K & Smarts",
+                        badge = "LIVE",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiMiniGames.openSarkariRapidQuiz(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                )
+            )
         }
 
-        addSectionHeader(col, "JOBS & GOVERNMENT EXAMS", "Build your Indian career ladder")
-        addDirectoryItem(col, 2, "💼", "Career Hub", "Unified view of all career tracks") { bridge.openCareerDashboard() }
-        addDirectoryItem(col, 3, "📝", "Government Competitive Exams", "UPSC, KPSC, SSC, Banking & Defence") { bridge.openGovernmentExams() }
-        addDirectoryItem(col, 4, "🏛️", "Karnataka & Central Govt Service", "Sarkari departments & promotions") { bridge.openPublicService() }
-        addDirectoryItem(col, 5, "🏢", "Private Corporate Careers", "IT, Tech, Consulting & MNC ladder") { bridge.openPrivateCareer() }
-        addDirectoryItem(col, 6, "🛠️", "General Employment & Part-Time", "Monthly salaried jobs & experience") { bridge.openGeneralEmployment() }
-        addDirectoryItem(col, 7, "🗳️", "Bharat Election Arena (LIVE EVM)", DesiElectionArena.getSummary(engine.save)) {
-            DesiElectionArena.openElectionArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 8, "🇮🇳", "Classic Politics Legacy Panel", "Traditional party & policy career panel") { bridge.openPolitics() }
+        // Section B: Stardom, ISRO, IPL & Esports
+        if (careerFilter == "ALL" || careerFilter == "STARDOM") {
+            addSectionHeader(col, "ISRO, IPL, CINEMA & ESPORTS", "Live 60fps interactive arenas & Pan-India stardom")
 
-        addSectionHeader(col, "CINEMA, PRO CRICKET, FAME & GLOBAL", "Stardom, IPL Auctions & Startups")
-        addDirectoryItem(col, 8, "🎥", "Indian Cinema, OTT & Music Studio", DesiCinemaStudio.getSummary(engine)) {
-            DesiCinemaStudio.openStudioHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 8, "🛰️", "ISRO Space Odyssey & LIVE Rocket Launch", DesiSpaceAgency.getSummary(engine.save)) {
-            DesiSpaceAgency.openSpaceAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 9, "🎮", "Bharat Esports & LIVE Reflex LAN Finals", DesiEsportsArena.getSummary(engine.save)) {
-            DesiEsportsArena.openEsportsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 10, "🔨", "Pro Cricket & LIVE IPL Auction", "${DesiCricketCareer.getLevelTitle(DesiCricketCareer.getLevel(engine))} • ${DesiCricketCareer.getTeamName(engine)}") {
-            DesiCricketCareer.openProCricketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 10, "🦈", "Unicorn Startup & Bharat Shark Tank", DesiStartupTank.getSummary(engine)) {
-            DesiStartupTank.openStartupTankHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 11, "🚀", "Traditional Business Empire", "Manage retail, shops & local businesses") { bridge.openBusiness() }
-        addDirectoryItem(col, 11, "📱", "DesiGram & X Live Social Feed", "Trending Indian posts, clapbacks, Live Q&A & Blue Tick") {
-            DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 12, "🎙️", "Desi Podcast & Media Network", DesiPodcastEmpire.getSummary(engine.save)) {
-            DesiPodcastEmpire.openPodcastStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 13, "🎬", "Fame & Creator Studio", "Instagram, YouTube, brand deals & tours") { openFameStudio() }
-        addDirectoryItem(col, 12, "✈️", "NRI & Global Migration", "Work visas, PR abroad & remittances") { openNriEmigration() }
-        addDirectoryItem(col, 13, "🏏", "Local Cricket Club Cups", "Gully tennis-ball tournaments & quick trials") {
-            DesiExtrasManager.openCricketClub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            val isroCard = DesiTheme.buildFeaturedSpotlightCard(
+                ctx = activity,
+                emoji = "🛰️",
+                tagText = "60FPS ROCKET LAUNCH",
+                title = "ISRO Sriharikota Space Odyssey",
+                subtitle = DesiSpaceAgency.getSummary(save),
+                accentColor = DesiTheme.STAT_SMARTS
+            ) {
+                DesiSpaceAgency.openSpaceAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            col.addView(isroCard, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 10)) })
+
+            DesiTheme.addBentoGrid(
+                activity,
+                col,
+                listOf(
+                    BentoTileSpec(
+                        "🔨", "Pro Cricket & IPL", "${DesiCricketCareer.getLevelTitle(DesiCricketCareer.getLevel(engine))} • Live Auction",
+                        badge = "AUCTION",
+                        accentColor = DesiTheme.GOLD
+                    ) { DesiCricketCareer.openProCricketHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🎥", "Cinema & OTT", DesiCinemaStudio.getSummary(engine),
+                        badge = "BOX OFFICE",
+                        accentColor = DesiTheme.STAT_LOOKS
+                    ) { DesiCinemaStudio.openStudioHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🎮", "Bharat Esports", DesiEsportsArena.getSummary(save),
+                        badge = "60FPS LAN",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiEsportsArena.openEsportsHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🏏", "Super-Over Arena", "Live timing bat swing for massive ₹ prizes",
+                        badge = "PLAY",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) { DesiMiniGames.openCricketSuperOver(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                )
+            )
         }
 
-        return ScrollView(activity).apply { addView(col) }
+        // Section C: Startups, Creators, Podcasts & Global NRI
+        if (careerFilter == "ALL" || careerFilter == "EMPIRE") {
+            addSectionHeader(col, "UNICORNS, CREATORS & GLOBAL NRI", "Found companies, build media networks & move abroad")
+
+            val tankCard = DesiTheme.buildFeaturedSpotlightCard(
+                ctx = activity,
+                emoji = "🦈",
+                tagText = "SHARK TANK + IPO BELL",
+                title = "Unicorn Startup & Bharat Shark Tank",
+                subtitle = DesiStartupTank.getSummary(engine),
+                accentColor = DesiTheme.STAT_HAPPY
+            ) {
+                DesiStartupTank.openStartupTankHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            col.addView(tankCard, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 10)) })
+
+            DesiTheme.addBentoGrid(
+                activity,
+                col,
+                listOf(
+                    BentoTileSpec(
+                        "📱", "DesiGram & X", "Live Indian feed, clapbacks, SuperChats & Blue Tick",
+                        badge = "TRENDING",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🎙️", "Podcast Network", DesiPodcastEmpire.getSummary(save),
+                        badge = "₹50L DEAL",
+                        accentColor = DesiTheme.SAFFRON
+                    ) { DesiPodcastEmpire.openPodcastStudio(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🎬", "Creator Studio", "Instagram, YouTube brand deals & live tours",
+                        badge = "FAME ${engine.getFame()}%",
+                        accentColor = DesiTheme.STAT_LOOKS
+                    ) { openFameStudio() },
+                    BentoTileSpec(
+                        "✈️", "NRI Migration", if (DesiLifeProfile.isNri(save)) "Living in ${DesiLifeProfile.getCountry(save)}" else "US, UK, UAE, Canada & PR visas",
+                        badge = if (DesiLifeProfile.isNri(save)) "NRI" else "VISA",
+                        accentColor = DesiTheme.GOLD
+                    ) { openNriEmigration() },
+                    BentoTileSpec(
+                        "🚀", "Local Business", "Retail shops, franchises & trade ventures",
+                        badge = "TRADE",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) { bridge.openBusiness() },
+                    BentoTileSpec(
+                        "🎾", "Cricket Club", "Gully tennis-ball cups & quick trials",
+                        badge = "CLUB",
+                        accentColor = DesiTheme.GOLD
+                    ) { DesiExtrasManager.openCricketClub(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                )
+            )
+        }
+
+        return ScrollView(activity).apply {
+            isVerticalScrollBarEnabled = false
+            addView(col)
+        }
     }
 
     private fun buildEducationCard(): LinearLayout {
@@ -1576,203 +1737,363 @@ class DesiShellController(private val activity: Activity) {
     }
 
     // =========================================================================
-    // TAB 2: PEOPLE — PARTNER, PETS, FAMILY & LEGACY
+    // TAB 2: PEOPLE — LUXURY INNER CIRCLE HERO + 2-COLUMN BENTO GRID
     // =========================================================================
 
     private fun buildPeopleTab(): View {
         val col = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 10), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 22))
+            setPadding(DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 10), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 24))
         }
 
-        val married = engine.save.getBoolean("family_married", false)
-        val partner = (engine.save.getString("kt_partner_name", "") ?: "").ifEmpty {
-            engine.save.getString("family_spouse_name", "") ?: ""
+        val save = engine.save
+        val married = save.getBoolean("family_married", false)
+        val partner = (save.getString("kt_partner_name", "") ?: "").ifEmpty {
+            save.getString("family_spouse_name", "") ?: ""
         }
-        val bond = engine.save.getInt("kt_partner_bond", 75)
-        val children = LegacyRibbonManager.parseChildren(engine.save)
+        val bond = save.getInt("kt_partner_bond", 75)
+        val children = LegacyRibbonManager.parseChildren(save)
+        val avgFriends = DesiSocialCircle.getAverageBond(save)
 
-        val familyCard = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            background = DesiTheme.rounded(DesiTheme.BG_CARD_ALT, 20, activity, strokeColor = DesiTheme.BORDER_GOLD)
-            setPadding(DesiTheme.dp(activity, 16), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 16), DesiTheme.dp(activity, 14))
-
-            addView(DesiTheme.label(activity, "❤️ INNER CIRCLE", 13f, DesiTheme.GOLD, bold = true))
-            val partnerStatus = when {
-                partner.isNotEmpty() && married -> "💍 Married to $partner"
-                partner.isNotEmpty() -> "💕 Dating $partner"
-                else -> "Currently Single"
-            }
-            addView(DesiTheme.label(activity, partnerStatus, 16f, DesiTheme.TEXT_PRIMARY, bold = true).apply {
-                setPadding(0, DesiTheme.dp(activity, 5), 0, DesiTheme.dp(activity, 4))
-            })
-
-            if (partner.isNotEmpty()) {
-                val bondBar = AnimatedStatBar(activity, "💖", "Bond", DesiTheme.STAT_LOOKS)
-                addView(bondBar)
-                bondBar.setValue(bond, animate = false)
-            }
-
-            val childText = if (children.isEmpty()) {
-                "Children: None yet"
-            } else {
-                "Children (${children.size}): " + children.joinToString(", ") { "${it.name} (${it.age})" }
-            }
-            addView(DesiTheme.label(activity, childText, 12.5f, DesiTheme.TEXT_SECONDARY).apply {
-                setPadding(0, DesiTheme.dp(activity, 5), 0, 0)
-            })
-            addView(DesiTheme.label(activity, "🐾 Pet: ${DesiRealismManager.getPetSummary(engine.save)}", 12.5f, DesiTheme.GOLD).apply {
-                setPadding(0, DesiTheme.dp(activity, 4), 0, 0)
-            })
+        val partnerTitle = when {
+            partner.isNotEmpty() && married -> "💍 Married to $partner"
+            partner.isNotEmpty() -> "💕 Dating $partner"
+            else -> "Currently Single • Ready to Mingle"
         }
-        col.addView(familyCard, LinearLayout.LayoutParams(
+
+        val hero = DesiTheme.buildKpiHeroCard(
+            ctx = activity,
+            eyebrow = "❤️ INNER CIRCLE & DYNASTY",
+            headline = partnerTitle,
+            subline = "🐾 ${DesiRealismManager.getPetSummary(save)}",
+            kpis = listOf(
+                DesiLiveStatPill("💖 Partner", if (partner.isNotEmpty()) "$bond%" else "Single", DesiTheme.STAT_LOOKS),
+                DesiLiveStatPill("👶 Heirs", "${children.size}", DesiTheme.GOLD),
+                DesiLiveStatPill("🤝 Squad", "$avgFriends%", DesiTheme.STAT_HAPPY)
+            ),
+            ctaLabel = "🌳  VIEW VISUAL FAMILY DYNASTY TREE"
+        ) {
+            showDynastyTreeSheet()
+        }
+        col.addView(hero, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 14)) })
 
-        addSectionHeader(col, "ROMANCE, PETS & FAMILY", "Build bonds, adopt companions & celebrate weddings")
-        addDirectoryItem(col, 0, "💍", "Romance & Arranged Rishta", "Dating apps, Kundali matches, Indian weddings & drama") { openMatrimonyDrama() }
-        addDirectoryItem(col, 1, "🐾", "Desi Pets & Companions", DesiRealismManager.getPetSummary(engine.save)) {
-            DesiRealismManager.openPetsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 2, "👨‍👩‍👧", "Family & Household", "Parents, spouse, children & family legacy") { bridge.openFamily() }
-        addDirectoryItem(col, 3, "🤝", "Friends, Mentors & Rivals (0ms)", DesiSocialCircle.getSummary(engine.save)) {
-            DesiSocialCircle.openSocialCircleHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 4, "💬", "Classic Social Legacy Panel", "Traditional relationship choices") { bridge.openRelations() }
+        addSectionHeader(col, "ROMANCE, FRIENDS & PETS", "Build lifelong bonds, plan weddings & adopt companions")
+        DesiTheme.addBentoGrid(
+            activity,
+            col,
+            listOf(
+                BentoTileSpec(
+                    "💍", "Romance & Rishta", "Dating apps, Kundali matches, Indian weddings & drama",
+                    badge = if (married) "MARRIED" else "MATCH",
+                    accentColor = DesiTheme.STAT_LOOKS
+                ) { openMatrimonyDrama() },
+                BentoTileSpec(
+                    "🤝", "Friends & Rivals", "Bestie, Career Mentor, NRI Uncle, Squad & Rival",
+                    badge = "0ms",
+                    accentColor = DesiTheme.STAT_HAPPY
+                ) { DesiSocialCircle.openSocialCircleHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                BentoTileSpec(
+                    "🐾", "Desi Pets", DesiRealismManager.getPetSummary(save),
+                    badge = "COMPANION",
+                    accentColor = DesiTheme.GOLD
+                ) { DesiRealismManager.openPetsHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                BentoTileSpec(
+                    "👨‍👩‍👧", "Family Household", "Parents, spouse, children & family home",
+                    badge = "FAMILY",
+                    accentColor = DesiTheme.STAT_SMARTS
+                ) { bridge.openFamily() }
+            )
+        )
 
-        addSectionHeader(col, "GENERATIONAL LEGACY", "Plan your Will & explore your visual family tree")
-        addDirectoryItem(col, 4, "🌳", "Visual Family Dynasty Tree", "Interactive lineage map: Roots → You → Partner → Heirs") { showDynastyTreeSheet() }
-        addDirectoryItem(col, 5, "📜", "Last Will & Heirs", "Split estate, choose sole heir or donate to charity") { LegacyRibbonManager.openLegacyHub(activity, engine.save) }
-        addDirectoryItem(col, 5, "🏆", "Ribbons & Hall of Fame", "View all completed generations & Indian ribbons") { LegacyRibbonManager.showHallOfFameDialog(activity) }
+        addSectionHeader(col, "GENERATIONAL LEGACY & HONOURS", "Plan your Will, inspect Hall of Fame & lineage")
+        DesiTheme.addBentoGrid(
+            activity,
+            col,
+            listOf(
+                BentoTileSpec(
+                    "📜", "Last Will & Heirs", "Split estate, pick sole heir or donate to charity",
+                    badge = "GEN #${engine.getGeneration()}",
+                    accentColor = DesiTheme.GOLD
+                ) { LegacyRibbonManager.openLegacyHub(activity, save) },
+                BentoTileSpec(
+                    "🏆", "Hall of Fame", "View all completed lives & Indian ribbons earned",
+                    badge = "${LegacyRibbonManager.getHallOfFame(activity).size} LIVES",
+                    accentColor = DesiTheme.SAFFRON
+                ) { LegacyRibbonManager.showHallOfFameDialog(activity) }
+            )
+        )
 
-        return ScrollView(activity).apply { addView(col) }
+        return ScrollView(activity).apply {
+            isVerticalScrollBarEnabled = false
+            addView(col)
+        }
     }
 
     // =========================================================================
-    // TAB 3: EXPLORE — WEALTH, BULLION, HOUSING, GOALS, MINI-GAMES & SHADOW WORLD
+    // TAB 3: EXPLORE — WEALTH HERO + FILTER PILLS + 2-COLUMN BENTO LUXURY GRID
     // =========================================================================
 
     private fun buildExploreTab(): View {
         val col = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 10), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 22))
+            setPadding(DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 10), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 24))
         }
 
-        val unclaimed = DesiRealismManager.getUnclaimedGoalCount(engine)
-        val goalsSubtitle = if (unclaimed > 0) {
-            "🎁 $unclaimed milestone reward(s) ready to claim!"
-        } else {
-            "${DesiRealismManager.getCompletedGoalCount(engine)}/12 life milestones unlocked"
-        }
-
-        val chTrophies = DesiChallengesManager.getPermanentTrophyCount(activity)
+        val save = engine.save
+        val netWorth = engine.getNetWorth()
+        val cibil = DesiBankingVault.getCibil(save)
+        val unclaimedGoals = DesiRealismManager.getUnclaimedGoalCount(engine)
         val chClaim = DesiChallengesManager.getClaimableChallengeCount(activity, engine)
-        val chSub = if (chClaim > 0) "🎁 $chClaim challenge trophy ready to claim!" else "Permanent Trophies: $chTrophies/6 • Multi-step BitLife challenges"
+        val chTrophies = DesiChallengesManager.getPermanentTrophyCount(activity)
 
-        addSectionHeader(col, "CHALLENGES, GOALS & LIVE ARENA", "Permanent trophies, live markets & mini-games")
-        addDirectoryItem(col, 0, "🏅", "Indian Challenges & Trophy Cabinet", chSub) {
-            DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        // 1. Live Wealth & Empire Hero Card
+        val wealthHero = DesiTheme.buildKpiHeroCard(
+            ctx = activity,
+            eyebrow = "💎 BHARAT EMPIRE OVERVIEW",
+            headline = DesiLifeProfile.formatInr(netWorth),
+            subline = "${engine.getEconomyPhase().emoji} ${engine.getEconomyPhase().title} • ${engine.getSeason().emoji} ${engine.getSeason().label} • 24K Gold ₹${DesiEconomyNewsEngine.getGoldPricePer10g(save)}/10g",
+            kpis = listOf(
+                DesiLiveStatPill("💳 CIBIL", "$cibil", if (cibil >= 740) DesiTheme.STAT_HAPPY else DesiTheme.GOLD),
+                DesiLiveStatPill("🏆 Goals", "${DesiRealismManager.getCompletedGoalCount(engine)}/12", DesiTheme.GOLD),
+                DesiLiveStatPill("🏅 Trophies", "$chTrophies/6", DesiTheme.STAT_SMARTS)
+            ),
+            ctaLabel = "📊  VIEW NET WORTH GRAPH & BALANCE SHEET"
+        ) {
+            showNetWorthSheet()
         }
-        addDirectoryItem(col, 1, "🏆", "Desi Bucket List Goals", goalsSubtitle) {
-            DesiRealismManager.openBucketListHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        col.addView(wealthHero, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 12)) })
+
+        // 2. Instant 0ms Category Filter Strip
+        val filterStrip = DesiTheme.buildCategoryFilterStrip(
+            ctx = activity,
+            categories = listOf(
+                "ALL" to "✨ All Hubs",
+                "WEALTH" to "💰 Wealth & Luxury",
+                "FUN" to "🎡 Casino & Fun",
+                "WELLNESS" to "🧘 Health & Mind",
+                "SHADOW" to "♛ Shadow & System"
+            ),
+            selectedKey = exploreFilter
+        ) { picked ->
+            exploreFilter = picked
+            renderActiveTab()
         }
-        addDirectoryItem(col, 1, "📊", "Live Indian Economy & Market Pulse", "${engine.getEconomyPhase().emoji} ${engine.getEconomyPhase().title} • ${engine.getSeason().emoji} ${engine.getSeason().label}") {
-            showEconomyPulseSheet()
-        }
-        addDirectoryItem(col, 2, "📈", "LIVE Dalal Street Flash Trade", "Interactive timing mini-game • Win up to 2.5x!") {
-            DesiMiniGames.openFlashTradeMiniGame(activity, engine) { refreshShellUI(rebuildTab = true) }
+        col.addView(filterStrip, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        // Section 1: Wealth, Banking, Real Estate, Garage & Bullion
+        if (exploreFilter == "ALL" || exploreFilter == "WEALTH") {
+            addSectionHeader(col, "WEALTH, MARKETS & ROYAL ASSETS", "Zero-lag 0ms financial hubs & appreciating Indian assets")
+
+            DesiTheme.addBentoGrid(
+                activity,
+                col,
+                listOf(
+                    BentoTileSpec(
+                        "🏦", "Banking & CIBIL", "7.2% FD, 7.1% PPF, Loans & FY 26-27 ITR",
+                        badge = "CIBIL $cibil",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) { DesiBankingVault.openBankingVaultHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "📊", "Dalal Terminal", "Nifty 50 SIPs, Defence, Banking & Solar ETFs",
+                        badge = "0ms DEMAT",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiWealthTerminal.openWealthTerminal(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🏠", "Landlord Empire", "Buy, renovate (+35% rent) & sell Indian estates",
+                        badge = "${DesiLandlordEmpire.getOwnedCount(save)} OWNED",
+                        accentColor = DesiTheme.GOLD
+                    ) { DesiLandlordEmpire.openLandlordHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🏎️", "Royal Garage", "Thar, Porsche, Rolls-Royce, Goa Villas & Jets",
+                        badge = "${DesiLuxuryGarage.getOwnedCount(save)} ITEMS",
+                        accentColor = DesiTheme.SAFFRON
+                    ) { DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🪙", "24K Gold Locker", "Live Value: ${DesiLifeProfile.formatInr(engine.getBullionValueInr())}",
+                        badge = "BULLION",
+                        accentColor = DesiTheme.GOLD
+                    ) { DesiRealismManager.openBullionLocker(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "📈", "Flash Trade", "60fps Dalal Street timing trade — win 2.5x!",
+                        badge = "60FPS",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) { DesiMiniGames.openFlashTradeMiniGame(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🕶️", "Black Market", DesiBlackMarket.getSummary(save),
+                        badge = "MUSEUM",
+                        accentColor = DesiTheme.STAT_LOOKS
+                    ) { DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🏡", "Housing Tier", DesiRealismManager.getLifestyleTierName(save),
+                        badge = "LIFESTYLE",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiRealismManager.openLifestyleHousingHub(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                )
+            )
         }
 
-        addSectionHeader(col, "ROYAL GARAGE, BULLION & LIFESTYLE", "Supercars, Mansions, Private Jets & Gold")
-        addDirectoryItem(col, 3, "🏎️", "Royal Garage, Mansions & Private Jets", DesiLuxuryGarage.getSummary(engine.save)) {
-            DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 4, "🕶️", "Black Market & Private Museum", DesiBlackMarket.getSummary(engine.save)) {
-            DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 4, "🪙", "24K Gold & Silver Bullion Locker", "Live value: ${DesiLifeProfile.formatInr(engine.getBullionValueInr())} • Gold ₹${DesiEconomyNewsEngine.getGoldPricePer10g(engine.save)}/10g") {
-            DesiRealismManager.openBullionLocker(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 4, "🏡", "Lifestyle & Housing Tier", DesiRealismManager.getLifestyleTierName(engine.save)) {
-            DesiRealismManager.openLifestyleHousingHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 5, "🏦", "Desi Banking, CIBIL Gauge & ITR Vault (0ms)", DesiBankingVault.getSummary(engine.save)) {
-            DesiBankingVault.openBankingVaultHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 6, "🧾", "Classic Finance Legacy Panel", "Traditional savings & insurance panel") { bridge.openFinance() }
-        addDirectoryItem(col, 6, "📊", "Dalal Street Wealth Terminal (0ms)", DesiWealthTerminal.getSummary(engine.save)) {
-            DesiWealthTerminal.openWealthTerminal(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 7, "📉", "Classic Stock Market Legacy Panel", "Traditional equity trading panel") { bridge.openStockMarket() }
-        addDirectoryItem(col, 8, "🏠", "Real Estate Landlord Empire (0ms)", DesiLandlordEmpire.getSummary(engine.save)) {
-            DesiLandlordEmpire.openLandlordHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 9, "🏘️", "Classic Property Legacy Panel", "Traditional land & home records") { bridge.openProperty() }
-        addDirectoryItem(col, 8, "💰", "Personal Assets & Luxury", "Luxury goods & owned assets") { bridge.openAssets() }
-        addDirectoryItem(col, 9, "🚗", "Vehicles & Driving", "Bikes, cars & driving licences") { bridge.openVehicle() }
-        addDirectoryItem(col, 10, "🧾", "Net Worth Balance Sheet", "Detailed Indian ₹ assets & liabilities") { showNetWorthSheet() }
+        // Section 2: Casino, Destiny Wheel, Kundali, Challenges & Travel
+        if (exploreFilter == "ALL" || exploreFilter == "FUN") {
+            addSectionHeader(col, "CASINO, DESTINY, GOALS & TRAVEL", "60fps wheels, permanent trophies, astrology & world trips")
 
-        addSectionHeader(col, "MIND, BODY & DESI SPECIALS", "Boost stats, play cricket & test your luck")
-        addDirectoryItem(col, 9, "🎡", "Annual Desi Destiny Wheel (60fps)", if (DesiDestinyWheel.isAvailableThisYear(engine)) "🎁 FREE YEARLY SPIN READY — Tap to spin!" else "Already spun this year — age up to unlock") {
-            DesiDestinyWheel.openDestinyWheelModal(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 10, "🪷", "Philanthropy & Charitable Trust", DesiPhilanthropyTrust.getSummary(engine.save)) {
-            DesiPhilanthropyTrust.openPhilanthropyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 11, "🎲", "Mandovi Floating Casino (Goa)", "LIVE 60fps Roulette Wheel, VIP Teen Patti & Mahalaxmi Derby") {
-            DesiGoaCasino.openCasinoHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 11, "🔮", "Vedic Kundali & Annual Horoscope", "${DesiAstrologyHub.getRashi(engine.save)} • ${DesiAstrologyHub.getBuffDisplayName(DesiAstrologyHub.getActiveBuff(engine.save))}") {
-            DesiAstrologyHub.openAstrologyStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 12, "🗺️", "Bharat & World Travel Passport", "Stamps collected: ${DesiTravelAndFestivals.getStampCount(engine)}/8 • Goa, Ladakh, Varanasi & Europe") {
-            DesiTravelAndFestivals.openTravelPassport(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 12, "🧘", "Mind, Body & Self-Care", "Gym, Yoga, Library, Salon, Temple & Movies") {
-            DesiExtrasManager.openMindAndBodyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 12, "🎰", "Desi Bumper Lottery", "State tickets & Diwali ₹1 Crore jackpot") {
-            DesiExtrasManager.openDesiLottery(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 13, "🏥", "Physical Health & Hospital", "Treatments, doctors & checkups") { bridge.openHealth() }
-        addDirectoryItem(col, 14, "🧠", "Mental Wellness", "Therapy, stress management & clarity") { bridge.openMentalHealth() }
-        addDirectoryItem(col, 15, "🎯", "Lifestyle Activities", "Hobbies, outings & everyday activities") { bridge.openActivities() }
-
-        addSectionHeader(col, "SHADOW WORLD, CENTRAL JAIL & HIGH COURT", "Heists, prison breaks, bail & notoriety")
-        addDirectoryItem(col, 15, "⛓️", "Central Jail & LIVE Prison Break", "Yard workouts, law library, High Court bail & escape stealth") {
-            DesiPrisonArena.openCentralJailHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 16, "🔐", "LIVE Vault Lockpick Heist Mini-Game", "60fps rotating lock ring • Crack 3 pins for ₹1.5L–₹6.5L!") {
-            DesiMiniGames.openVaultLockpickHeist(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 17, "⚖️", "High Court, Bail & Legal Hub", "Clear criminal record, study law & community service") {
-            DesiRealismManager.openLegalAndBailHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 17, "🚨", "Crime & Justice", "Risky choices, police & legal consequences") { bridge.openCrime() }
-        addDirectoryItem(col, 18, "♛", "Indian Syndicate & Territory Map (0ms)", DesiSyndicateEmpire.getSummary(engine.save)) {
-            DesiSyndicateEmpire.openSyndicateHub(activity, engine) { refreshShellUI(rebuildTab = true) }
-        }
-        addDirectoryItem(col, 19, "🎩", "Classic Mafia Legacy Panel", "Traditional underworld storyline") { bridge.openMafiaEmpire() }
-
-        addSectionHeader(col, "TIME MACHINE, THEMES & SAVES", "Rewind time, customize UI palette & manage slots")
-        addDirectoryItem(col, 19, "⏳", "Desi Time Machine (Undo Last 3 Years)", "Warp backward to undo crashes, exams or bad deals!") {
-            openTimeMachine()
-        }
-        addDirectoryItem(col, 20, "🎨", "Royal Theme Studio (${DesiTheme.activePalette.title})", "Switch between 4 live luxury Indian UI palettes") {
-            openThemeSwitcherSheet()
-        }
-        addDirectoryItem(col, 21, "💾", "Save / Load Slots (5 Lives)", "Switch between up to 5 saved lives anytime") {
-            engine.saveGame()
-            SaveSlotManager.openSlotsDialog(activity) {
-                bridge.resetCachedManagers()
-                engine.loadGame()
-                refreshShellUI(rebuildTab = true)
+            val spinReady = DesiDestinyWheel.isAvailableThisYear(engine)
+            val wheelSpotlight = DesiTheme.buildFeaturedSpotlightCard(
+                ctx = activity,
+                emoji = "🎡",
+                tagText = if (spinReady) "🎁 FREE YEARLY SPIN READY" else "ANNUAL FORTUNE WHEEL",
+                title = "Desi Destiny Wheel (60fps)",
+                subtitle = if (spinReady) "Spin now for ₹2.5L Cash, 5g 24K Gold, +12 Smarts or Instant Skill Lv+1!" else "Already spun this year — tap ＋ AGE to unlock next year's spin.",
+                accentColor = if (spinReady) DesiTheme.GOLD else DesiTheme.TEXT_SECONDARY
+            ) {
+                DesiDestinyWheel.openDestinyWheelModal(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
-        }
-        addDirectoryItem(col, 20, "🌟", "Life Score & Character Profile", "${engine.getLifeRankTitle()} • Score: ${engine.getLifeScore()}/1000") { showFullStatsSheet() }
+            col.addView(wheelSpotlight, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 10)) })
 
-        return ScrollView(activity).apply { addView(col) }
+            DesiTheme.addBentoGrid(
+                activity,
+                col,
+                listOf(
+                    BentoTileSpec(
+                        "🎲", "Goa Casino", "60fps Royal Roulette, VIP Teen Patti & Derby",
+                        badge = "60FPS VIP",
+                        accentColor = DesiTheme.GOLD
+                    ) { DesiGoaCasino.openCasinoHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🔮", "Vedic Kundali", "${DesiAstrologyHub.getRashi(save)} • Horoscope & Gems",
+                        badge = "CHAKRA",
+                        accentColor = DesiTheme.STAT_LOOKS
+                    ) { DesiAstrologyHub.openAstrologyStudio(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🏅", "Challenges", "Permanent BitLife-style Indian trophies ($chTrophies/6)",
+                        badge = if (chClaim > 0) "🎁 CLAIM" else "$chTrophies/6",
+                        accentColor = DesiTheme.SAFFRON
+                    ) { DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🏆", "Bucket List", "${DesiRealismManager.getCompletedGoalCount(engine)}/12 life milestones unlocked",
+                        badge = if (unclaimedGoals > 0) "🎁 $unclaimedGoals" else "GOALS",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) { DesiRealismManager.openBucketListHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🗺️", "Travel Passport", "Goa, Ladakh, Varanasi, Maldives & Europe",
+                        badge = "${DesiTravelAndFestivals.getStampCount(engine)}/8",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiTravelAndFestivals.openTravelPassport(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🎰", "Bumper Lottery", "State tickets & Diwali ₹1 Crore jackpot",
+                        badge = "₹1 CR",
+                        accentColor = DesiTheme.GOLD
+                    ) { DesiExtrasManager.openDesiLottery(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                )
+            )
+        }
+
+        // Section 3: Wellness, Mind, Body & Philanthropy
+        if (exploreFilter == "ALL" || exploreFilter == "WELLNESS") {
+            addSectionHeader(col, "HEALTH, MIND & PHILANTHROPY", "Instant 0ms studios for vitality, peace & Padma Honours")
+
+            DesiTheme.addBentoGrid(
+                activity,
+                col,
+                listOf(
+                    BentoTileSpec(
+                        "🏥", "Health & Hospital", "Jogging, Doctor, Kerala Ayurveda & Recovery",
+                        badge = "❤️ ${engine.health}%",
+                        accentColor = if (engine.health < 35) DesiTheme.STAT_HEALTH else DesiTheme.STAT_HAPPY
+                    ) { bridge.openHealth() },
+                    BentoTileSpec(
+                        "🧠", "Mental Wellness", "Meditation, Family, Counselling & Specialists",
+                        badge = "🌿 ${engine.getStress()}%",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { bridge.openMentalHealth() },
+                    BentoTileSpec(
+                        "🧘", "Mind & Self-Care", "Gym, Yoga, Library, Salon Makeover & Movies",
+                        badge = "✨ ${engine.getLooks()}%",
+                        accentColor = DesiTheme.STAT_LOOKS
+                    ) { DesiExtrasManager.openMindAndBodyHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🪷", "Charity Trust", DesiPhilanthropyTrust.getSummary(save),
+                        badge = "KARMA ${engine.getKarma()}%",
+                        accentColor = DesiTheme.GOLD
+                    ) { DesiPhilanthropyTrust.openPhilanthropyHub(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                )
+            )
+        }
+
+        // Section 4: Shadow World, Central Jail, Time Machine & Settings
+        if (exploreFilter == "ALL" || exploreFilter == "SHADOW") {
+            addSectionHeader(col, "SHADOW WORLD, TIME MACHINE & SYSTEM", "Syndicate map, prison breaks, rewind & luxury themes")
+
+            DesiTheme.addBentoGrid(
+                activity,
+                col,
+                listOf(
+                    BentoTileSpec(
+                        "♛", "Syndicate Map", DesiSyndicateEmpire.getSummary(save),
+                        badge = "60FPS MAP",
+                        accentColor = DesiTheme.STAT_HEALTH
+                    ) { DesiSyndicateEmpire.openSyndicateHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "⛓️", "Central Jail", "Yard weights, IPC library, bail & stealth escape",
+                        badge = "ESCAPE",
+                        accentColor = DesiTheme.SAFFRON
+                    ) { DesiPrisonArena.openCentralJailHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🔐", "Vault Lockpick", "60fps rotating ring heist — crack 3 pins!",
+                        badge = "HEIST",
+                        accentColor = DesiTheme.GOLD
+                    ) { DesiMiniGames.openVaultLockpickHeist(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "⚖️", "High Court Hub", "Expunge criminal record, law study & legal aid",
+                        badge = "LEGAL",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiRealismManager.openLegalAndBailHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "⏳", "Time Machine", "Warp backward up to 3 years with 60fps vortex",
+                        badge = "UNDO 3Y",
+                        accentColor = DesiTheme.GOLD
+                    ) { openTimeMachine() },
+                    BentoTileSpec(
+                        "🎨", "Theme Studio", DesiTheme.activePalette.title,
+                        badge = "4 THEMES",
+                        accentColor = DesiTheme.STAT_LOOKS
+                    ) { openThemeSwitcherSheet() },
+                    BentoTileSpec(
+                        "💾", "5 Save Slots", "Backup & switch between 5 concurrent lives",
+                        badge = "SLOTS",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) {
+                        engine.saveGame()
+                        SaveSlotManager.openSlotsDialog(activity) {
+                            bridge.resetCachedManagers()
+                            engine.loadGame()
+                            refreshShellUI(rebuildTab = true)
+                        }
+                    },
+                    BentoTileSpec(
+                        "🌟", "Life Profile", "${engine.getLifeRankTitle()} • ${engine.getLifeScore()}/1000",
+                        badge = "RADAR",
+                        accentColor = DesiTheme.GOLD
+                    ) { showFullStatsSheet() }
+                )
+            )
+        }
+
+        return ScrollView(activity).apply {
+            isVerticalScrollBarEnabled = false
+            addView(col)
+        }
     }
 
     private fun addSectionHeader(parent: LinearLayout, title: String, subtitle: String) {

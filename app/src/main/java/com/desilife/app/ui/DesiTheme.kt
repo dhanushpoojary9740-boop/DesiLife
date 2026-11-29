@@ -11,6 +11,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.Window
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -29,6 +30,16 @@ data class DesiLiveStatPill(
     val label: String,
     val value: String,
     val accentColor: Int
+)
+
+
+data class BentoTileSpec(
+    val emoji: String,
+    val title: String,
+    val detail: String,
+    val badge: String? = null,
+    val accentColor: Int = DesiTheme.GOLD,
+    val onClick: () -> Unit
 )
 
 data class DesiLiveHubAction(
@@ -597,5 +608,277 @@ object DesiTheme {
         DesiPremiumFx.pushModalBlur()
         dialog.show()
         LiveAnimations.popIn(card)
+    }
+
+    /**
+     * Premium 2-Column Frosted Glass Bento Card with colored accent badge,
+     * status pill, 2-line detailed metric subtitle, accent bottom strip & 3D tilt physics.
+     */
+    fun buildBentoTile(ctx: Context, spec: BentoTileSpec): LinearLayout {
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            background = DesiPremiumFx.glassCardDrawable(ctx, BG_CARD_ALT, BG_CARD, 18, BORDER_SUBTLE)
+            setPadding(dp(ctx, 12), dp(ctx, 12), dp(ctx, 12), dp(ctx, 11))
+            elevation = dp(ctx, 3).toFloat()
+            isClickable = true
+            isFocusable = true
+            DesiPremiumFx.attach3DTiltPhysics(this)
+
+            // Top row: Glowing Emoji Orb + Right Status Pill
+            val topRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+
+                val icoBadge = label(ctx, spec.emoji, 19f, TEXT_PRIMARY, gravity = Gravity.CENTER).apply {
+                    background = rounded(
+                        Color.argb(46, Color.red(spec.accentColor), Color.green(spec.accentColor), Color.blue(spec.accentColor)),
+                        12,
+                        ctx,
+                        strokeColor = Color.argb(120, Color.red(spec.accentColor), Color.green(spec.accentColor), Color.blue(spec.accentColor))
+                    )
+                }
+                addView(icoBadge, LinearLayout.LayoutParams(dp(ctx, 38), dp(ctx, 38)))
+
+                addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
+
+                if (!spec.badge.isNullOrBlank()) {
+                    val bdg = label(ctx, spec.badge, 9.5f, spec.accentColor, bold = true, gravity = Gravity.CENTER).apply {
+                        background = rounded(
+                            Color.argb(38, Color.red(spec.accentColor), Color.green(spec.accentColor), Color.blue(spec.accentColor)),
+                            99,
+                            ctx,
+                            strokeColor = Color.argb(125, Color.red(spec.accentColor), Color.green(spec.accentColor), Color.blue(spec.accentColor))
+                        )
+                        setPadding(dp(ctx, 7), dp(ctx, 3), dp(ctx, 7), dp(ctx, 3))
+                        maxLines = 1
+                    }
+                    addView(bdg)
+                }
+            }
+            addView(topRow, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+
+            // Title
+            addView(label(ctx, spec.title, 13.5f, TEXT_PRIMARY, bold = true).apply {
+                maxLines = 2
+                setPadding(0, dp(ctx, 9), 0, dp(ctx, 3))
+            })
+
+            // Rich Detail Line
+            addView(label(ctx, spec.detail, 11f, TEXT_SECONDARY).apply {
+                maxLines = 2
+                setLineSpacing(2f, 1.08f)
+            })
+
+            // Subtle colored bottom accent bar
+            val glowBar = View(ctx).apply {
+                background = rounded(
+                    Color.argb(165, Color.red(spec.accentColor), Color.green(spec.accentColor), Color.blue(spec.accentColor)),
+                    99,
+                    ctx
+                )
+            }
+            addView(glowBar, LinearLayout.LayoutParams(dp(ctx, 28), dp(ctx, 3)).apply {
+                setMargins(0, dp(ctx, 8), 0, 0)
+            })
+
+            setOnClickListener {
+                LiveAnimations.bounceTap(this)
+                spec.onClick()
+            }
+        }
+    }
+
+    /**
+     * Renders a clean 2-column Bento Grid with staggered entrance animations.
+     */
+    fun addBentoGrid(ctx: Context, parent: LinearLayout, tiles: List<BentoTileSpec>) {
+        var idx = 0
+        while (idx < tiles.size) {
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            val leftTile = buildBentoTile(ctx, tiles[idx])
+            row.addView(leftTile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                setMargins(0, 0, dp(ctx, 4), 0)
+            })
+            LiveAnimations.staggerSlideIn(leftTile, idx)
+
+            if (idx + 1 < tiles.size) {
+                val rightTile = buildBentoTile(ctx, tiles[idx + 1])
+                row.addView(rightTile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    setMargins(dp(ctx, 4), 0, 0, 0)
+                })
+                LiveAnimations.staggerSlideIn(rightTile, idx + 1)
+            } else {
+                row.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f).apply {
+                    setMargins(dp(ctx, 4), 0, 0, 0)
+                })
+            }
+
+            parent.addView(row, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, dp(ctx, 8)) })
+            idx += 2
+        }
+    }
+
+    /**
+     * Full-width Featured Spotlight Card with gold rim, tag pill & bold action cue.
+     */
+    fun buildFeaturedSpotlightCard(
+        ctx: Context,
+        emoji: String,
+        tagText: String,
+        title: String,
+        subtitle: String,
+        accentColor: Int = GOLD,
+        onClick: () -> Unit
+    ): LinearLayout {
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = DesiPremiumFx.glassCardDrawable(ctx, BG_CARD_ALT, BG_SURFACE, 20, accentColor)
+            setPadding(dp(ctx, 14), dp(ctx, 13), dp(ctx, 14), dp(ctx, 13))
+            elevation = dp(ctx, 4).toFloat()
+            isClickable = true
+            isFocusable = true
+            DesiPremiumFx.attach3DTiltPhysics(this)
+
+            val orb = label(ctx, emoji, 24f, TEXT_PRIMARY, gravity = Gravity.CENTER).apply {
+                background = circle(
+                    Color.argb(65, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)),
+                    BG_SURFACE,
+                    ctx,
+                    strokeColor = accentColor,
+                    strokeDp = 1
+                )
+            }
+            addView(orb, LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 48)))
+
+            val col = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(ctx, 12), 0, dp(ctx, 8), 0)
+                val tag = pill(
+                    ctx,
+                    tagText,
+                    Color.argb(40, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)),
+                    accentColor,
+                    strokeColor = accentColor
+                )
+                addView(tag, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(label(ctx, title, 15f, TEXT_PRIMARY, bold = true).apply {
+                    setPadding(0, dp(ctx, 5), 0, dp(ctx, 2))
+                })
+                addView(label(ctx, subtitle, 11.5f, TEXT_SECONDARY).apply { maxLines = 2 })
+            }
+            addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+            addView(label(ctx, "›", 24f, accentColor, bold = true, gravity = Gravity.CENTER))
+
+            setOnClickListener {
+                LiveAnimations.bounceTap(this)
+                onClick()
+            }
+        }
+    }
+
+    /**
+     * Rich Hero KPI Summary Banner with 3 live metric boxes inside a frosted-glass card.
+     */
+    fun buildKpiHeroCard(
+        ctx: Context,
+        eyebrow: String,
+        headline: String,
+        subline: String,
+        kpis: List<DesiLiveStatPill>,
+        ctaLabel: String? = null,
+        onCtaClick: (() -> Unit)? = null
+    ): LinearLayout {
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            background = DesiPremiumFx.glassCardDrawable(ctx, BG_CARD_ALT, BG_SURFACE, 22, BORDER_GOLD)
+            setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14))
+            elevation = dp(ctx, 4).toFloat()
+
+            addView(label(ctx, eyebrow, 11f, GOLD, bold = true))
+            addView(label(ctx, headline, 17f, TEXT_PRIMARY, bold = true).apply {
+                setPadding(0, dp(ctx, 4), 0, dp(ctx, 2))
+            })
+            addView(label(ctx, subline, 11.5f, TEXT_SECONDARY).apply {
+                setPadding(0, 0, 0, dp(ctx, 10))
+            })
+
+            val kpiRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            kpis.forEach { st ->
+                val box = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    background = rounded(BG_CARD, 14, ctx, strokeColor = BORDER_SUBTLE)
+                    setPadding(dp(ctx, 8), dp(ctx, 8), dp(ctx, 8), dp(ctx, 8))
+                    addView(label(ctx, st.label, 10f, TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+                    addView(label(ctx, st.value, 13.5f, st.accentColor, bold = true, gravity = Gravity.CENTER).apply {
+                        maxLines = 1
+                        setPadding(0, dp(ctx, 2), 0, 0)
+                    })
+                }
+                kpiRow.addView(box, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    setMargins(dp(ctx, 3), 0, dp(ctx, 3), 0)
+                })
+            }
+            addView(kpiRow, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+
+            if (!ctaLabel.isNullOrBlank() && onCtaClick != null) {
+                addView(primaryButton(ctx, ctaLabel, onCtaClick), LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { setMargins(0, dp(ctx, 10), 0, 0) })
+            }
+        }
+    }
+
+    /**
+     * Sleek horizontal Category Filter Pill Strip for instant 0ms section switching inside tabs.
+     */
+    fun buildCategoryFilterStrip(
+        ctx: Context,
+        categories: List<Pair<String, String>>, // (key, label)
+        selectedKey: String,
+        onSelect: (String) -> Unit
+    ): HorizontalScrollView {
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(ctx, 2), dp(ctx, 2), dp(ctx, 2), dp(ctx, 10))
+        }
+        categories.forEach { (key, title) ->
+            val active = key == selectedKey
+            val chip = pill(
+                ctx,
+                title,
+                if (active) GOLD else BG_CARD,
+                if (active) TEXT_DARK else TEXT_SECONDARY,
+                strokeColor = if (active) Color.WHITE else BORDER_SUBTLE
+            ).apply {
+                isClickable = true
+                setOnClickListener {
+                    LiveAnimations.bounceTap(this)
+                    onSelect(key)
+                }
+            }
+            row.addView(chip, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, dp(ctx, 7), 0) })
+        }
+        return HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(row)
+        }
     }
 }
