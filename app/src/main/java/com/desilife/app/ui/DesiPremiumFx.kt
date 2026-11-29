@@ -937,3 +937,121 @@ class TimeWarpOverlay(ctx: Context) : View(ctx) {
         canvas.drawText(targetAgeLabel, cx, cy + clockR + 72f, textPaint)
     }
 }
+
+
+/**
+ * 60fps Animated Indian Election Night EVM Vote-Counting Race Board.
+ */
+class LiveElectionRaceView(
+    ctx: Context,
+    private val playerName: String,
+    private val rivalName: String
+) : View(ctx) {
+
+    private var roundNum = 0
+    private var totalRounds = 8
+    private var playerPct = 50f
+    private var rivalPct = 50f
+    private var animPlayerPct = 50f
+    private var animRivalPct = 50f
+
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#162E28")
+    }
+    private val playerBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+    }
+    private val rivalBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#EB5757")
+    }
+    private val majorityLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(140, 255, 255, 255)
+        strokeWidth = 2.5f
+        pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
+    }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_PRIMARY
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val pctPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        textAlign = Paint.Align.RIGHT
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val roundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_SECONDARY
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val rect = RectF()
+
+    fun updateRound(round: Int, total: Int, targetPlayerPct: Int, targetRivalPct: Int) {
+        roundNum = round
+        totalRounds = total
+        val startP = animPlayerPct
+        val startR = animRivalPct
+        playerPct = targetPlayerPct.toFloat()
+        rivalPct = targetRivalPct.toFloat()
+
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 280L
+            addUpdateListener { anim ->
+                val f = anim.animatedValue as Float
+                animPlayerPct = startP + (playerPct - startP) * f
+                animRivalPct = startR + (rivalPct - startR) * f
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(100f)
+        val h = height.toFloat().coerceAtLeast(100f)
+        val pad = 16f
+        val barW = w - pad * 2f
+        val barH = h * 0.19f
+        val rad = barH * 0.5f
+
+        labelPaint.textSize = (h * 0.115f).coerceIn(22f, 34f)
+        pctPaint.textSize = (h * 0.12f).coerceIn(24f, 36f)
+        roundPaint.textSize = (h * 0.095f).coerceIn(19f, 28f)
+
+        // Player row
+        val y1Label = h * 0.16f
+        canvas.drawText("🇮🇳 ${playerName.take(18)}", pad, y1Label, labelPaint)
+        pctPaint.color = DesiTheme.GOLD
+        canvas.drawText("${animPlayerPct.toInt()}%", w - pad, y1Label, pctPaint)
+
+        val y1Bar = h * 0.22f
+        rect.set(pad, y1Bar, pad + barW, y1Bar + barH)
+        canvas.drawRoundRect(rect, rad, rad, trackPaint)
+        val pFillW = (barW * (animPlayerPct / 100f)).coerceAtLeast(barH)
+        rect.set(pad, y1Bar, pad + pFillW, y1Bar + barH)
+        canvas.drawRoundRect(rect, rad, rad, playerBarPaint)
+
+        // Rival row
+        val y2Label = h * 0.57f
+        canvas.drawText("🔴 ${rivalName.take(18)}", pad, y2Label, labelPaint)
+        pctPaint.color = Color.parseColor("#FF8A80")
+        canvas.drawText("${animRivalPct.toInt()}%", w - pad, y2Label, pctPaint)
+
+        val y2Bar = h * 0.63f
+        rect.set(pad, y2Bar, pad + barW, y2Bar + barH)
+        canvas.drawRoundRect(rect, rad, rad, trackPaint)
+        val rFillW = (barW * (animRivalPct / 100f)).coerceAtLeast(barH)
+        rect.set(pad, y2Bar, pad + rFillW, y2Bar + barH)
+        canvas.drawRoundRect(rect, rad, rad, rivalBarPaint)
+
+        // 50% Majority marker dashed line
+        val midX = pad + barW * 0.5f
+        canvas.drawLine(midX, y1Bar - 6f, midX, y2Bar + barH + 6f, majorityLinePaint)
+
+        // Footer counting status
+        val roundLabel = if (roundNum == 0) "EVM SEAL BREAKING..."
+        else if (roundNum >= totalRounds) "FINAL EVM COUNT DECLARED (50% MAJORITY MARK)"
+        else "EVM COUNTING ROUND $roundNum OF $totalRounds"
+        canvas.drawText(roundLabel, w * 0.5f, h * 0.96f, roundPaint)
+    }
+}

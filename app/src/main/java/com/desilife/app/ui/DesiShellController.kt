@@ -20,7 +20,10 @@ import android.widget.Spinner
 import android.widget.TextView
 import com.desilife.app.LegacyManagerBridge
 import com.desilife.app.MainActivity
+import com.desilife.app.core.DesiBlackMarket
 import com.desilife.app.core.DesiChallengesManager
+import com.desilife.app.core.DesiElectionArena
+import com.desilife.app.core.DesiPrisonArena
 import com.desilife.app.core.DesiCinemaStudio
 import com.desilife.app.core.DesiStartupTank
 import com.desilife.app.core.DesiCricketCareer
@@ -355,7 +358,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v4.5 • ROYAL GARAGE, DESIGRAM & TIME MACHINE", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v5.0 • ELECTIONS, BLACK MARKET & JAIL BREAK", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1134,6 +1137,16 @@ class DesiShellController(private val activity: Activity) {
                 DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
+        if (engine.age >= 21) {
+            addShortcut("🗳️ Elections") {
+                DesiElectionArena.openElectionArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
+        if (engine.age >= 18) {
+            addShortcut("🕶️ Bazaar") {
+                DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
         addShortcut("⏳ Rewind") { openTimeMachine() }
 
         val hScroll = HorizontalScrollView(activity).apply {
@@ -1285,7 +1298,10 @@ class DesiShellController(private val activity: Activity) {
         addDirectoryItem(col, 4, "🏛️", "Karnataka & Central Govt Service", "Sarkari departments & promotions") { bridge.openPublicService() }
         addDirectoryItem(col, 5, "🏢", "Private Corporate Careers", "IT, Tech, Consulting & MNC ladder") { bridge.openPrivateCareer() }
         addDirectoryItem(col, 6, "🛠️", "General Employment & Part-Time", "Monthly salaried jobs & experience") { bridge.openGeneralEmployment() }
-        addDirectoryItem(col, 7, "🇮🇳", "Indian Politics", "Contest elections & rise to power") { bridge.openPolitics() }
+        addDirectoryItem(col, 7, "🗳️", "Bharat Election Arena (LIVE EVM)", DesiElectionArena.getSummary(engine.save)) {
+            DesiElectionArena.openElectionArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 8, "🇮🇳", "Classic Politics Legacy Panel", "Traditional party & policy career panel") { bridge.openPolitics() }
 
         addSectionHeader(col, "CINEMA, PRO CRICKET, FAME & GLOBAL", "Stardom, IPL Auctions & Startups")
         addDirectoryItem(col, 8, "🎥", "Indian Cinema, OTT & Music Studio", DesiCinemaStudio.getSummary(engine)) {
@@ -1604,6 +1620,9 @@ class DesiShellController(private val activity: Activity) {
         addDirectoryItem(col, 3, "🏎️", "Royal Garage, Mansions & Private Jets", DesiLuxuryGarage.getSummary(engine.save)) {
             DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
+        addDirectoryItem(col, 4, "🕶️", "Black Market & Private Museum", DesiBlackMarket.getSummary(engine.save)) {
+            DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
         addDirectoryItem(col, 4, "🪙", "24K Gold & Silver Bullion Locker", "Live value: ${DesiLifeProfile.formatInr(engine.getBullionValueInr())} • Gold ₹${DesiEconomyNewsEngine.getGoldPricePer10g(engine.save)}/10g") {
             DesiRealismManager.openBullionLocker(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
@@ -1631,7 +1650,10 @@ class DesiShellController(private val activity: Activity) {
         addDirectoryItem(col, 14, "🧠", "Mental Wellness", "Therapy, stress management & clarity") { bridge.openMentalHealth() }
         addDirectoryItem(col, 15, "🎯", "Lifestyle Activities", "Hobbies, outings & everyday activities") { bridge.openActivities() }
 
-        addSectionHeader(col, "SHADOW WORLD & HIGH COURT", "High risk, appeals & notoriety")
+        addSectionHeader(col, "SHADOW WORLD, CENTRAL JAIL & HIGH COURT", "Heists, prison breaks, bail & notoriety")
+        addDirectoryItem(col, 15, "⛓️", "Central Jail & LIVE Prison Break", "Yard workouts, law library, High Court bail & escape stealth") {
+            DesiPrisonArena.openCentralJailHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
         addDirectoryItem(col, 16, "🔐", "LIVE Vault Lockpick Heist Mini-Game", "60fps rotating lock ring • Crack 3 pins for ₹1.5L–₹6.5L!") {
             DesiMiniGames.openVaultLockpickHeist(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
@@ -2150,6 +2172,7 @@ class DesiShellController(private val activity: Activity) {
         val bullion = engine.getBullionValueInr()
         val startupEq = engine.getStartupEquityInr()
         val luxuryVal = engine.getLuxuryCollectionInr()
+        val museumVal = engine.getMuseumCollectionInr()
         val personal = engine.save.getInt("houseValue", 0).coerceAtLeast(0).toLong() +
             engine.save.getInt("vehicleValue", 0).coerceAtLeast(0).toLong()
 
@@ -2158,7 +2181,7 @@ class DesiShellController(private val activity: Activity) {
             engine.save.getInt("business_loan", 0).coerceAtLeast(0).toLong() +
             loanPrefs.getLong("outstanding", 0L).coerceAtLeast(0L)
 
-        val totalAssets = cash + bank + inv + props + biz + bullion + startupEq + luxuryVal + personal
+        val totalAssets = cash + bank + inv + props + biz + bullion + startupEq + luxuryVal + museumVal + personal
         val netWorth = totalAssets - debt
         val inr = NumberFormat.getCurrencyInstance(Locale("en", "IN"))
 
@@ -2170,6 +2193,7 @@ class DesiShellController(private val activity: Activity) {
             append("• 24K Gold & Silver Locker: ${inr.format(bullion)}\n")
             append("• Properties: ${inr.format(props)}\n")
             append("• Royal Garage, Villas & Jets: ${inr.format(luxuryVal)}\n")
+            append("• Private Museum & Rare Relics: ${inr.format(museumVal)}\n")
             append("• Unicorn Startup Equity: ${inr.format(startupEq)}\n")
             append("• Businesses: ${inr.format(biz)}\n")
             append("• House & Vehicles: ${inr.format(personal)}\n")
