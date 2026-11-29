@@ -690,6 +690,7 @@ class DesiEngine(private val activity: Activity) {
         DesiEsportsArena.onAnnualUpdate(this)
         DesiBankingVault.onAnnualUpdate(this)
         DesiSocialCircle.onAnnualReset(this)
+        DesiCareerSuite.onAnnualReset(this)
         val jailLeft = save.getInt("kt_prison_years_left", 0)
         if (jailLeft > 0) {
             val nextY = (jailLeft - 1).coerceAtLeast(0)
