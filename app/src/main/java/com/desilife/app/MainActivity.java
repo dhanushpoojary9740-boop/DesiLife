@@ -1,13 +1,13 @@
 package com.desilife.app;
 
 import android.app.Activity;
-import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import com.desilife.app.ui.DesiLegacyUiBeautifier;
 import com.desilife.app.ui.DesiShellController;
 
 public class MainActivity extends Activity {
@@ -45,24 +45,11 @@ public class MainActivity extends Activity {
             super.setContentView(view);
             return;
         }
-        // Automatically protect legacy Java manager screens from overlapping the status/nav bar
-        FrameLayout safeWrapper = new FrameLayout(this);
-        safeWrapper.setBackgroundColor(Color.parseColor("#081311"));
-        safeWrapper.addView(view, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        ));
-        if (Build.VERSION.SDK_INT >= 21) {
-            safeWrapper.setOnApplyWindowInsetsListener((v, insets) -> {
-                int top = insets.getSystemWindowInsetTop();
-                int bottom = insets.getSystemWindowInsetBottom();
-                v.setPadding(0, top, 0, bottom);
-                return insets;
-            });
-        }
-        super.setContentView(safeWrapper);
+        // Automatically transform any remaining legacy Java screen into our luxury frosted-glass & live-backdrop UI
+        FrameLayout enhanced = DesiLegacyUiBeautifier.wrapAndBeautify(this, view);
+        super.setContentView(enhanced);
         if (Build.VERSION.SDK_INT >= 20) {
-            safeWrapper.requestApplyInsets();
+            enhanced.requestApplyInsets();
         }
     }
 

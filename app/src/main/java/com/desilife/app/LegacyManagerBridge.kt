@@ -3,6 +3,8 @@ package com.desilife.app
 import android.app.Activity
 import android.content.SharedPreferences
 import com.desilife.app.core.DesiEngine
+import com.desilife.app.core.DesiCareerSuite
+import com.desilife.app.core.DesiElectionArena
 import com.desilife.app.core.DesiWellnessStudio
 
 class LegacyManagerBridge(
@@ -189,20 +191,7 @@ class LegacyManagerBridge(
     // --- LAUNCHERS FOR ALL EXISTING JAVA MANAGERS ---
 
     fun openCareerDashboard() {
-        onLeavingShell()
-        val dashboard = CareerDashboardManager(
-            activity, save, engine.age, engine.money,
-            object : CareerDashboardManager.CareerActions {
-                override fun generalCareer() = openGeneralCareer()
-                override fun governmentExams() = openGovernmentExams()
-                override fun governmentService() = openPublicService()
-                override fun privateCareer() = openPrivateCareer()
-                override fun employment() = openGeneralEmployment()
-                override fun politics() = openPolitics()
-                override fun back() = onReturnToShell()
-            }
-        )
-        dashboard.open()
+        DesiCareerSuite.openCareerCommandCenter(activity, engine) { onRefreshShell() }
     }
 
     fun openGeneralCareer() {
@@ -224,58 +213,23 @@ class LegacyManagerBridge(
     }
 
     fun openGovernmentExams() {
-        onLeavingShell()
-        val manager = GovernmentExamManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onRefreshShell()
-        }
-        manager.open()
+        DesiCareerSuite.openGovtExamsStudio(activity, engine) { onRefreshShell() }
     }
 
     fun openPublicService() {
-        onLeavingShell()
-        val manager = PublicServiceManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onRefreshShell()
-        }
-        manager.open()
+        DesiCareerSuite.openPublicServiceStudio(activity, engine) { onRefreshShell() }
     }
 
     fun openPrivateCareer() {
-        onLeavingShell()
-        val manager = PrivateCareerManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onRefreshShell()
-        }
-        manager.open()
+        DesiCareerSuite.openPrivateCorporateStudio(activity, engine) { onRefreshShell() }
     }
 
     fun openGeneralEmployment() {
-        onLeavingShell()
-        val manager = EmploymentManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onRefreshShell()
-        }
-        manager.open()
+        DesiCareerSuite.openEmploymentStudio(activity, engine) { onRefreshShell() }
     }
 
     fun openPolitics() {
-        onLeavingShell()
-        val manager = PoliticalManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onRefreshShell()
-        }
-        manager.open()
+        DesiElectionArena.openElectionArenaHub(activity, engine) { onRefreshShell() }
     }
 
     fun openRelations() {
