@@ -111,9 +111,13 @@ class DesiEngine(private val activity: Activity) {
 
     fun getLandlordPortfolioInr(): Long = DesiLandlordEmpire.getTotalRealEstateValueInr(save)
 
+    fun getVaultDepositsInr(): Long = DesiBankingVault.getTotalDepositsInr(save)
+
+    fun getVaultLoanDebtInr(): Long = DesiBankingVault.getLoanOutstanding(save)
+
     fun getNetWorth(): Long {
         val base = DesiLifeProfile.computeNetWorth(activity, save, money)
-        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr() + getWealthPortfolioInr() + getLandlordPortfolioInr()
+        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr() + getWealthPortfolioInr() + getLandlordPortfolioInr() + getVaultDepositsInr() - getVaultLoanDebtInr()
         val peak = save.getLong("kt_peak_net_worth", 0L)
         if (total > peak) {
             save.edit().putLong("kt_peak_net_worth", total).apply()
@@ -207,6 +211,10 @@ class DesiEngine(private val activity: Activity) {
         if (DesiStartupTank.hasStartup(save) && DesiStartupTank.getValuationLakhs(save) >= 400L) {
             return "🦄 Founder @ ${DesiStartupTank.getStartupName(save)}"
         }
+        val isroRank = DesiSpaceAgency.getRank(save)
+        if (isroRank >= 3) return "🛰️ ${DesiSpaceAgency.getRankTitle(isroRank)}"
+        val esportsTier = DesiEsportsArena.getTier(save)
+        if (esportsTier >= 3) return "🎮 ${DesiEsportsArena.getTierTitle(esportsTier)}"
         val proCricketLv = DesiCricketCareer.getLevel(this)
         if (proCricketLv >= 3) return "🏏 ${DesiCricketCareer.getLevelTitle(proCricketLv)}"
         val cinemaTier = DesiCinemaStudio.getActorTier(this)
@@ -678,6 +686,10 @@ class DesiEngine(private val activity: Activity) {
         DesiLandlordEmpire.onAnnualUpdate(this)
         DesiSyndicateEmpire.onAnnualUpdate(this)
         DesiDestinyWheel.onAnnualReset(this)
+        DesiSpaceAgency.onAnnualUpdate(this)
+        DesiEsportsArena.onAnnualUpdate(this)
+        DesiBankingVault.onAnnualUpdate(this)
+        DesiSocialCircle.onAnnualReset(this)
         val jailLeft = save.getInt("kt_prison_years_left", 0)
         if (jailLeft > 0) {
             val nextY = (jailLeft - 1).coerceAtLeast(0)
