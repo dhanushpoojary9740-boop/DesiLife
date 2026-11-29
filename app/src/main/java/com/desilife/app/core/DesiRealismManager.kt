@@ -395,7 +395,15 @@ object DesiRealismManager {
         BucketGoal("gold_collector", "🪙", "Hold 50g+ of 24K Gold", 50_000, "+₹50,000 & +5 Happy") { it.save.getInt("kt_gold_grams", 0) >= 50 },
         BucketGoal("skill_master", "⚡", "Reach Level 5 in Any Skill", 35_000, "+₹35,000 & +5 Smarts") { getHighestSkillLevel(it.save) >= 5 },
         BucketGoal("karma_saint", "🪷", "Reach 85+ Hidden Karma", 25_000, "+₹25,000 & +12 Happy") { it.getKarma() >= 85 },
-        BucketGoal("golden_50", "🌅", "Reach Golden Age 50+", 50_000, "+₹50,000 & +10 Health") { it.age >= 50 }
+        BucketGoal("golden_50", "🌅", "Reach Golden Age 50+", 50_000, "+₹50,000 & +10 Health") { it.age >= 50 },
+        BucketGoal("isro_orbit", "🛰️", "Launch an ISRO Rocket into Orbit", 1_50_000, "+₹1.5L & +10 Fame") { it.save.getInt("kt_isro_launches", 0) >= 1 },
+        BucketGoal("elected_leader", "🗳️", "Win an Indian Election", 1_25_000, "+₹1.25L & +8 Fame") { it.save.getInt("political_election_wins", 0) >= 1 },
+        BucketGoal("fight_belt", "🥊", "Win a Pro Combat Belt or Esports Cup", 1_50_000, "+₹1.5L & +10 Fame") {
+            DesiFighterMode.getBelts(it.save) >= 1 || it.save.getInt("kt_esports_cups", 0) >= 1
+        },
+        BucketGoal("grandparent", "👶", "Welcome a Grandchild into the Dynasty", 1_00_000, "+₹1 Lakh & +15 Happy") {
+            DesiFamilyStudio.getGrandchildrenCount(it.save) >= 1
+        }
     )
 
     fun getUnclaimedGoalCount(engine: DesiEngine): Int =

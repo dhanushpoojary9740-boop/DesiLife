@@ -38,11 +38,16 @@ object DesiFamilyStudio {
         return save.getInt("kt_fam_sibling_bond", 74).coerceIn(0, 100)
     }
 
+    fun getGrandchildrenCount(save: SharedPreferences): Int =
+        save.getInt("kt_grandchildren_count", 0).coerceAtLeast(0)
+
     fun getSummary(save: SharedPreferences): String {
         ensureFamilyInitialized(save)
         val kids = LegacyRibbonManager.parseChildren(save).size
+        val gkids = getGrandchildrenCount(save)
         val pAlive = save.getBoolean("kt_fam_parents_alive", true)
-        return "Parents: ${if (pAlive) "${getParentsBond(save)}%" else "In Memory"} • Children: $kids"
+        return "Parents: ${if (pAlive) "${getParentsBond(save)}%" else "In Memory"} • Kids: $kids" +
+            if (gkids > 0) " • Grandkids: $gkids" else ""
     }
 
     fun openFamilyHouseholdHub(activity: Activity, engine: DesiEngine, onShellSync: () -> Unit) {
@@ -178,6 +183,28 @@ object DesiFamilyStudio {
                     )
                 }
 
+                val gkids = getGrandchildrenCount(save)
+                if (gkids > 0) {
+                    list.add(
+                        DesiLiveHubAction("🍬", "Spoil Your $gkids Grandchild(ren) with Sweets & Toys (₹5,000)", "Happiness +14%, Karma +10%, Stress -14%") {
+                            if (engine.money < 5_000) {
+                                DesiSoundFX.alert()
+                                "⚠️ Gifts & sweets cost ₹5,000."
+                            } else {
+                                engine.applyDelta(
+                                    cashDelta = -5_000,
+                                    happinessDelta = 14,
+                                    karmaDelta = 10,
+                                    stressDelta = -14,
+                                    logText = "🍬 Spoiled your $gkids grandchild(ren) with toys, cricket bats & laddoos!"
+                                )
+                                onShellSync()
+                                "💛 Pure grandparent joy! Happiness +14%, Karma +10%, Stress -14%."
+                            }
+                        }
+                    )
+                }
+
                 if (kids.isNotEmpty()) {
                     list.add(
                         DesiLiveHubAction("🎓", "Invest in Children's Coaching & Cricket Kit (₹8,000)", "Boosts family pride, Happiness +10%, Karma +6%") {
@@ -237,6 +264,18 @@ object DesiFamilyStudio {
                 save.edit().putBoolean("kt_fam_parents_alive", false).apply()
                 engine.happiness = (engine.happiness - 14).coerceAtLeast(0)
                 engine.addLifeEvent("🕯️ Paid final respects to your beloved parents after a long, blessed life together.")
+            }
+        }
+
+        // Adult Children Life Milestones & Grandchildren!
+        val adultKids = LegacyRibbonManager.parseChildren(save).filter { it.age >= 24 }
+        if (adultKids.isNotEmpty()) {
+            val gkids = getGrandchildrenCount(save)
+            if (gkids < adultKids.size * 2 && Random.nextInt(100) < 22) {
+                val parentKid = adultKids.random()
+                save.edit().putInt("kt_grandchildren_count", gkids + 1).apply()
+                engine.happiness = (engine.happiness + 12).coerceAtMost(100)
+                engine.addLifeEvent("👶 GRANDPARENT JOY! Your child ${parentKid.name} (Age ${parentKid.age}) welcomed a baby — you now have ${gkids + 1} grandchild(ren)!")
             }
         }
     }

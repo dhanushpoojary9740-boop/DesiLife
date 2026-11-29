@@ -211,6 +211,9 @@ class DesiEngine(private val activity: Activity) {
         }
         val isroRank = DesiSpaceAgency.getRank(save)
         if (isroRank >= 3) return "🛰️ ${DesiSpaceAgency.getRankTitle(isroRank)}"
+        val rawRank = DesiSpyAgency.getRank(save)
+        if (rawRank >= 3) return "🕵️ ${DesiSpyAgency.getRankTitle(rawRank)}"
+        if (DesiFighterMode.getBelts(save) >= 1) return "🥊 World Combat Champion"
         val esportsTier = DesiEsportsArena.getTier(save)
         if (esportsTier >= 3) return "🎮 ${DesiEsportsArena.getTierTitle(esportsTier)}"
         val proCricketLv = DesiCricketCareer.getLevel(this)
@@ -735,6 +738,8 @@ class DesiEngine(private val activity: Activity) {
         DesiLandlordEmpire.onAnnualUpdate(this)
         DesiSyndicateEmpire.onAnnualUpdate(this)
         DesiSpaceAgency.onAnnualUpdate(this)
+        DesiSpyAgency.onAnnualUpdate(this)
+        DesiFighterMode.onAnnualUpdate(this)
         DesiEsportsArena.onAnnualUpdate(this)
         DesiBusinessFranchise.onAnnualUpdate(this)
         val empireNetGain = (money.toLong() - cashBeforeEmpires).coerceAtLeast(0L)

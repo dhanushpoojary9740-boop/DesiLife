@@ -97,6 +97,54 @@ object DesiChallengesManager {
                 StepCheck("Hold 50g+ of 24K Gold") { it.save.getInt("kt_gold_grams", 0) >= 50 },
                 StepCheck("Complete 6+ Bucket List Goals") { DesiRealismManager.getCompletedGoalCount(it) >= 6 }
             )
+        ),
+        DesiChallenge(
+            id = "isro_pioneer",
+            trophyEmoji = "🛰️",
+            title = "The ISRO Gaganyaan Pioneer Challenge",
+            rewardCash = 8_00_000,
+            steps = listOf(
+                StepCheck("Earn an Undergraduate Degree") { it.degreeCompleted },
+                StepCheck("Join ISRO Sriharikota") { DesiSpaceAgency.getRank(it.save) >= 1 },
+                StepCheck("Reach Vyomanaut / Flight Director (Rank 3+)") { DesiSpaceAgency.getRank(it.save) >= 3 },
+                StepCheck("Complete 3+ Successful Rocket Launches") { it.save.getInt("kt_isro_launches", 0) >= 3 }
+            )
+        ),
+        DesiChallenge(
+            id = "prime_minister",
+            trophyEmoji = "🇮🇳",
+            title = "The Prime Minister of Bharat Challenge",
+            rewardCash = 12_00_000,
+            steps = listOf(
+                StepCheck("Keep a 100% Clean Legal Record") { !it.save.getBoolean("criminal_record", false) },
+                StepCheck("Win 2+ Indian Elections") { it.save.getInt("political_election_wins", 0) >= 2 },
+                StepCheck("Be Elected Prime Minister of India") { DesiElectionArena.getOfficeLevel(it.save) >= 5 },
+                StepCheck("Maintain 75%+ Public Approval") { DesiElectionArena.getApproval(it.save) >= 75 }
+            )
+        ),
+        DesiChallenge(
+            id = "raw_ghost",
+            trophyEmoji = "🕵️",
+            title = "The R&AW Ghost Operative Challenge",
+            rewardCash = 7_50_000,
+            steps = listOf(
+                StepCheck("Join R&AW Secret Intelligence HQ") { DesiSpyAgency.getRank(it.save) >= 1 },
+                StepCheck("Complete 4+ Classified Covert Ops") { it.save.getInt("kt_raw_ops_done", 0) >= 4 },
+                StepCheck("Keep Cover Integrity at 80%+") { DesiSpyAgency.getCoverIntegrity(it.save) >= 80 },
+                StepCheck("Reach Joint Director / Director-General (Rank 4+)") { DesiSpyAgency.getRank(it.save) >= 4 }
+            )
+        ),
+        DesiChallenge(
+            id = "world_fighter",
+            trophyEmoji = "🥊",
+            title = "The Undisputed World Fighter Challenge",
+            rewardCash = 9_00_000,
+            steps = listOf(
+                StepCheck("Join Pro Kushti / MMA Combat Training") { DesiFighterMode.hasJoined(it.save) },
+                StepCheck("Reach 85+ Combat Power") { DesiFighterMode.getPower(it.save) >= 85 },
+                StepCheck("Win 5+ Pro Bouts") { DesiFighterMode.getWins(it.save) >= 5 },
+                StepCheck("Win 2+ Championship Belts") { DesiFighterMode.getBelts(it.save) >= 2 }
+            )
         )
     )
 
