@@ -77,6 +77,7 @@ class DesiShellController(private val activity: Activity) {
     private var exploreFilter: String = "ALL"
     private var isInShell: Boolean = false
     private var isOnHomeOrCreate: Boolean = false
+    private var deathModalShown: Boolean = false
 
     // Live UI & Animation references
     private var backdropView: LiveBackdropView? = null
@@ -155,6 +156,12 @@ class DesiShellController(private val activity: Activity) {
             LiveAnimations.hapticCelebrate(burstView)
             DesiSoundFX.celebrate()
             bannerOverlay?.showBanner("🎉 $bannerTitle", DesiTheme.GOLD)
+        }
+
+        engine.onFatalHealthZero = {
+            if (isInShell && !deathModalShown) {
+                triggerDeathAndLegacy("Sudden medical collapse")
+            }
         }
 
         if (engine.hasSavedLife()) {
@@ -378,7 +385,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v8.0 • UNIFIED LIVING WORLD ENGINE", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v8.5 • AIRTIGHT SYNC, PRENUPS & HEIRLOOMS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -578,6 +585,7 @@ class DesiShellController(private val activity: Activity) {
         activeTab = initialTab
         isInShell = true
         isOnHomeOrCreate = false
+        deathModalShown = false
         navTabViews.clear()
         navTabContainers.clear()
         orbPulseAnimator?.cancel()
@@ -1109,7 +1117,7 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 8) {
             addShortcut("🏏 Super-Over") {
-                DesiMiniGames.openCricketSuperOver(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Super-Over Cricket Arena")) DesiMiniGames.openCricketSuperOver(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 18) {
@@ -1118,7 +1126,7 @@ class DesiShellController(private val activity: Activity) {
             }
         }
         addShortcut("⚡ Skills") {
-            DesiRealismManager.openSkillsAndHustlesHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            if (DesiWorldSync.guardFreeCitizen(activity, engine, "Skills & Side-Hustles")) DesiRealismManager.openSkillsAndHustlesHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addShortcut("🪙 Gold") {
             DesiRealismManager.openBullionLocker(activity, engine) { refreshShellUI(rebuildTab = true) }
@@ -1127,7 +1135,7 @@ class DesiShellController(private val activity: Activity) {
             DesiRealismManager.openPetsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addShortcut("🧘 Self-Care") {
-            DesiExtrasManager.openMindAndBodyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            if (DesiWorldSync.guardFreeCitizen(activity, engine, "Gym, Salon & Movies")) DesiExtrasManager.openMindAndBodyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         if (engine.age >= 16) {
             addShortcut("🎥 Cinema") {
@@ -1154,7 +1162,7 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 18) {
             addShortcut("🏎️ Garage") {
-                DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Royal Garage & Luxury Showroom")) DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 21) {
@@ -1170,7 +1178,7 @@ class DesiShellController(private val activity: Activity) {
                 if (DesiWorldSync.guardFreeCitizen(activity, engine, "Mandovi Goa Casino")) DesiGoaCasino.openCasinoHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
             addShortcut("🕶️ Bazaar") {
-                DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Secret Black Market")) DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 15) {
@@ -1184,7 +1192,7 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 18) {
             addShortcut("🏠 Landlord") {
-                DesiLandlordEmpire.openLandlordHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Real Estate Landlord Empire")) DesiLandlordEmpire.openLandlordHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
             addShortcut("♛ Syndicate") {
                 DesiSyndicateEmpire.openSyndicateHub(activity, engine) { refreshShellUI(rebuildTab = true) }
@@ -1197,7 +1205,7 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 13) {
             addShortcut("🎮 Esports") {
-                DesiEsportsArena.openEsportsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Bharat Esports LAN Arena")) DesiEsportsArena.openEsportsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 18) {
@@ -1235,6 +1243,24 @@ class DesiShellController(private val activity: Activity) {
                 DesiPrisonArena.openCentralJailHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
             wrapper.addView(jailBanner, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 4), DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 4)) })
+        }
+
+        // Gambling Addiction Alert Banner -> directs player straight to Mental Wellness Rehab!
+        if (!DesiWorldSync.isJailed(engine.save) && DesiWorldSync.isGamblingAddicted(engine.save)) {
+            val addBanner = DesiTheme.buildFeaturedSpotlightCard(
+                ctx = activity,
+                emoji = "🎰",
+                tagText = "GAMBLING ADDICTION • ${DesiWorldSync.getGamblingAddiction(engine.save)}% RISK",
+                title = "Seeking Rehab Recommended",
+                subtitle = "Annual relapses drain your cash & Happiness. Tap to enter Mental Wellness De-Addiction Rehab!",
+                accentColor = DesiTheme.SAFFRON
+            ) {
+                bridge.openMentalHealth()
+            }
+            wrapper.addView(addBanner, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 4), DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 4)) })
@@ -1523,7 +1549,7 @@ class DesiShellController(private val activity: Activity) {
                         "⚡", "Skills & Hustles", "Train Lv 1–10 skills & earn active ₹ gigs",
                         badge = "LV $highestSkill",
                         accentColor = DesiTheme.STAT_LOOKS
-                    ) { DesiRealismManager.openSkillsAndHustlesHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Skills & Side-Hustles")) DesiRealismManager.openSkillsAndHustlesHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🎓", "UPSC GK Quiz", "4-question lightning round for ₹50K & Smarts",
                         badge = "LIVE",
@@ -1570,12 +1596,12 @@ class DesiShellController(private val activity: Activity) {
                         "🎮", "Bharat Esports", DesiEsportsArena.getSummary(save),
                         badge = "60FPS LAN",
                         accentColor = DesiTheme.STAT_SMARTS
-                    ) { DesiEsportsArena.openEsportsHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Bharat Esports LAN Arena")) DesiEsportsArena.openEsportsHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🏏", "Super-Over Arena", "Live timing bat swing for massive ₹ prizes",
                         badge = "PLAY",
                         accentColor = DesiTheme.STAT_HAPPY
-                    ) { DesiMiniGames.openCricketSuperOver(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Super-Over Cricket Arena")) DesiMiniGames.openCricketSuperOver(activity, engine) { refreshShellUI(rebuildTab = true) } }
                 )
             )
         }
@@ -1627,12 +1653,12 @@ class DesiShellController(private val activity: Activity) {
                         "🏪", "Franchise Empire", DesiBusinessFranchise.getSummary(save),
                         badge = "${DesiBusinessFranchise.getOwnedBrandCount(save)} BRANDS",
                         accentColor = DesiTheme.STAT_HAPPY
-                    ) { bridge.openBusiness() },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Indian Franchise Empire")) bridge.openBusiness() },
                     BentoTileSpec(
                         "🎾", "Cricket Club", "Gully tennis-ball cups & quick trials",
                         badge = "CLUB",
                         accentColor = DesiTheme.GOLD
-                    ) { DesiExtrasManager.openCricketClub(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Desi Cricket Club")) DesiExtrasManager.openCricketClub(activity, engine) { refreshShellUI(rebuildTab = true) } }
                 )
             )
         }
@@ -2002,12 +2028,12 @@ class DesiShellController(private val activity: Activity) {
                         "🏠", "Landlord Empire", "Buy, renovate (+35% rent) & sell Indian estates",
                         badge = "${DesiLandlordEmpire.getOwnedCount(save)} OWNED",
                         accentColor = DesiTheme.GOLD
-                    ) { DesiLandlordEmpire.openLandlordHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Real Estate Landlord Empire")) DesiLandlordEmpire.openLandlordHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🏎️", "Royal Garage", "Thar, Porsche, Rolls-Royce, Goa Villas & Jets",
                         badge = "${DesiLuxuryGarage.getOwnedCount(save)} ITEMS",
                         accentColor = DesiTheme.SAFFRON
-                    ) { DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Royal Garage & Luxury Showroom")) DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🪙", "24K Gold Locker", "Live Value: ${DesiLifeProfile.formatInr(engine.getBullionValueInr())}",
                         badge = "BULLION",
@@ -2022,7 +2048,7 @@ class DesiShellController(private val activity: Activity) {
                         "🕶️", "Black Market", DesiBlackMarket.getSummary(save),
                         badge = "MUSEUM",
                         accentColor = DesiTheme.STAT_LOOKS
-                    ) { DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Secret Black Market")) DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🏡", "Housing Tier", DesiRealismManager.getLifestyleTierName(save),
                         badge = "LIFESTYLE",
@@ -2095,7 +2121,7 @@ class DesiShellController(private val activity: Activity) {
                         "🎰", "Bumper Lottery", "State tickets & Diwali ₹1 Crore jackpot",
                         badge = "₹1 CR",
                         accentColor = DesiTheme.GOLD
-                    ) { DesiExtrasManager.openDesiLottery(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Desi Bumper Lottery")) DesiExtrasManager.openDesiLottery(activity, engine) { refreshShellUI(rebuildTab = true) } }
                 )
             )
         }
@@ -2122,7 +2148,7 @@ class DesiShellController(private val activity: Activity) {
                         "🧘", "Mind & Self-Care", "Gym, Yoga, Library, Salon Makeover & Movies",
                         badge = "✨ ${engine.getLooks()}%",
                         accentColor = DesiTheme.STAT_LOOKS
-                    ) { DesiExtrasManager.openMindAndBodyHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Gym, Salon & Movies")) DesiExtrasManager.openMindAndBodyHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🪷", "Charity Trust", DesiPhilanthropyTrust.getSummary(save),
                         badge = "KARMA ${engine.getKarma()}%",
@@ -2154,7 +2180,7 @@ class DesiShellController(private val activity: Activity) {
                         "🔐", "Vault Lockpick", "60fps rotating ring heist — crack 3 pins!",
                         badge = "HEIST",
                         accentColor = DesiTheme.GOLD
-                    ) { DesiMiniGames.openVaultLockpickHeist(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Vault Lockpick Heist")) DesiMiniGames.openVaultLockpickHeist(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "⚖️", "High Court Hub", "Expunge criminal record, law study & legal aid",
                         badge = "LEGAL",
@@ -2269,44 +2295,7 @@ class DesiShellController(private val activity: Activity) {
             DesiSoundFX.coin()
             val causeOfDeath = engine.checkDeath()
             if (causeOfDeath != null) {
-                LegacyRibbonManager.showDeathAndLegacyScreen(
-                    activity,
-                    engine.save,
-                    engine.playerName,
-                    engine.age,
-                    engine.money,
-                    engine.intelligence,
-                    causeOfDeath,
-                    object : LegacyRibbonManager.LegacyCallbacks {
-                        override fun onResetAllGamePrefs() {
-                            bridge.resetCachedManagers()
-                            engine.resetAllGamePrefs()
-                        }
-
-                        override fun onStartNextGeneration(
-                            childName: String,
-                            childAge: Int,
-                            inheritedCash: Int,
-                            newIntelligence: Int,
-                            nextGeneration: Int,
-                            inheritedTalent: SpecialTalent,
-                            parentName: String
-                        ) {
-                            engine.startNextGeneration(
-                                childName, childAge, inheritedCash,
-                                newIntelligence, nextGeneration, inheritedTalent, parentName
-                            )
-                            lastDisplayedCash = engine.money
-                            openShell(Tab.LIFE)
-                            burstView?.triggerBurst()
-                            showBanner("👑 Generation #$nextGeneration begins!", DesiTheme.GOLD)
-                        }
-
-                        override fun onStartFreshLife() {
-                            showCharacterCreator()
-                        }
-                    }
-                )
+                triggerDeathAndLegacy(causeOfDeath)
                 return
             }
 
@@ -2341,6 +2330,50 @@ class DesiShellController(private val activity: Activity) {
                 deltaOverlay?.showDelta(StatDelta(highlightText = engine.getFormattedAge()))
             }
         }
+    }
+
+
+    private fun triggerDeathAndLegacy(causeOfDeath: String) {
+        if (deathModalShown) return
+        deathModalShown = true
+        LegacyRibbonManager.showDeathAndLegacyScreen(
+            activity,
+            engine.save,
+            engine.playerName,
+            engine.age,
+            engine.money,
+            engine.intelligence,
+            causeOfDeath,
+            object : LegacyRibbonManager.LegacyCallbacks {
+                override fun onResetAllGamePrefs() {
+                    bridge.resetCachedManagers()
+                    engine.resetAllGamePrefs()
+                }
+
+                override fun onStartNextGeneration(
+                    childName: String,
+                    childAge: Int,
+                    inheritedCash: Int,
+                    newIntelligence: Int,
+                    nextGeneration: Int,
+                    inheritedTalent: SpecialTalent,
+                    parentName: String
+                ) {
+                    engine.startNextGeneration(
+                        childName, childAge, inheritedCash,
+                        newIntelligence, nextGeneration, inheritedTalent, parentName
+                    )
+                    lastDisplayedCash = engine.money
+                    openShell(Tab.LIFE)
+                    burstView?.triggerBurst()
+                    showBanner("👑 Generation #$nextGeneration begins!", DesiTheme.GOLD)
+                }
+
+                override fun onStartFreshLife() {
+                    showCharacterCreator()
+                }
+            }
+        )
     }
 
     private fun runPostBirthdayEvents() {

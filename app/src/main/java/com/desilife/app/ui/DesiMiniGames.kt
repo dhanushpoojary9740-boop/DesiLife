@@ -14,6 +14,7 @@ import android.view.Window
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.desilife.app.core.DesiEngine
+import com.desilife.app.core.DesiWorldSync
 import com.desilife.app.engine.DesiLifeProfile
 import com.desilife.app.engine.SpecialTalent
 import kotlin.math.abs
@@ -587,16 +588,19 @@ object DesiMiniGames {
                     engine.save.edit().putInt("kt_lockpick_year", used + 1).apply()
                     val fine = minOf(engine.money, Random.nextInt(15_000, 50_000))
                     engine.save.edit()
+                        .putBoolean("criminal_record", true)
                         .putInt("crime_count", engine.save.getInt("crime_count", 0) + 1)
+                        .putInt("kt_prison_years_left", 1)
                         .apply()
+                    DesiWorldSync.onArrestConsequence(engine.save, "VAULT LOCKPICK ALARM")
                     engine.applyDelta(
                         cashDelta = -fine,
                         stressDelta = 12,
                         happinessDelta = -6,
                         karmaDelta = -6,
-                        logText = "🚨 Lockpick pin snapped & triggered the alarm! Paid ${DesiLifeProfile.formatInr(fine.toLong())} fine."
+                        logText = "🚨 Lockpick pin snapped! Arrested on scene (1-yr jail sentence, Fine: ${DesiLifeProfile.formatInr(fine.toLong())})."
                     )
-                    statusLabel.text = "🚨 PIN SNAPPED! Alarm triggered (Fine: ${DesiLifeProfile.formatInr(fine.toLong())})."
+                    statusLabel.text = "🚨 BUSTED! Alarm triggered — 1-yr Central Jail & Fine ${DesiLifeProfile.formatInr(fine.toLong())}."
                     statusLabel.setTextColor(DesiTheme.STAT_HEALTH)
                     tapBtn.text = "CLOSE"
                 }
