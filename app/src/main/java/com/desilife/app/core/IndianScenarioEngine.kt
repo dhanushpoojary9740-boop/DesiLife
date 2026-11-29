@@ -1,6 +1,7 @@
 package com.desilife.app.core
 
 import com.desilife.app.engine.DesiLifeProfile
+import com.desilife.app.engine.LegacyRibbonManager
 import kotlin.random.Random
 
 data class ScenarioChoice(
@@ -18,14 +19,237 @@ data class InteractiveScenario(
 
 object IndianScenarioEngine {
 
-    fun pickScenarioForAge(engine: DesiEngine): InteractiveScenario? {
-        if (engine.age < 5) return null
+    private const val RECENT_PREF_KEY = "kt_recent_scenario_ids"
+    private const val MAX_RECENT_MEMORY = 45
+    private const val MAX_BONUS_MOMENTS_PER_YEAR = 3
 
-        // 25% chance of an iconic Indian festival or cultural season event!
-        if (Random.nextInt(100) < 25) {
-            return festivalScenarios().random()
+    fun getTotalScenarioSpace(): Int = DesiProceduralScenarios.TOTAL_SCENARIO_COMBINATIONS + 24
+
+    fun getRemainingBonusMoments(engine: DesiEngine): Int {
+        val lastAge = engine.save.getInt("kt_moments_age", -1)
+        val used = if (lastAge == engine.age) engine.save.getInt("kt_moments_used", 0) else 0
+        return (MAX_BONUS_MOMENTS_PER_YEAR - used).coerceAtLeast(0)
+    }
+
+    fun consumeBonusMoment(engine: DesiEngine): Boolean {
+        val rem = getRemainingBonusMoments(engine)
+        if (rem <= 0) return false
+        val usedNow = MAX_BONUS_MOMENTS_PER_YEAR - rem + 1
+        engine.save.edit()
+            .putInt("kt_moments_age", engine.age)
+            .putInt("kt_moments_used", usedNow)
+            .apply()
+        return true
+    }
+
+    /**
+     * Detects EVERY active role the player currently holds so scenarios always mirror
+     * who you are right now (Toddler, School Kid, PUC Teen, College Student, MNC Worker,
+     * Sarkari Officer, Politician, Startup Founder, ISRO, R&AW, Cricketer, Actor, Fighter,
+     * Esports Pro, Creator, Tycoon, NRI, Syndicate, Prisoner, Spouse/Parent, or Senior).
+     */
+    fun detectActiveRoles(engine: DesiEngine): List<PlayerLifeRole> {
+        val save = engine.save
+
+        // 1. Strict Prison Lockdown: while jailed, ONLY prison scenarios fire!
+        if (DesiWorldSync.isJailed(save)) {
+            return listOf(PlayerLifeRole.PRISONER)
         }
 
+        // 2. Toddler & Preschooler (Age 1–4): 100% Toddler scenarios!
+        if (engine.age in 1..4) {
+            return listOf(PlayerLifeRole.TODDLER)
+        }
+
+        // 3. School Student (Age 5–14)
+        if (engine.age in 5..14) {
+            val roles = mutableListOf(PlayerLifeRole.SCHOOL_STUDENT, PlayerLifeRole.SCHOOL_STUDENT)
+            if (DesiEsportsArena.getTier(save) > 0) roles.add(PlayerLifeRole.ESPORTS_PRO)
+            if (DesiCricketCareer.getLevel(engine) > 0) roles.add(PlayerLifeRole.PRO_CRICKETER)
+            if (engine.getFame() >= 25) roles.add(PlayerLifeRole.CREATOR_MEDIA)
+            if ((save.getString("kt_pet_name", "") ?: "").isNotEmpty()) roles.add(PlayerLifeRole.FAMILY_LIFE)
+            return roles
+        }
+
+        // 4. PUC / High School Board Teen (Age 15–17)
+        if (engine.age in 15..17) {
+            val roles = mutableListOf(PlayerLifeRole.PUC_TEEN, PlayerLifeRole.PUC_TEEN)
+            if (DesiCricketCareer.getLevel(engine) > 0) roles.add(PlayerLifeRole.PRO_CRICKETER)
+            if (DesiEsportsArena.getTier(save) > 0) roles.add(PlayerLifeRole.ESPORTS_PRO)
+            if (DesiFighterMode.hasJoined(save)) roles.add(PlayerLifeRole.PRO_FIGHTER)
+            if (DesiCinemaStudio.getActorTier(engine) > 0) roles.add(PlayerLifeRole.CINEMA_STAR)
+            if (engine.getFame() >= 20 || DesiPodcastEmpire.hasPodcast(save)) roles.add(PlayerLifeRole.CREATOR_MEDIA)
+            return roles
+        }
+
+        // 5. Adult & Senior Dynamic Multi-Role Pool (Age 18+)
+        val activeRoles = mutableListOf<PlayerLifeRole>()
+
+        // Education (Active College / Master's / PhD Student)
+        val inCollege = (engine.degreeCourse.isNotEmpty() && !engine.degreeCompleted) ||
+            (engine.masterCourse.isNotEmpty() && !engine.masterCompleted)
+        if (inCollege) {
+            activeRoles.add(PlayerLifeRole.COLLEGE_STUDENT)
+            activeRoles.add(PlayerLifeRole.COLLEGE_STUDENT)
+        }
+
+        // Regular Careers
+        if ((save.getString("company", "") ?: "").isNotEmpty()) {
+            activeRoles.add(PlayerLifeRole.MNC_WORKER)
+            activeRoles.add(PlayerLifeRole.MNC_WORKER)
+        }
+        if ((save.getString("department", "") ?: "").isNotEmpty()) {
+            activeRoles.add(PlayerLifeRole.GOVT_OFFICER)
+            activeRoles.add(PlayerLifeRole.GOVT_OFFICER)
+        }
+        if ((save.getString("employment_job_name", "") ?: "").isNotEmpty()) {
+            activeRoles.add(PlayerLifeRole.SALARIED_WORKER)
+            activeRoles.add(PlayerLifeRole.SALARIED_WORKER)
+        }
+
+        // Specialised & High-Prestige Indian Roles (weighted strongly so your headline life shines!)
+        if (DesiElectionArena.getOfficeLevel(save) > 0) {
+            activeRoles.add(PlayerLifeRole.POLITICIAN)
+            activeRoles.add(PlayerLifeRole.POLITICIAN)
+        }
+        if (DesiStartupTank.hasStartup(save)) {
+            activeRoles.add(PlayerLifeRole.STARTUP_FOUNDER)
+            activeRoles.add(PlayerLifeRole.STARTUP_FOUNDER)
+        }
+        if (DesiSpaceAgency.getRank(save) > 0) {
+            activeRoles.add(PlayerLifeRole.ISRO_SCIENTIST)
+            activeRoles.add(PlayerLifeRole.ISRO_SCIENTIST)
+        }
+        if (DesiSpyAgency.getRank(save) > 0) {
+            activeRoles.add(PlayerLifeRole.RAW_AGENT)
+            activeRoles.add(PlayerLifeRole.RAW_AGENT)
+        }
+        if (DesiCricketCareer.getLevel(engine) > 0) {
+            activeRoles.add(PlayerLifeRole.PRO_CRICKETER)
+            activeRoles.add(PlayerLifeRole.PRO_CRICKETER)
+        }
+        if (DesiCinemaStudio.getActorTier(engine) > 0) {
+            activeRoles.add(PlayerLifeRole.CINEMA_STAR)
+            activeRoles.add(PlayerLifeRole.CINEMA_STAR)
+        }
+        if (DesiFighterMode.hasJoined(save)) {
+            activeRoles.add(PlayerLifeRole.PRO_FIGHTER)
+            activeRoles.add(PlayerLifeRole.PRO_FIGHTER)
+        }
+        if (DesiEsportsArena.getTier(save) > 0) {
+            activeRoles.add(PlayerLifeRole.ESPORTS_PRO)
+            activeRoles.add(PlayerLifeRole.ESPORTS_PRO)
+        }
+        if (engine.getFame() >= 25 || DesiPodcastEmpire.hasPodcast(save)) {
+            activeRoles.add(PlayerLifeRole.CREATOR_MEDIA)
+        }
+        if (DesiBusinessFranchise.getOwnedBrandCount(save) > 0 ||
+            DesiLandlordEmpire.getOwnedCount(save) > 0 ||
+            engine.getNetWorth() >= 1_00_00_000L
+        ) {
+            activeRoles.add(PlayerLifeRole.TYCOON_LANDLORD)
+        }
+        if (DesiLifeProfile.isNri(save)) {
+            activeRoles.add(PlayerLifeRole.NRI_ABROAD)
+            activeRoles.add(PlayerLifeRole.NRI_ABROAD)
+        }
+        if (DesiSyndicateEmpire.getRank(save) > 0) {
+            activeRoles.add(PlayerLifeRole.SYNDICATE)
+        }
+
+        // Personal & Family Life
+        val hasPartner = (save.getString("kt_partner_name", "") ?: "").isNotEmpty() ||
+            save.getBoolean("family_married", false)
+        val hasKids = LegacyRibbonManager.parseChildren(save).isNotEmpty()
+        val hasPet = (save.getString("kt_pet_name", "") ?: "").isNotEmpty()
+        if (hasPartner || hasKids || hasPet) {
+            activeRoles.add(PlayerLifeRole.FAMILY_LIFE)
+        }
+
+        // Senior Life
+        if (engine.age >= 60) {
+            activeRoles.add(PlayerLifeRole.SENIOR)
+            activeRoles.add(PlayerLifeRole.SENIOR)
+        }
+
+        // Unemployed adult seeking direction
+        if (activeRoles.none {
+                it != PlayerLifeRole.FAMILY_LIFE && it != PlayerLifeRole.SENIOR
+            } && engine.age < 60
+        ) {
+            activeRoles.add(PlayerLifeRole.UNEMPLOYED_SEEKER)
+            activeRoles.add(PlayerLifeRole.UNEMPLOYED_SEEKER)
+        }
+
+        return activeRoles
+    }
+
+    fun pickScenarioForAge(engine: DesiEngine): InteractiveScenario? {
+        if (engine.age < 1) return null
+        val save = engine.save
+
+        // Strict Prison or Toddler mode: always pick directly from their exact role!
+        if (DesiWorldSync.isJailed(save)) {
+            return generateUniqueFromRoles(engine, listOf(PlayerLifeRole.PRISONER))
+        }
+        if (engine.age in 1..4) {
+            return generateUniqueFromRoles(engine, listOf(PlayerLifeRole.TODDLER))
+        }
+
+        // For age 5+: 76% Exact Active Role(s), 12% Everyday City Encounter, 12% Iconic Handcrafted / Festival
+        val roll = Random.nextInt(100)
+        return when {
+            roll < 76 -> {
+                val activeRoles = detectActiveRoles(engine)
+                generateUniqueFromRoles(engine, activeRoles)
+            }
+            roll < 88 -> {
+                generateUniqueFromRoles(engine, listOf(PlayerLifeRole.EVERYDAY_INDIA))
+            }
+            else -> {
+                pickHandcraftedForAge(engine)
+            }
+        }
+    }
+
+    private fun generateUniqueFromRoles(engine: DesiEngine, roles: List<PlayerLifeRole>): InteractiveScenario {
+        val recent = loadRecentIds(engine)
+        var chosen: GeneratedScenario? = null
+
+        // Try up to 10 draws to guarantee a scenario not seen recently
+        repeat(10) {
+            val role = roles.random()
+            val candidate = DesiProceduralScenarios.generateForRole(role, engine)
+            if (candidate.fingerprint !in recent) {
+                chosen = candidate
+                return@repeat
+            }
+            if (chosen == null) chosen = candidate
+        }
+
+        val finalPick = chosen ?: DesiProceduralScenarios.generateForRole(roles.first(), engine)
+        rememberScenarioId(engine, finalPick.fingerprint)
+        return finalPick.scenario
+    }
+
+    private fun loadRecentIds(engine: DesiEngine): Set<String> {
+        val raw = engine.save.getString(RECENT_PREF_KEY, "") ?: ""
+        return if (raw.isBlank()) emptySet() else raw.split("|").toSet()
+    }
+
+    private fun rememberScenarioId(engine: DesiEngine, id: String) {
+        val raw = engine.save.getString(RECENT_PREF_KEY, "") ?: ""
+        val list = if (raw.isBlank()) mutableListOf() else raw.split("|").toMutableList()
+        list.remove(id)
+        list.add(id)
+        val trimmed = if (list.size > MAX_RECENT_MEMORY) list.takeLast(MAX_RECENT_MEMORY) else list
+        engine.save.edit().putString(RECENT_PREF_KEY, trimmed.joinToString("|")).apply()
+    }
+
+    private fun pickHandcraftedForAge(engine: DesiEngine): InteractiveScenario {
+        if (Random.nextInt(100) < 35) {
+            return festivalScenarios().random()
+        }
         val pool = when {
             engine.age in 5..12 -> childhoodScenarios()
             engine.age in 13..17 -> teenScenarios()

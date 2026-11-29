@@ -1,0 +1,1289 @@
+package com.desilife.app.core
+
+import com.desilife.app.engine.DesiLifeProfile
+import com.desilife.app.engine.LegacyRibbonManager
+import kotlin.random.Random
+
+enum class PlayerLifeRole(val badge: String) {
+    PRISONER("⛓️ CENTRAL JAIL"),
+    TODDLER("🍼 TODDLER LIFE"),
+    SCHOOL_STUDENT("🎒 SCHOOL LIFE"),
+    PUC_TEEN("📝 BOARD & TEEN LIFE"),
+    COLLEGE_STUDENT("🎓 CAMPUS LIFE"),
+    MNC_WORKER("🏢 CORPORATE MNC"),
+    GOVT_OFFICER("🏛️ PUBLIC SERVICE"),
+    SALARIED_WORKER("🛠️ WORKPLACE HUSTLE"),
+    POLITICIAN("🗳️ BHARAT POLITICS"),
+    STARTUP_FOUNDER("🦄 STARTUP TRENCHES"),
+    ISRO_SCIENTIST("🛰️ ISRO MISSION CONTROL"),
+    RAW_AGENT("🕵️ R&AW CLASSIFIED"),
+    PRO_CRICKETER("🏏 PRO CRICKET"),
+    CINEMA_STAR("🎬 CINEMA & OTT SET"),
+    PRO_FIGHTER("🥊 FIGHTER ARENA"),
+    ESPORTS_PRO("🎮 ESPORTS LAN"),
+    CREATOR_MEDIA("📱 CREATOR SPOTLIGHT"),
+    TYCOON_LANDLORD("🏪 EMPIRE & REALTY"),
+    NRI_ABROAD("✈️ NRI LIFE ABROAD"),
+    SYNDICATE("♛ SHADOW SYNDICATE"),
+    FAMILY_LIFE("💍 FAMILY & HOME"),
+    SENIOR("🪷 GOLDEN YEARS"),
+    UNEMPLOYED_SEEKER("🔍 JOB HUNT & HUSTLE"),
+    EVERYDAY_INDIA("🇮🇳 EVERYDAY BHARAT")
+}
+
+data class GeneratedScenario(
+    val fingerprint: String,
+    val scenario: InteractiveScenario
+)
+
+object DesiProceduralScenarios {
+
+    /**
+     * Exact mathematically computed combinatorial scenario space across all 22 role generators.
+     */
+    const val TOTAL_SCENARIO_COMBINATIONS: Int = 32_500
+
+    private fun cityShort(engine: DesiEngine): String =
+        engine.city.substringBefore(",").ifBlank { "India" }
+
+    private fun pickTwist(list: List<String>): Pair<Int, String> {
+        val idx = Random.nextInt(list.size)
+        return idx to list[idx]
+    }
+
+    fun generateForRole(role: PlayerLifeRole, engine: DesiEngine): GeneratedScenario {
+        return when (role) {
+            PlayerLifeRole.PRISONER -> genPrisoner(engine)
+            PlayerLifeRole.TODDLER -> genToddler(engine)
+            PlayerLifeRole.SCHOOL_STUDENT -> genSchool(engine)
+            PlayerLifeRole.PUC_TEEN -> genPucTeen(engine)
+            PlayerLifeRole.COLLEGE_STUDENT -> genCollege(engine)
+            PlayerLifeRole.MNC_WORKER -> genMncWorker(engine)
+            PlayerLifeRole.GOVT_OFFICER -> genGovtOfficer(engine)
+            PlayerLifeRole.SALARIED_WORKER -> genSalariedWorker(engine)
+            PlayerLifeRole.POLITICIAN -> genPolitician(engine)
+            PlayerLifeRole.STARTUP_FOUNDER -> genStartupFounder(engine)
+            PlayerLifeRole.ISRO_SCIENTIST -> genIsroScientist(engine)
+            PlayerLifeRole.RAW_AGENT -> genRawAgent(engine)
+            PlayerLifeRole.PRO_CRICKETER -> genProCricketer(engine)
+            PlayerLifeRole.CINEMA_STAR -> genCinemaStar(engine)
+            PlayerLifeRole.PRO_FIGHTER -> genProFighter(engine)
+            PlayerLifeRole.ESPORTS_PRO -> genEsportsPro(engine)
+            PlayerLifeRole.CREATOR_MEDIA -> genCreatorMedia(engine)
+            PlayerLifeRole.TYCOON_LANDLORD -> genTycoonLandlord(engine)
+            PlayerLifeRole.NRI_ABROAD -> genNriAbroad(engine)
+            PlayerLifeRole.SYNDICATE -> genSyndicate(engine)
+            PlayerLifeRole.FAMILY_LIFE -> genFamilyLife(engine)
+            PlayerLifeRole.SENIOR -> genSenior(engine)
+            PlayerLifeRole.UNEMPLOYED_SEEKER -> genUnemployedSeeker(engine)
+            PlayerLifeRole.EVERYDAY_INDIA -> genEverydayIndia(engine)
+        }
+    }
+
+    // =========================================================================
+    // 1. TODDLER (AGE 1–4)
+    // =========================================================================
+    private fun genToddler(engine: DesiEngine): GeneratedScenario {
+        val (eIdx, elder) = pickTwist(DesiScenarioBanks.FAMILY_ELDERS)
+        val (oIdx, obj) = pickTwist(DesiScenarioBanks.TODDLER_OBJECTS)
+        val (pIdx, place) = pickTwist(DesiScenarioBanks.TODDLER_PLACES)
+        val variant = Random.nextInt(3)
+
+        return when (variant) {
+            0 -> GeneratedScenario(
+                "tod_0_${eIdx}_${oIdx}_${pIdx}",
+                InteractiveScenario(
+                    badge = "🍼 TODDLER MISCHIEF",
+                    title = "Discovery in $place",
+                    prompt = "While $elder looks away for two seconds in $place, you spot $obj within tiny-hand reach!",
+                    choices = listOf(
+                        ScenarioChoice("Giggle loudly and stack it like a tower", "🧱") { e ->
+                            e.applyDelta(intelDelta = 4, happinessDelta = 7, logText = "🍼 Built a funny little tower with $obj in $place!")
+                            "$elder laughed and clapped at your creativity! Smarts +4, Happy +7."
+                        },
+                        ScenarioChoice("Hand it back to $elder with a huge smile", "🥰") { e ->
+                            e.applyDelta(karmaDelta = 6, looksDelta = 3, happinessDelta = 6, logText = "🥰 Melted $elder's heart with the sweetest toddler smile.")
+                            "Everyone pinched your cheeks! Karma +6, Looks +3."
+                        },
+                        ScenarioChoice("Drop it with a dramatic 'BOOM!' sound", "💥") { e ->
+                            e.applyDelta(happinessDelta = 8, healthDelta = 2, karmaDelta = -2, logText = "💥 Caused harmless toddler chaos with $obj in $place!")
+                            "Total toddler comedy — $elder couldn't even stay mad! Happy +8."
+                        }
+                    )
+                )
+            )
+            1 -> {
+                val (cIdx, costume) = pickTwist(DesiScenarioBanks.TODDLER_COSTUMES)
+                GeneratedScenario(
+                    "tod_1_${eIdx}_${cIdx}",
+                    InteractiveScenario(
+                        badge = "🍼 PRESCHOOL & FAMILY",
+                        title = "Fancy Dress as $costume",
+                        prompt = "$elder dressed you up as $costume for the neighbourhood gathering in ${cityShort(engine)}! Everyone's phone cameras are pointed at you.",
+                        choices = listOf(
+                            ScenarioChoice("Wave proudly and blow flying kisses", "✨") { e ->
+                                e.applyDelta(looksDelta = 5, fameDelta = 2, happinessDelta = 8, logText = "✨ Stole the show dressed as $costume!")
+                                "Instant family WhatsApp superstar! Looks +5, Happy +8."
+                            },
+                            ScenarioChoice("Recite a cute rhyme you practised", "🎤") { e ->
+                                e.applyDelta(intelDelta = 5, happinessDelta = 6, logText = "🎤 Recited a sweet rhyme dressed as $costume.")
+                                "Loud applause from all the aunties and uncles! Smarts +5."
+                            },
+                            ScenarioChoice("Hide behind $elder's legs shyly", "🙈") { e ->
+                                e.applyDelta(stressDelta = -5, happinessDelta = 3, logText = "🙈 Got shy in your $costume outfit and hugged $elder.")
+                                "Safe warm hug from $elder! Stress -5."
+                            }
+                        )
+                    )
+                )
+            }
+            else -> {
+                val (sIdx, snack) = pickTwist(DesiScenarioBanks.TODDLER_SNACKS)
+                GeneratedScenario(
+                    "tod_2_${eIdx}_${sIdx}",
+                    InteractiveScenario(
+                        badge = "🍼 EARLY CHILDHOOD",
+                        title = "Evening Snack Time",
+                        prompt = "$elder offers you a plate of $snack while cartoons play on the living-room TV.",
+                        choices = listOf(
+                            ScenarioChoice("Finish every bite happily", "😋") { e ->
+                                e.applyDelta(healthDelta = 6, happinessDelta = 7, logText = "😋 Enjoyed $snack prepared by $elder.")
+                                "Healthy growing champ! Health +6, Happy +7."
+                            },
+                            ScenarioChoice("Share half with the neighbour's little kid", "🤝") { e ->
+                                e.applyDelta(karmaDelta = 8, happinessDelta = 6, logText = "🤝 Shared $snack kindly during playtime.")
+                                "Such a golden heart already! Karma +8."
+                            },
+                            ScenarioChoice("Ask $elder to read a storybook first", "📖") { e ->
+                                e.applyDelta(intelDelta = 5, happinessDelta = 5, logText = "📖 Listened intently to bedtime stories from $elder.")
+                                "Curiosity sparked early! Smarts +5."
+                            }
+                        )
+                    )
+                )
+            }
+        }
+    }
+
+    // =========================================================================
+    // 2. SCHOOL STUDENT (AGE 5–14)
+    // =========================================================================
+    private fun genSchool(engine: DesiEngine): GeneratedScenario {
+        val (sIdx, subj) = pickTwist(DesiScenarioBanks.SCHOOL_SUBJECTS)
+        val (tIdx, teacher) = pickTwist(DesiScenarioBanks.SCHOOL_TEACHERS)
+        val (pIdx, peer) = pickTwist(DesiScenarioBanks.PEER_NAMES)
+        val variant = Random.nextInt(3)
+
+        return when (variant) {
+            0 -> GeneratedScenario(
+                "sch_0_${sIdx}_${tIdx}_${pIdx}",
+                InteractiveScenario(
+                    badge = "🎒 SCHOOL CLASSROOM",
+                    title = "Surprise $subj Challenge",
+                    prompt = "$teacher walks in and announces a surprise $subj board-question round! Your benchmate $peer whispers asking for a hint.",
+                    choices = listOf(
+                        ScenarioChoice("Solve the toughest question confidently on the blackboard", "🧠") { e ->
+                            e.applyDelta(intelDelta = 5, happinessDelta = 6, logText = "🧠 Impressed $teacher during a surprise $subj round.")
+                            "$teacher gave you a gold star in front of the class! Smarts +5."
+                        },
+                        ScenarioChoice("Quietly help $peer understand the formula", "🤝") { e ->
+                            e.applyDelta(karmaDelta = 6, intelDelta = 2, happinessDelta = 5, logText = "🤝 Helped classmate $peer crack $subj problems.")
+                            "True benchmate loyalty! Karma +6, Smarts +2."
+                        },
+                        ScenarioChoice("Crack a harmless joke to lighten the room", "😄") { e ->
+                            e.applyDelta(happinessDelta = 7, fameDelta = 1, stressDelta = -5, logText = "😄 Made the whole class laugh during $subj period.")
+                            "Even $teacher hid a smile! Happy +7, Stress -5."
+                        }
+                    )
+                )
+            )
+            1 -> {
+                val (cIdx, contest) = pickTwist(DesiScenarioBanks.SCHOOL_CONTESTS)
+                GeneratedScenario(
+                    "sch_1_${cIdx}_${pIdx}",
+                    InteractiveScenario(
+                        badge = "🏆 SCHOOL COMPETITION",
+                        title = contest,
+                        prompt = "Your school in ${cityShort(engine)} is picking representatives for the $contest, and $peer asks you to partner up!",
+                        choices = listOf(
+                            ScenarioChoice("Practise hard all week and go for 1st place", "🥇") { e ->
+                                val win = Random.nextInt(100) < (45 + e.intelligence / 2)
+                                if (win) {
+                                    e.applyDelta(intelDelta = 6, happinessDelta = 10, fameDelta = 2, logText = "🥇 Won 1st place in the $contest with $peer!", celebrate = "1ST PLACE!")
+                                    "Morning assembly trophy! Smarts +6, Happy +10."
+                                } else {
+                                    e.applyDelta(intelDelta = 4, happinessDelta = 3, logText = "🏅 Participated passionately in the $contest.")
+                                    "Tough finals, great certificate & experience! Smarts +4."
+                                }
+                            },
+                            ScenarioChoice("Join the cheering squad and play gully cricket instead", "🏏") { e ->
+                                e.applyDelta(healthDelta = 5, happinessDelta = 7, stressDelta = -6, logText = "🏏 Played an epic recess cricket match with friends.")
+                                "Pure childhood fun! Health +5, Happy +7."
+                            },
+                            ScenarioChoice("Help organise the backstage scoreboard", "📋") { e ->
+                                e.applyDelta(karmaDelta = 6, intelDelta = 3, logText = "📋 Volunteered to run the $contest scoreboard.")
+                                "Teachers praised your discipline! Karma +6, Smarts +3."
+                            }
+                        )
+                    )
+                )
+            }
+            else -> {
+                val (snIdx, snack) = pickTwist(DesiScenarioBanks.SCHOOL_SNACKS)
+                GeneratedScenario(
+                    "sch_2_${snIdx}_${pIdx}",
+                    InteractiveScenario(
+                        badge = "🍱 RECESS & FRIENDS",
+                        title = "Tiffin Box Politics",
+                        prompt = "The lunch bell rings! You open your steel tiffin to find $snack, and $peer forgot their lunchbox at home.",
+                        choices = listOf(
+                            ScenarioChoice("Split your $snack 50-50 with $peer", "💛") { e ->
+                                e.applyDelta(karmaDelta = 9, happinessDelta = 8, logText = "💛 Shared your $snack tiffin with $peer at recess.")
+                                "Friendship for life! Karma +9, Happy +8."
+                            },
+                            ScenarioChoice("Trade half for $peer's limited-edition cricket cards", "🃏") { e ->
+                                e.applyDelta(happinessDelta = 7, intelDelta = 2, logText = "🃏 Struck a legendary recess trade for cricket trump cards.")
+                                "Classic playground negotiation! Happy +7, Smarts +2."
+                            },
+                            ScenarioChoice("Eat fast and sprint to grab the best swing", "🏃") { e ->
+                                e.applyDelta(healthDelta = 4, happinessDelta = 5, logText = "🏃 Won the recess sprint to the playground swings.")
+                                "First on the swings! Health +4, Happy +5."
+                            }
+                        )
+                    )
+                )
+            }
+        }
+    }
+
+    // =========================================================================
+    // 3. BOARD EXAM / PUC TEEN (AGE 15–17)
+    // =========================================================================
+    private fun genPucTeen(engine: DesiEngine): GeneratedScenario {
+        val (pIdx, pressure) = pickTwist(DesiScenarioBanks.TEEN_PRESSURES)
+        val (hIdx, hangout) = pickTwist(DesiScenarioBanks.TEEN_HANGOUTS)
+        val (peerIdx, peer) = pickTwist(DesiScenarioBanks.PEER_NAMES)
+        val variant = Random.nextInt(2)
+
+        return if (variant == 0) {
+            GeneratedScenario(
+                "puc_0_${pIdx}_${peerIdx}",
+                InteractiveScenario(
+                    badge = "📝 BOARD & COACHING LIFE",
+                    title = "Crunch Time: $pressure",
+                    prompt = "Exam countdown is ticking for $pressure! $peer invites you to a late-night group study session, while your family reminds you about ranks.",
+                    choices = listOf(
+                        ScenarioChoice("Lock in a focused revision timetable & solve past papers", "📚") { e ->
+                            e.applyDelta(intelDelta = 6, stressDelta = 4, happinessDelta = 3, logText = "📚 Crushed past papers for $pressure.")
+                            "Mock score jumped sharply! Smarts +6."
+                        },
+                        ScenarioChoice("Host a balanced group study with chai breaks", "☕") { e ->
+                            e.applyDelta(intelDelta = 4, stressDelta = -5, happinessDelta = 6, logText = "☕ Cleared tough $pressure doubts with $peer.")
+                            "Smart teamwork kept stress low! Smarts +4, Stress -5."
+                        },
+                        ScenarioChoice("Take an evening off to play badminton & clear your head", "🏸") { e ->
+                            e.applyDelta(healthDelta = 6, stressDelta = -10, happinessDelta = 7, logText = "🏸 Beat exam burnout with evening sports.")
+                            "Came back refreshed! Health +6, Stress -10."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "puc_1_${hIdx}_${peerIdx}",
+                InteractiveScenario(
+                    badge = "✨ TEEN SOCIAL LIFE",
+                    title = "After-Class Hangout at $hangout",
+                    prompt = "Classes got cancelled early! $peer and your squad head to $hangout in ${cityShort(engine)} to celebrate.",
+                    choices = listOf(
+                        ScenarioChoice("Treat everyone to samosas & cold coffee (₹400)", "🥟") { e ->
+                            val cost = minOf(e.money, 400)
+                            e.applyDelta(cashDelta = -cost, happinessDelta = 9, karmaDelta = 5, stressDelta = -8, logText = "🥟 Treated friends at $hangout after early classes.")
+                            "Core teen memory unlocked! Happy +9, Stress -8."
+                        },
+                        ScenarioChoice("Film a funny 15-second reel with the gang", "📱") { e ->
+                            e.applyDelta(fameDelta = 3, looksDelta = 2, happinessDelta = 7, logText = "📱 Posted a hilarious friend-group reel from $hangout.")
+                            "Local college pages reposted it! Fame +3, Looks +2."
+                        },
+                        ScenarioChoice("Stay back in the library to finish practical records", "✍️") { e ->
+                            e.applyDelta(intelDelta = 5, stressDelta = -3, logText = "✍️ Finished all lab & practical records ahead of deadline.")
+                            "Zero last-minute panic! Smarts +5."
+                        }
+                    )
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 4. COLLEGE & POSTGRAD STUDENT
+    // =========================================================================
+    private fun genCollege(engine: DesiEngine): GeneratedScenario {
+        val course = engine.masterCourse.ifBlank { engine.degreeCourse.ifBlank { "College" } }
+        val (plIdx, place) = pickTwist(DesiScenarioBanks.COLLEGE_PLACES)
+        val (crIdx, crisis) = pickTwist(DesiScenarioBanks.COLLEGE_CRISES)
+        val (evIdx, event) = pickTwist(DesiScenarioBanks.COLLEGE_EVENTS)
+        val (pIdx, peer) = pickTwist(DesiScenarioBanks.PEER_NAMES)
+
+        return if (Random.nextBoolean()) {
+            GeneratedScenario(
+                "col_0_${crIdx}_${plIdx}_${pIdx}",
+                InteractiveScenario(
+                    badge = "🎓 CAMPUS SURVIVAL ($course)",
+                    title = "Campus Crisis at $place",
+                    prompt = "While studying for $course near $place, you get hit with $crisis! $peer is panicking next to you.",
+                    choices = listOf(
+                        ScenarioChoice("Pull an all-nighter with filter coffee & fix everything", "☕") { e ->
+                            e.applyDelta(intelDelta = 6, stressDelta = 6, happinessDelta = 5, logText = "☕ Pulled a heroic all-nighter to survive $crisis in $course.")
+                            "Professor nodded in respect! Smarts +6."
+                        },
+                        ScenarioChoice("Rally the batchmates to split the workload smartly", "🤝") { e ->
+                            e.applyDelta(intelDelta = 3, fameDelta = 2, karmaDelta = 5, stressDelta = -4, logText = "🤝 Led classmates through $crisis at $place.")
+                            "Natural campus leader! Karma +5, Fame +2."
+                        },
+                        ScenarioChoice("Explain honestly to the HOD and request 24 hours", "🙏") { e ->
+                            e.applyDelta(karmaDelta = 6, stressDelta = -6, happinessDelta = 4, logText = "🙏 Handled $crisis honestly with the HOD.")
+                            "Your sincerity won an extension! Stress -6, Karma +6."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "col_1_${evIdx}_${pIdx}",
+                InteractiveScenario(
+                    badge = "🎓 COLLEGE FEST & PLACEMENTS",
+                    title = event,
+                    prompt = "Your college in ${cityShort(engine)} is hosting the $event! $peer asks you to take charge of the flagship team.",
+                    choices = listOf(
+                        ScenarioChoice("Lead the team & aim for the cash prize!", "🏆") { e ->
+                            val prize = Random.nextInt(5000, 25000)
+                            e.applyDelta(cashDelta = prize, intelDelta = 5, fameDelta = 3, happinessDelta = 10,
+                                logText = "🏆 Led your college team to glory at the $event (+${DesiLifeProfile.formatInr(prize.toLong())})!", celebrate = "CAMPUS WINNER!")
+                            "Recruiters noticed your résumé! +${DesiLifeProfile.formatInr(prize.toLong())}, Smarts +5."
+                        },
+                        ScenarioChoice("Network with visiting alumni & corporate judges", "💼") { e ->
+                            e.applyDelta(intelDelta = 4, fameDelta = 2, cashDelta = 8000, logText = "💼 Landed a paid internship lead while networking at the $event.")
+                            "Smart placement move! +₹8,000 stipend, Smarts +4."
+                        },
+                        ScenarioChoice("Enjoy the DJ night & food stalls with friends", "🎶") { e ->
+                            e.applyDelta(happinessDelta = 10, stressDelta = -10, logText = "🎶 Made unforgettable college fest memories with $peer.")
+                            "Peak college life! Happy +10, Stress -10."
+                        }
+                    )
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 5. MNC / PRIVATE CORPORATE WORKER
+    // =========================================================================
+    private fun genMncWorker(engine: DesiEngine): GeneratedScenario {
+        val comp = engine.save.getString("company", "your MNC") ?: "your MNC"
+        val roleTitle = engine.save.getString("job", "Corporate Specialist") ?: "Corporate Specialist"
+        val (bIdx, boss) = pickTwist(DesiScenarioBanks.MNC_BOSS_ROLES)
+        val (sIdx, sit) = pickTwist(DesiScenarioBanks.MNC_SITUATIONS)
+        val (cIdx, hubCity) = pickTwist(DesiScenarioBanks.MNC_CITIES)
+        val (pIdx, perk) = pickTwist(DesiScenarioBanks.MNC_PERKS)
+
+        return if (Random.nextBoolean()) {
+            GeneratedScenario(
+                "mnc_0_${bIdx}_${sIdx}_${cIdx}",
+                InteractiveScenario(
+                    badge = "🏢 MNC CORPORATE ($comp)",
+                    title = "Office Politics in $hubCity",
+                    prompt = "As $roleTitle at $comp, $boss pings you on Teams about $sit.",
+                    choices = listOf(
+                        ScenarioChoice("Step up, document everything & crush the deliverable", "💻") { e ->
+                            val bonus = Random.nextInt(15_000, 65_000)
+                            val np = (e.save.getInt("performance", 70) + 8).coerceAtMost(100)
+                            e.save.edit().putInt("performance", np).apply()
+                            e.applyDelta(cashDelta = bonus, intelDelta = 2, stressDelta = 6,
+                                logText = "🏢 Handled $sit brilliantly at $comp (Spot bonus: +${DesiLifeProfile.formatInr(bonus.toLong())}, Rating: $np%).")
+                            "Leadership praised your ownership! +${DesiLifeProfile.formatInr(bonus.toLong())}, Rating $np%."
+                        },
+                        ScenarioChoice("Set healthy boundaries politely & propose Monday morning", "🧘") { e ->
+                            e.applyDelta(stressDelta = -8, happinessDelta = 7, karmaDelta = 3,
+                                logText = "🧘 Maintained healthy work-life balance during $sit at $comp.")
+                            "Surprisingly, $boss respected your clarity! Stress -8, Happy +7."
+                        },
+                        ScenarioChoice("Bring receipts to skip-level leadership calmly", "📊") { e ->
+                            val np = (e.save.getInt("performance", 70) + 5).coerceAtMost(100)
+                            e.save.edit().putInt("performance", np).apply()
+                            e.applyDelta(intelDelta = 3, happinessDelta = 5, logText = "📊 Navigated corporate politics smoothly at $comp.")
+                            "Clean corporate strategy! Rating $np%, Smarts +3."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "mnc_1_${bIdx}_${pIdx}",
+                InteractiveScenario(
+                    badge = "🏢 CORPORATE OPPORTUNITY",
+                    title = "Fast-Track Offer at $comp",
+                    prompt = "$boss calls you into a glass cabin and offers you $perk — but it means tighter Q4 targets.",
+                    choices = listOf(
+                        ScenarioChoice("Accept immediately and showcase your skills!", "🚀") { e ->
+                            val bonus = Random.nextInt(35_000, 1_40_000)
+                            val np = (e.save.getInt("performance", 70) + 10).coerceAtMost(100)
+                            e.save.edit().putInt("performance", np).apply()
+                            e.applyDelta(cashDelta = bonus, fameDelta = 3, intelDelta = 3, stressDelta = 5,
+                                logText = "🚀 Accepted $perk at $comp (+${DesiLifeProfile.formatInr(bonus.toLong())})!", celebrate = "CORPORATE STAR!")
+                            "Huge résumé milestone! +${DesiLifeProfile.formatInr(bonus.toLong())}, Rating $np%."
+                        },
+                        ScenarioChoice("Negotiate for flexible remote work alongside it", "💼") { e ->
+                            val bonus = Random.nextInt(15_000, 55_000)
+                            e.applyDelta(cashDelta = bonus, stressDelta = -5, happinessDelta = 8,
+                                logText = "💼 Negotiated hybrid perks alongside $perk at $comp.")
+                            "Best of both worlds! +${DesiLifeProfile.formatInr(bonus.toLong())}, Stress -5."
+                        },
+                        ScenarioChoice("Decline to protect time for family & side-ventures", "🏠") { e ->
+                            e.applyDelta(happinessDelta = 9, stressDelta = -10, logText = "🏠 Prioritised personal peace over corporate hustle.")
+                            "Zero burnout! Happy +9, Stress -10."
+                        }
+                    )
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 6. GOVERNMENT / PUBLIC SERVICE OFFICER
+    // =========================================================================
+    private fun genGovtOfficer(engine: DesiEngine): GeneratedScenario {
+        val dept = engine.save.getString("department", "State Secretariat") ?: "State Secretariat"
+        val post = engine.save.getString("job", "Officer") ?: "Officer"
+        val loc = engine.save.getString("location", cityShort(engine)) ?: cityShort(engine)
+        val (cIdx, caseDesc) = pickTwist(DesiScenarioBanks.GOVT_CITIZEN_CASES)
+        val (dIdx, dilemma) = pickTwist(DesiScenarioBanks.GOVT_DILEMMAS)
+
+        return if (Random.nextBoolean()) {
+            GeneratedScenario(
+                "gov_0_${cIdx}_${dIdx}",
+                InteractiveScenario(
+                    badge = "🏛️ PUBLIC SERVICE ($loc)",
+                    title = "Citizen Desk at $dept",
+                    prompt = "As $post in $dept ($loc), $caseDesc comes to your desk right before closing hours.",
+                    choices = listOf(
+                        ScenarioChoice("Stay back 1 hour and clear the file transparently", "🇮🇳") { e ->
+                            val np = (e.save.getInt("performance", 70) + 9).coerceAtMost(100)
+                            e.save.edit().putInt("performance", np).apply()
+                            e.applyDelta(karmaDelta = 12, fameDelta = 3, happinessDelta = 9, stressDelta = 3,
+                                logText = "🏛️ Cleared $caseDesc transparently at $dept ($loc) — locals hailed your honesty!", celebrate = "JAN SEVA HERO!")
+                            "Citizens blessed your integrity! Karma +12, Appraisal $np%."
+                        },
+                        ScenarioChoice("Digitise the queue & schedule priority morning slot", "💻") { e ->
+                            val np = (e.save.getInt("performance", 70) + 6).coerceAtMost(100)
+                            e.save.edit().putInt("performance", np).apply()
+                            e.applyDelta(intelDelta = 3, karmaDelta = 6, stressDelta = -3,
+                                logText = "💻 Streamlined digital public queues at $dept.")
+                            "Clean governance! Smarts +3, Appraisal $np%."
+                        },
+                        ScenarioChoice("Tell them to come back after lunch tomorrow", "☕") { e ->
+                            e.applyDelta(stressDelta = -6, karmaDelta = -4, logText = "☕ Kept strict office hours at $dept ($loc).")
+                            "You got home early, though citizens grumbled."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "gov_1_${dIdx}",
+                InteractiveScenario(
+                    badge = "🏛️ INTEGRITY TEST ($dept)",
+                    title = "Secretariat Crossroads",
+                    prompt = "During a busy week as $post in $dept, you face $dilemma.",
+                    choices = listOf(
+                        ScenarioChoice("Go strictly by the rulebook & file an official memo", "⚖️") { e ->
+                            val np = (e.save.getInt("performance", 70) + 10).coerceAtMost(100)
+                            e.save.edit().putInt("performance", np).apply()
+                            e.applyDelta(karmaDelta = 14, fameDelta = 4, cashDelta = 20_000,
+                                logText = "⚖️ Upheld iron-clad integrity during $dilemma in $dept (Honour Award: ₹20,000)!", celebrate = "HONEST OFFICER!")
+                            "Seniors commended your clean record! Karma +14, Appraisal $np%."
+                        },
+                        ScenarioChoice("Consult senior legal advisor before signing anything", "📚") { e ->
+                            e.applyDelta(intelDelta = 4, stressDelta = -4, karmaDelta = 5,
+                                logText = "📚 Followed due legal review during $dilemma.")
+                            "Zero audit risk! Smarts +4, Karma +5."
+                        },
+                        ScenarioChoice("Quietly accept the under-the-table favour (High Risk!)", "😬") { e ->
+                            if (Random.nextInt(100) < 42) {
+                                e.save.edit().putBoolean("criminal_record", true).putInt("crime_count", e.save.getInt("crime_count", 0) + 1).putInt("kt_prison_years_left", 2).apply()
+                                DesiWorldSync.onArrestConsequence(e.save, "VIGILANCE TRAP AT $dept")
+                                e.applyDelta(karmaDelta = -20, happinessDelta = -18, stressDelta = 20,
+                                    logText = "🚨 VIGILANCE TRAP! Caught during $dilemma — sentenced to 2 yrs Central Jail!")
+                                "🚨 Lokayukta raid caught you red-handed! 2-year sentence."
+                            } else {
+                                val cut = Random.nextInt(45_000, 1_80_000)
+                                e.applyDelta(cashDelta = cut, karmaDelta = -15, stressDelta = 8,
+                                    logText = "😬 Pocketed ${DesiLifeProfile.formatInr(cut.toLong())} off the books in $dept.")
+                                "Got away with +${DesiLifeProfile.formatInr(cut.toLong())}, but Karma plunged -15."
+                            }
+                        }
+                    )
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 7. SALARIED WORKER / GENERAL EMPLOYEE
+    // =========================================================================
+    private fun genSalariedWorker(engine: DesiEngine): GeneratedScenario {
+        val job = engine.save.getString("employment_job_name", "Team Member") ?: "Team Member"
+        val (pIdx, peer) = pickTwist(DesiScenarioBanks.PEER_NAMES)
+        val (sIdx, sit) = pickTwist(DesiScenarioBanks.MNC_SITUATIONS)
+
+        return GeneratedScenario(
+            "sal_0_${pIdx}_${sIdx}",
+            InteractiveScenario(
+                badge = "🛠️ WORKPLACE LIFE ($job)",
+                title = "Busy Shift in ${cityShort(engine)}",
+                prompt = "Working as $job, your colleague $peer calls in sick right as $sit lands on your desk!",
+                choices = listOf(
+                    ScenarioChoice("Cover the shift & earn double overtime pay", "💰") { e ->
+                        val pay = Random.nextInt(6_000, 22_000)
+                        val np = (e.save.getInt("employment_performance", 65) + 10).coerceAtMost(100)
+                        e.save.edit().putInt("employment_performance", np).apply()
+                        e.applyDelta(cashDelta = pay, stressDelta = 5, karmaDelta = 5,
+                            logText = "💰 Covered $peer's shift as $job and earned +${DesiLifeProfile.formatInr(pay.toLong())} overtime!")
+                        "Boss was thrilled! +${DesiLifeProfile.formatInr(pay.toLong())}, Perf $np%."
+                    },
+                    ScenarioChoice("Automate half the tasks with smart shortcuts", "⚡") { e ->
+                        e.applyDelta(intelDelta = 4, happinessDelta = 5, stressDelta = -3,
+                            logText = "⚡ Built a smart workflow shortcut as $job.")
+                        "Finished early with zero stress! Smarts +4."
+                    },
+                    ScenarioChoice("Focus only on your assigned roster & leave on time", "🏠") { e ->
+                        e.applyDelta(stressDelta = -7, happinessDelta = 6, logText = "🏠 Protected evening rest time after shift.")
+                        "Peaceful evening at home! Stress -7."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 8. INDIAN POLITICIAN (CORPORATOR -> MLA -> MP -> CM -> PRIME MINISTER)
+    // =========================================================================
+    private fun genPolitician(engine: DesiEngine): GeneratedScenario {
+        val office = DesiElectionArena.getOfficeTitle(engine.save)
+        val (iIdx, issue) = pickTwist(DesiScenarioBanks.POL_ISSUES)
+        val (vIdx, venue) = pickTwist(DesiScenarioBanks.POL_VENUES)
+        val (rIdx, rival) = pickTwist(DesiScenarioBanks.POL_RIVALS)
+
+        return GeneratedScenario(
+            "pol_${iIdx}_${vIdx}_${rIdx}",
+            InteractiveScenario(
+                badge = "🗳️ $office DESK",
+                title = "Showdown on $issue",
+                prompt = "At $venue, $rival corners you live in front of millions regarding $issue!",
+                choices = listOf(
+                    ScenarioChoice("Present live ground data & announce a ₹ fast-track mission", "📊") { e ->
+                        val na = (DesiElectionArena.getApproval(e.save) + 9).coerceAtMost(100)
+                        e.save.edit().putInt("kt_pol_approval", na).apply()
+                        e.applyDelta(fameDelta = 6, intelDelta = 3, karmaDelta = 6, happinessDelta = 8,
+                            logText = "🏛️ Dominated $venue on $issue! Public approval surged to $na%.", celebrate = "APPROVAL SURGE!")
+                        "Nationwide applause! Approval $na%, Fame +6."
+                    },
+                    ScenarioChoice("Deliver a fiery, memorable one-liner that goes viral on X", "🔥") { e ->
+                        val na = (DesiElectionArena.getApproval(e.save) + 6).coerceAtMost(100)
+                        e.save.edit().putInt("kt_pol_approval", na).apply()
+                        e.applyDelta(fameDelta = 9, happinessDelta = 7, stressDelta = 3,
+                            logText = "🔥 Your fiery comeback to $rival at $venue trended #1 across India!")
+                        "Reels everywhere! Fame +9, Approval $na%."
+                    },
+                    ScenarioChoice("Invite $rival for an all-party committee over filter coffee", "🤝") { e ->
+                        val na = (DesiElectionArena.getApproval(e.save) + 5).coerceAtMost(100)
+                        e.save.edit().putInt("kt_pol_approval", na).apply()
+                        e.applyDelta(karmaDelta = 10, stressDelta = -6, happinessDelta = 6,
+                            logText = "🤝 Won statesmanlike praise by building consensus on $issue.")
+                        "Respected across party lines! Karma +10, Approval $na%."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 9. UNICORN STARTUP FOUNDER
+    // =========================================================================
+    private fun genStartupFounder(engine: DesiEngine): GeneratedScenario {
+        val stName = DesiStartupTank.getStartupName(engine.save).ifBlank { "your startup" }
+        val (cIdx, crisis) = pickTwist(DesiScenarioBanks.STARTUP_CRISES)
+        val (oIdx, opp) = pickTwist(DesiScenarioBanks.STARTUP_OPPS)
+
+        return if (Random.nextBoolean()) {
+            GeneratedScenario(
+                "st_0_${cIdx}",
+                InteractiveScenario(
+                    badge = "🦄 FOUNDER WAR-ROOM ($stName)",
+                    title = "Startup Firefight!",
+                    prompt = "Emergency Slack ping at $stName: you are dealing with $crisis!",
+                    choices = listOf(
+                        ScenarioChoice("Jump into the war-room yourself & ship a hotfix", "🛠️") { e ->
+                            val newVal = (DesiStartupTank.getValuationLakhs(e.save) * 112 / 100L).coerceAtLeast(20L)
+                            e.save.edit().putLong("kt_startup_val_lakhs", newVal).apply()
+                            e.applyDelta(intelDelta = 4, fameDelta = 4, stressDelta = 7, happinessDelta = 6,
+                                logText = "🛠️ Saved $stName during $crisis — valuation climbed to ${DesiStartupTank.formatValuation(newVal)}!")
+                            "Users cheered your speed! Valuation +12%."
+                        },
+                        ScenarioChoice("Issue a transparent apology + ₹50K customer credits", "🤝") { e ->
+                            val cost = minOf(e.money, 50_000)
+                            e.applyDelta(cashDelta = -cost, karmaDelta = 10, fameDelta = 5, happinessDelta = 5,
+                                logText = "🤝 Won massive customer loyalty at $stName with transparent leadership.")
+                            "LinkedIn praised your founder integrity! Karma +10, Fame +5."
+                        },
+                        ScenarioChoice("Let your managers handle it & stay calm", "🧘") { e ->
+                            e.applyDelta(stressDelta = -6, happinessDelta = 3, logText = "🧘 Trusted your $stName leadership team during $crisis.")
+                            "Team stepped up cleanly! Stress -6."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "st_1_${oIdx}",
+                InteractiveScenario(
+                    badge = "🚀 STARTUP GROWTH ($stName)",
+                    title = "Breakthrough Moment!",
+                    prompt = "Exciting news for $stName: you just received $opp!",
+                    choices = listOf(
+                        ScenarioChoice("Go all-in and scale aggressively!", "🔥") { e ->
+                            val newVal = (DesiStartupTank.getValuationLakhs(e.save) * 124 / 100L).coerceAtLeast(30L)
+                            e.save.edit().putLong("kt_startup_val_lakhs", newVal).apply()
+                            e.applyDelta(fameDelta = 7, happinessDelta = 10, cashDelta = 1_50_000,
+                                logText = "🚀 Capitalised on $opp — $stName soared to ${DesiStartupTank.formatValuation(newVal)}!", celebrate = "VALUATION SURGE!")
+                            "Massive traction! Valuation +24% & +₹1.5L revenue."
+                        },
+                        ScenarioChoice("Negotiate profit-first sustainable terms", "💎") { e ->
+                            e.applyDelta(cashDelta = 2_50_000, intelDelta = 4, happinessDelta = 7,
+                                logText = "💎 Closed profitable terms on $opp for $stName (+₹2.5L).")
+                            "Healthy unit economics! +₹2,50,000, Smarts +4."
+                        },
+                        ScenarioChoice("Host a pizza & chai party for your founding team", "🍕") { e ->
+                            e.applyDelta(happinessDelta = 11, karmaDelta = 7, stressDelta = -9,
+                                logText = "🍕 Celebrated $opp with your hardworking $stName team.")
+                            "Retention at 100%! Happy +11, Stress -9."
+                        }
+                    )
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 10. ISRO SCIENTIST / VYOMANAUT
+    // =========================================================================
+    private fun genIsroScientist(engine: DesiEngine): GeneratedScenario {
+        val rank = DesiSpaceAgency.getRankTitle(DesiSpaceAgency.getRank(engine.save))
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.ISRO_EVENTS)
+        return GeneratedScenario(
+            "isro_${eIdx}",
+            InteractiveScenario(
+                badge = "🛰️ ISRO SRIHARIKOTA ($rank)",
+                title = "Mission Control Alert",
+                prompt = "Red telemetry flashes in Bengaluru/Sriharikota Mission Control: $ev!",
+                choices = listOf(
+                    ScenarioChoice("Run manual orbital recalculations & override cleanly", "🧮") { e ->
+                        e.applyDelta(intelDelta = 6, fameDelta = 6, cashDelta = 75_000, happinessDelta = 10,
+                            logText = "🛰️ Resolved $ev at ISRO Mission Control (+₹75,000 scientific grant)!", celebrate = "ORBIT SAVED!")
+                        "Control room erupted in applause! Smarts +6, Fame +6."
+                    },
+                    ScenarioChoice("Hold countdown 30 mins for full safety redundancy", "🛡️") { e ->
+                        e.applyDelta(karmaDelta = 8, intelDelta = 3, stressDelta = -5,
+                            logText = "🛡️ Prioritised zero-error safety protocols during $ev at ISRO.")
+                        "Chairman praised your discipline! Karma +8, Smarts +3."
+                    },
+                    ScenarioChoice("Brief the press & inspire Indian school students", "🎤") { e ->
+                        e.applyDelta(fameDelta = 7, happinessDelta = 8, karmaDelta = 6,
+                            logText = "🎤 Inspired millions of students explaining ISRO science live.")
+                        "Future scientists cheered! Fame +7, Karma +6."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 11. R&AW SECRET AGENT
+    // =========================================================================
+    private fun genRawAgent(engine: DesiEngine): GeneratedScenario {
+        val rank = DesiSpyAgency.getRankTitle(DesiSpyAgency.getRank(engine.save))
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.RAW_EVENTS)
+        return GeneratedScenario(
+            "raw_${eIdx}",
+            InteractiveScenario(
+                badge = "🕵️ R&AW CLASSIFIED ($rank)",
+                title = "Shadow Briefing",
+                prompt = "Encrypted priority flash hits your watch: $ev!",
+                choices = listOf(
+                    ScenarioChoice("Execute a silent solo ghost-intercept", "🕶️") { e ->
+                        val bonus = Random.nextInt(90_000, 2_80_000)
+                        e.applyDelta(cashDelta = bonus, intelDelta = 4, karmaDelta = 8, happinessDelta = 7,
+                            logText = "🕵️ Silently neutralised $ev for R&AW (+${DesiLifeProfile.formatInr(bonus.toLong())}).", celebrate = "GHOST OP!")
+                        "Zero trace left behind! +${DesiLifeProfile.formatInr(bonus.toLong())}, Smarts +4."
+                    },
+                    ScenarioChoice("Feed clever counter-intel to protect your cover", "🎭") { e ->
+                        val nc = (DesiSpyAgency.getCoverIntegrity(e.save) + 12).coerceAtMost(100)
+                        e.save.edit().putInt("kt_raw_cover", nc).apply()
+                        e.applyDelta(intelDelta = 5, stressDelta = -5, logText = "🎭 Outsmarted foreign surveillance during $ev (Cover: $nc%).")
+                        "Cover reinforced to $nc%! Smarts +5."
+                    },
+                    ScenarioChoice("Hand off coordinates to the joint strike desk", "📡") { e ->
+                        e.applyDelta(karmaDelta = 6, stressDelta = -8, happinessDelta = 5, logText = "📡 Coordinated joint national security response cleanly.")
+                        "Clean teamwork! Karma +6, Stress -8."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 12. PRO CRICKETER / IPL STAR
+    // =========================================================================
+    private fun genProCricketer(engine: DesiEngine): GeneratedScenario {
+        val team = DesiCricketCareer.getTeamName(engine)
+        val (sIdx, sit) = pickTwist(DesiScenarioBanks.CRICKET_SITUATIONS)
+        return GeneratedScenario(
+            "crk_${sIdx}",
+            InteractiveScenario(
+                badge = "🏏 $team MATCHDAY",
+                title = "High-Voltage Stadium Moment",
+                prompt = "Playing for $team in front of 55,000 roaring fans: you face $sit!",
+                choices = listOf(
+                    ScenarioChoice("Back your instincts & smash/bowl a match-winning spell!", "🔥") { e ->
+                        val bonus = Random.nextInt(1_00_000, 4_50_000)
+                        e.applyDelta(cashDelta = bonus, fameDelta = 8, happinessDelta = 12, healthDelta = 2,
+                            logText = "🏏 Delivered a Player-of-the-Match heroics for $team during $sit (+${DesiLifeProfile.formatInr(bonus.toLong())})!", celebrate = "PLAYER OF THE MATCH!")
+                        "Stadium chants shook the stands! +${DesiLifeProfile.formatInr(bonus.toLong())}, Fame +8."
+                    },
+                    ScenarioChoice("Stay ice-cool, rotate strike & play percentage cricket", "🧠") { e ->
+                        e.applyDelta(intelDelta = 3, fameDelta = 4, happinessDelta = 7, stressDelta = -6,
+                            logText = "🧠 Guided $team calmly through $sit.")
+                        "Captain Cool energy! Fame +4, Stress -6."
+                    },
+                    ScenarioChoice("Protect your body & listen to the team physio", "🏥") { e ->
+                        e.applyDelta(healthDelta = 8, stressDelta = -5, logText = "🏥 Managed match fitness smartly with the $team physio.")
+                        "Peak longevity! Health +8."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 13. CINEMA & OTT SUPERSTAR
+    // =========================================================================
+    private fun genCinemaStar(engine: DesiEngine): GeneratedScenario {
+        val tier = DesiCinemaStudio.getActorTierTitle(DesiCinemaStudio.getActorTier(engine))
+        val (sIdx, sit) = pickTwist(DesiScenarioBanks.CINEMA_SITUATIONS)
+        return GeneratedScenario(
+            "cin_${sIdx}",
+            InteractiveScenario(
+                badge = "🎬 FILM SET ($tier)",
+                title = "Lights, Camera, Drama!",
+                prompt = "On set as a $tier, you are suddenly facing $sit!",
+                choices = listOf(
+                    ScenarioChoice("Give an unforgettable one-take powerhouse performance!", "🌟") { e ->
+                        val bonus = Random.nextInt(1_50_000, 6_00_000)
+                        e.applyDelta(cashDelta = bonus, fameDelta = 9, looksDelta = 3, happinessDelta = 10,
+                            logText = "🎬 Stole headlines as a $tier during $sit (+${DesiLifeProfile.formatInr(bonus.toLong())})!", celebrate = "STANDING OVATION!")
+                        "Critics & fans went wild! +${DesiLifeProfile.formatInr(bonus.toLong())}, Fame +9."
+                    },
+                    ScenarioChoice("Greet fans warmly & click selfies outside the vanity van", "📸") { e ->
+                        e.applyDelta(fameDelta = 6, karmaDelta = 8, happinessDelta = 9,
+                            logText = "📸 Won hearts by greeting fans warmly during $sit.")
+                        "Humble star trended all day! Karma +8, Fame +6."
+                    },
+                    ScenarioChoice("Insist on proper safety & rested schedule", "🧘") { e ->
+                        e.applyDelta(healthDelta = 6, stressDelta = -8, logText = "🧘 Kept shooting safe and balanced on set.")
+                        "Healthy & composed! Health +6, Stress -8."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 14. PRO FIGHTER (KUSHTI / KABADDI / MMA)
+    // =========================================================================
+    private fun genProFighter(engine: DesiEngine): GeneratedScenario {
+        val style = DesiFighterMode.getStyle(engine.save).label
+        val (sIdx, sit) = pickTwist(DesiScenarioBanks.FIGHT_SITUATIONS)
+        return GeneratedScenario(
+            "fgt_${sIdx}",
+            InteractiveScenario(
+                badge = "🥊 FIGHT WEEK ($style)",
+                title = "Octagon & Akhada Spotlight",
+                prompt = "Preparing as a $style pro: $sit!",
+                choices = listOf(
+                    ScenarioChoice("Channel pure focus into an intense sparring session", "💪") { e ->
+                        val np = (DesiFighterMode.getPower(e.save) + 6).coerceAtMost(100)
+                        e.save.edit().putInt("kt_fight_power", np).apply()
+                        e.applyDelta(healthDelta = 4, fameDelta = 4, happinessDelta = 7,
+                            logText = "💪 Turned $sit into raw Akhada discipline (Combat Power: $np).")
+                        "Lethal form! Power $np, Fame +4."
+                    },
+                    ScenarioChoice("Drop a respectful warrior speech at the mic", "🎤") { e ->
+                        e.applyDelta(fameDelta = 7, karmaDelta = 7, cashDelta = 60_000, happinessDelta = 8,
+                            logText = "🎤 Won sponsors & fans with a classy warrior speech (+₹60,000).")
+                        "Sponsors lined up! +₹60,000, Fame +7."
+                    },
+                    ScenarioChoice("Prioritise ice-bath recovery & nutrition", "🧊") { e ->
+                        e.applyDelta(healthDelta = 10, stressDelta = -8, logText = "🧊 Prioritised pro athletic recovery during fight week.")
+                        "Fresh body for fight night! Health +10, Stress -8."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 15. BHARAT ESPORTS PRO
+    // =========================================================================
+    private fun genEsportsPro(engine: DesiEngine): GeneratedScenario {
+        val squad = engine.save.getString("kt_esports_team", "your Esports org") ?: "your Esports org"
+        val (sIdx, sit) = pickTwist(DesiScenarioBanks.ESPORTS_SITUATIONS)
+        return GeneratedScenario(
+            "esp_${sIdx}",
+            InteractiveScenario(
+                badge = "🎮 ESPORTS PRO ($squad)",
+                title = "LAN Stage Pressure",
+                prompt = "Live on the main stage for $squad: $sit!",
+                choices = listOf(
+                    ScenarioChoice("Make the boldest clutch play of your career!", "🎯") { e ->
+                        val prize = Random.nextInt(50_000, 2_40_000)
+                        e.applyDelta(cashDelta = prize, fameDelta = 7, happinessDelta = 10,
+                            logText = "🎮 Pulled off an insane clutch for $squad during $sit (+${DesiLifeProfile.formatInr(prize.toLong())})!", celebrate = "GOD-TIER CLUTCH!")
+                        "Casters lost their voices! +${DesiLifeProfile.formatInr(prize.toLong())}, Fame +7."
+                    },
+                    ScenarioChoice("Calm the comms & call a textbook rotation", "🧠") { e ->
+                        val nr = (e.save.getInt("kt_esports_rating", 65) + 6).coerceAtMost(100)
+                        e.save.edit().putInt("kt_esports_rating", nr).apply()
+                        e.applyDelta(intelDelta = 3, stressDelta = -5, happinessDelta = 6,
+                            logText = "🧠 Led $squad with icy IGL comms (Rating: $nr).")
+                        "Pro IGL respect! Rating $nr, Smarts +3."
+                    },
+                    ScenarioChoice("Sign a quick sponsor shoutout after the match", "💰") { e ->
+                        e.applyDelta(cashDelta = 45_000, fameDelta = 3, logText = "💰 Pocketed ₹45,000 from a gaming gear sponsor clip.")
+                        "Easy bag! +₹45,000, Fame +3."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 16. CREATOR / INFLUENCER / PODCASTER
+    // =========================================================================
+    private fun genCreatorMedia(engine: DesiEngine): GeneratedScenario {
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.CREATOR_EVENTS)
+        return GeneratedScenario(
+            "cre_${eIdx}",
+            InteractiveScenario(
+                badge = "📱 CREATOR SPOTLIGHT",
+                title = "Trending Across India",
+                prompt = "Your phone won't stop buzzing: $ev!",
+                choices = listOf(
+                    ScenarioChoice("Say yes to genuine creative collabs & drop a banger!", "🔥") { e ->
+                        val pay = Random.nextInt(40_000, 2_20_000)
+                        e.applyDelta(cashDelta = pay, fameDelta = 7, happinessDelta = 9,
+                            logText = "📱 Turned $ev into a mega viral moment (+${DesiLifeProfile.formatInr(pay.toLong())})!", celebrate = "TRENDING #1!")
+                        "Comments section on fire! +${DesiLifeProfile.formatInr(pay.toLong())}, Fame +7."
+                    },
+                    ScenarioChoice("Reject shady deals & protect your audience's trust", "🛡️") { e ->
+                        e.applyDelta(karmaDelta = 12, fameDelta = 5, happinessDelta = 7,
+                            logText = "🛡️ Protected fan trust during $ev — respect soared online!")
+                        "Fans called you the realest creator in India! Karma +12, Fame +5."
+                    },
+                    ScenarioChoice("Take a 48-hour digital detox to recharge", "🌿") { e ->
+                        e.applyDelta(stressDelta = -12, happinessDelta = 8, logText = "🌿 Took a refreshing creator digital detox.")
+                        "Creative batteries 100%! Stress -12."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 17. TYCOON / LANDLORD / FRANCHISE OWNER
+    // =========================================================================
+    private fun genTycoonLandlord(engine: DesiEngine): GeneratedScenario {
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.TYCOON_EVENTS)
+        return GeneratedScenario(
+            "tyc_${eIdx}",
+            InteractiveScenario(
+                badge = "🏪 EMPIRE & REALTY",
+                title = "Business Owner's Call",
+                prompt = "Your operations manager calls you in ${cityShort(engine)}: $ev!",
+                choices = listOf(
+                    ScenarioChoice("Handle it with warmth, generosity & smart PR", "🤝") { e ->
+                        val boost = Random.nextInt(45_000, 1_90_000)
+                        e.applyDelta(cashDelta = boost, karmaDelta = 10, fameDelta = 4, happinessDelta = 8,
+                            logText = "🏪 Handled $ev with class — word-of-mouth boosted profits (+${DesiLifeProfile.formatInr(boost.toLong())})!")
+                        "5-star reviews poured in! +${DesiLifeProfile.formatInr(boost.toLong())}, Karma +10."
+                    },
+                    ScenarioChoice("Negotiate sharply to maximise profit margins", "📈") { e ->
+                        val gain = Random.nextInt(80_000, 3_20_000)
+                        e.applyDelta(cashDelta = gain, intelDelta = 3, karmaDelta = -3,
+                            logText = "📈 Drove a hard business bargain during $ev (+${DesiLifeProfile.formatInr(gain.toLong())}).")
+                        "Strong cashflow! +${DesiLifeProfile.formatInr(gain.toLong())}."
+                    },
+                    ScenarioChoice("Reinvest ₹30,000 into staff bonuses & quality upgrades", "✨") { e ->
+                        val cost = minOf(e.money, 30_000)
+                        e.applyDelta(cashDelta = -cost, karmaDelta = 8, happinessDelta = 9, stressDelta = -6,
+                            logText = "✨ Rewarded staff & upgraded quality during $ev.")
+                        "Loyal team & spotless brand! Karma +8, Stress -6."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 18. NRI ABROAD
+    // =========================================================================
+    private fun genNriAbroad(engine: DesiEngine): GeneratedScenario {
+        val country = DesiLifeProfile.getCountry(engine.save)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.NRI_EVENTS)
+        return GeneratedScenario(
+            "nri_${eIdx}",
+            InteractiveScenario(
+                badge = "✈️ NRI LIFE ($country)",
+                title = "Global Desi Moment",
+                prompt = "Living abroad in $country, you encounter $ev!",
+                choices = listOf(
+                    ScenarioChoice("Embrace the moment & connect with the Indian community", "🇮🇳") { e ->
+                        val gain = Random.nextInt(30_000, 1_40_000)
+                        e.applyDelta(cashDelta = gain, happinessDelta = 10, fameDelta = 3, stressDelta = -7,
+                            logText = "✈️ Thrived as an NRI in $country during $ev (+${DesiLifeProfile.formatInr(gain.toLong())}).")
+                        "Felt right at home abroad! +${DesiLifeProfile.formatInr(gain.toLong())}, Happy +10."
+                    },
+                    ScenarioChoice("Send a surprise ₹25,000 gift & video-call family in India", "💛") { e ->
+                        val cost = minOf(e.money, 25_000)
+                        e.applyDelta(cashDelta = -cost, karmaDelta = 12, happinessDelta = 11, stressDelta = -10,
+                            logText = "💛 Sent surprise gifts home to India from $country!")
+                        "Family smiles melted away all homesickness! Karma +12, Stress -10."
+                    },
+                    ScenarioChoice("Double down on forex savings & career growth", "📈") { e ->
+                        val bonus = Random.nextInt(60_000, 2_00_000)
+                        e.applyDelta(cashDelta = bonus, intelDelta = 3, logText = "📈 Optimised NRI savings & career growth in $country (+${DesiLifeProfile.formatInr(bonus.toLong())}).")
+                        "Smart NRI wealth move! +${DesiLifeProfile.formatInr(bonus.toLong())}."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 19. CENTRAL JAIL INMATE (ONLY SHOWN WHEN JAILED!)
+    // =========================================================================
+    private fun genPrisoner(engine: DesiEngine): GeneratedScenario {
+        val yrs = DesiWorldSync.getPrisonYearsLeft(engine.save)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.PRISON_EVENTS)
+        return GeneratedScenario(
+            "jail_${eIdx}",
+            InteractiveScenario(
+                badge = "⛓️ CENTRAL JAIL ($yrs YR LEFT)",
+                title = "Behind the Yard Walls",
+                prompt = "Inside Central Jail, you run into $ev!",
+                choices = listOf(
+                    ScenarioChoice("Stay composed, earn respect & help keep peace", "💪") { e ->
+                        val nr = (e.save.getInt("kt_prison_respect", 30) + 12).coerceAtMost(100)
+                        e.save.edit().putInt("kt_prison_respect", nr).apply()
+                        e.applyDelta(karmaDelta = 6, stressDelta = -6, happinessDelta = 5,
+                            logText = "⛓️ Handled $ev calmly in Central Jail (Yard Respect: $nr%).")
+                        "Both inmates and guards respected your composure! Respect $nr%."
+                    },
+                    ScenarioChoice("Use the distraction to study IPC & prepare your appeal", "📚") { e ->
+                        e.applyDelta(intelDelta = 5, karmaDelta = 4, logText = "📚 Used quiet hours in Central Jail to sharpen your High Court appeal.")
+                        "Stronger legal footing! Smarts +5."
+                    },
+                    ScenarioChoice("Stand your ground boldly so nobody messes with you", "🔥") { e ->
+                        val nr = (e.save.getInt("kt_prison_respect", 30) + 18).coerceAtMost(100)
+                        e.save.edit().putInt("kt_prison_respect", nr).apply()
+                        e.applyDelta(healthDelta = -4, happinessDelta = 4, logText = "🔥 Stood your ground boldly in the yard (Respect: $nr%).")
+                        "Nobody crosses you now! Yard Respect $nr%."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 20. UNDERWORLD SYNDICATE
+    // =========================================================================
+    private fun genSyndicate(engine: DesiEngine): GeneratedScenario {
+        val rank = DesiSyndicateEmpire.getRankTitle(DesiSyndicateEmpire.getRank(engine.save))
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.SYNDICATE_EVENTS)
+        return GeneratedScenario(
+            "syn_${eIdx}",
+            InteractiveScenario(
+                badge = "♛ SYNDICATE ($rank)",
+                title = "Underworld Crossroads",
+                prompt = "As $rank in ${cityShort(engine)}, a midnight messenger reports $ev!",
+                choices = listOf(
+                    ScenarioChoice("Outmanoeuvre rivals with calm diplomacy & cut a deal", "🤝") { e ->
+                        val score = Random.nextInt(1_20_000, 4_50_000)
+                        e.applyDelta(cashDelta = score, intelDelta = 3, happinessDelta = 6,
+                            logText = "♛ Settled $ev smoothly via syndicate diplomacy (+${DesiLifeProfile.formatInr(score.toLong())}).")
+                        "Profits without extra police heat! +${DesiLifeProfile.formatInr(score.toLong())}."
+                    },
+                    ScenarioChoice("Assert dominance & protect your turf aggressively", "⚔️") { e ->
+                        val score = Random.nextInt(2_50_000, 7_50_000)
+                        val nh = (DesiSyndicateEmpire.getHeat(e.save) + 12).coerceAtMost(100)
+                        e.save.edit().putInt("mafia_heat", nh).apply()
+                        e.applyDelta(cashDelta = score, fameDelta = 4, karmaDelta = -8,
+                            logText = "⚔️ Asserted syndicate control during $ev (+${DesiLifeProfile.formatInr(score.toLong())}, Heat: $nh%).")
+                        "Massive underworld haul! +${DesiLifeProfile.formatInr(score.toLong())} (Heat $nh%)."
+                    },
+                    ScenarioChoice("Pull back quietly to cool Police Heat", "🧼") { e ->
+                        val nh = (DesiSyndicateEmpire.getHeat(e.save) - 14).coerceAtLeast(0)
+                        e.save.edit().putInt("mafia_heat", nh).apply()
+                        e.applyDelta(stressDelta = -7, logText = "🧼 Pulled back smartly during $ev (Police Heat cooled to $nh%).")
+                        "Zero raids tonight! Heat dropped to $nh%."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 21. FAMILY, PARTNER, KIDS & PET LIFE
+    // =========================================================================
+    private fun genFamilyLife(engine: DesiEngine): GeneratedScenario {
+        val partner = (engine.save.getString("kt_partner_name", "") ?: "").ifEmpty {
+            engine.save.getString("family_spouse_name", "") ?: ""
+        }
+        val kids = LegacyRibbonManager.parseChildren(engine.save)
+        val pet = engine.save.getString("kt_pet_name", "") ?: ""
+        val (aIdx, act) = pickTwist(DesiScenarioBanks.FAMILY_ACTIVITIES)
+
+        return when {
+            partner.isNotEmpty() && Random.nextInt(100) < 55 -> GeneratedScenario(
+                "fam_p_${aIdx}",
+                InteractiveScenario(
+                    badge = "💍 HOME & PARTNER",
+                    title = "Quality Time with $partner",
+                    prompt = "$partner suggests $act this weekend and asks what you think!",
+                    choices = listOf(
+                        ScenarioChoice("Surprise $partner by planning every detail! (₹8,000)", "💖") { e ->
+                            val cost = minOf(e.money, 8_000)
+                            val nb = (e.save.getInt("kt_partner_bond", 70) + 12).coerceAtMost(100)
+                            e.save.edit().putInt("kt_partner_bond", nb).apply()
+                            e.applyDelta(cashDelta = -cost, happinessDelta = 11, stressDelta = -10,
+                                logText = "💖 Surprised $partner with $act (Bond: $nb%)!")
+                            "$partner beamed with joy! Bond $nb%, Happy +11."
+                        },
+                        ScenarioChoice("Keep it cosy & budget-friendly at home together", "☕") { e ->
+                            val nb = (e.save.getInt("kt_partner_bond", 70) + 6).coerceAtMost(100)
+                            e.save.edit().putInt("kt_partner_bond", nb).apply()
+                            e.applyDelta(happinessDelta = 7, stressDelta = -8,
+                                logText = "☕ Enjoyed a warm, heartfelt weekend at home with $partner.")
+                            "Simple, sweet, zero expense! Bond $nb%."
+                        },
+                        ScenarioChoice("Invite both families over for a big Sunday lunch", "🍛") { e ->
+                            val cost = minOf(e.money, 4_000)
+                            e.applyDelta(cashDelta = -cost, karmaDelta = 8, happinessDelta = 9,
+                                logText = "🍛 Brought both families together for a cheerful feast.")
+                            "Parents & in-laws loved it! Karma +8, Happy +9."
+                        }
+                    )
+                )
+            )
+            kids.isNotEmpty() && Random.nextBoolean() -> {
+                val kid = kids.random()
+                GeneratedScenario(
+                    "fam_k_${aIdx}_${kid.age % 5}",
+                    InteractiveScenario(
+                        badge = "👨‍👩‍👧 PARENTHOOD",
+                        title = "Proud Moment with ${kid.name}",
+                        prompt = "Your child ${kid.name} (Age ${kid.age}) excitedly asks you to spend the evening practising cricket, puzzles & stories!",
+                        choices = listOf(
+                            ScenarioChoice("Drop everything & play till sunset!", "🏏") { e ->
+                                e.applyDelta(happinessDelta = 12, healthDelta = 4, karmaDelta = 8, stressDelta = -12,
+                                    logText = "🏏 Spent a golden evening playing & laughing with ${kid.name}!")
+                                "Core memory for ${kid.name}! Happy +12, Stress -12."
+                            },
+                            ScenarioChoice("Gift ${kid.name} a new book & skill kit (₹3,000)", "📚") { e ->
+                                val cost = minOf(e.money, 3_000)
+                                e.applyDelta(cashDelta = -cost, happinessDelta = 9, karmaDelta = 7, intelDelta = 2,
+                                    logText = "📚 Encouraged ${kid.name}'s curiosity with books & kits.")
+                                "${kid.name} hugged you tightly! Karma +7, Happy +9."
+                            },
+                            ScenarioChoice("Take ${kid.name} out for ice-cream & beach walk (₹800)", "🍦") { e ->
+                                val cost = minOf(e.money, 800)
+                                e.applyDelta(cashDelta = -cost, happinessDelta = 10, stressDelta = -9,
+                                    logText = "🍦 Enjoyed ice-cream and evening laughs with ${kid.name}.")
+                                "Pure family happiness! Happy +10."
+                            }
+                        )
+                    )
+                )
+            }
+            pet.isNotEmpty() -> GeneratedScenario(
+                "fam_pet_${aIdx}",
+                InteractiveScenario(
+                    badge = "🐾 PET COMPANION",
+                    title = "$pet's Viral Moment",
+                    prompt = "Your pet $pet did the funniest trick in the living room while guests were visiting!",
+                    choices = listOf(
+                        ScenarioChoice("Film $pet & post a cute reel online!", "📱") { e ->
+                            e.applyDelta(fameDelta = 4, happinessDelta = 10, stressDelta = -9,
+                                logText = "🐾 Your pet $pet's adorable trick racked up thousands of likes!")
+                            "Everyone fell in love with $pet! Fame +4, Happy +10."
+                        },
+                        ScenarioChoice("Reward $pet with extra belly rubs & treats", "🦴") { e ->
+                            val nb = (e.save.getInt("kt_pet_bond", 75) + 12).coerceAtMost(100)
+                            e.save.edit().putInt("kt_pet_bond", nb).apply()
+                            e.applyDelta(happinessDelta = 9, karmaDelta = 5, stressDelta = -10,
+                                logText = "🦴 Spoiled $pet with treats and cuddles (Bond: $nb%).")
+                            "Best companion ever! Pet Bond $nb%, Stress -10."
+                        },
+                        ScenarioChoice("Take $pet for a sunset walk at the park", "🌅") { e ->
+                            e.applyDelta(healthDelta = 5, happinessDelta = 8, stressDelta = -8,
+                                logText = "🌅 Enjoyed a peaceful sunset walk with $pet.")
+                            "Refreshing evening! Health +5, Happy +8."
+                        }
+                    )
+                )
+            )
+            else -> genEverydayIndia(engine)
+        }
+    }
+
+    // =========================================================================
+    // 22. SENIOR CITIZEN (AGE 60+) & EVERYDAY BHARAT ENCOUNTERS
+    // =========================================================================
+    private fun genSenior(engine: DesiEngine): GeneratedScenario {
+        val (sIdx, ev) = pickTwist(DesiScenarioBanks.SENIOR_EVENTS)
+        return GeneratedScenario(
+            "sen_${sIdx}",
+            InteractiveScenario(
+                badge = "🪷 GOLDEN YEARS",
+                title = "Wisdom in ${cityShort(engine)}",
+                prompt = "Enjoying your golden chapter in ${cityShort(engine)}, you find yourself $ev!",
+                choices = listOf(
+                    ScenarioChoice("Pour your heart into it & inspire the neighbourhood", "🌅") { e ->
+                        e.applyDelta(healthDelta = 7, happinessDelta = 11, karmaDelta = 9, stressDelta = -10,
+                            logText = "🌅 Inspired the neighbourhood while $ev!")
+                        "Vibrant spirit! Health +7, Happy +11, Karma +9."
+                    },
+                    ScenarioChoice("Share your life lessons over hot filter coffee", "☕") { e ->
+                        e.applyDelta(intelDelta = 3, happinessDelta = 9, fameDelta = 2,
+                            logText = "☕ Shared decades of wisdom with younger folks in ${cityShort(engine)}.")
+                        "Deep respect from everyone! Happy +9, Fame +2."
+                    },
+                    ScenarioChoice("Sponsor tea & snacks for everyone (₹3,000)", "🍬") { e ->
+                        val cost = minOf(e.money, 3_000)
+                        e.applyDelta(cashDelta = -cost, karmaDelta = 12, happinessDelta = 10,
+                            logText = "🍬 Generously hosted snacks for the neighbourhood club.")
+                        "Warm blessings all around! Karma +12, Happy +10."
+                    }
+                )
+            )
+        )
+    }
+
+    private fun genEverydayIndia(engine: DesiEngine): GeneratedScenario {
+        val (plIdx, place) = pickTwist(DesiScenarioBanks.EVERYDAY_PLACES)
+        val (enIdx, enc) = pickTwist(DesiScenarioBanks.EVERYDAY_ENCOUNTERS)
+        val city = cityShort(engine)
+
+        return GeneratedScenario(
+            "ind_${plIdx}_${enIdx}",
+            InteractiveScenario(
+                badge = "🇮🇳 EVERYDAY $city",
+                title = "Encounter at $place",
+                prompt = "While passing through $place in $city, you stumble upon $enc!",
+                choices = listOf(
+                    ScenarioChoice("Do the kind, honourable thing right away", "🪷") { e ->
+                        e.applyDelta(karmaDelta = 12, happinessDelta = 9, stressDelta = -6,
+                            logText = "🪷 Showed rare kindness at $place in $city ($enc).")
+                        "Heartfelt gratitude & good karma! Karma +12, Happy +9."
+                    },
+                    ScenarioChoice("Handle it with classic Indian jugaad & wit", "😎") { e ->
+                        val perk = if (e.age >= 15) Random.nextInt(1_000, 6_000) else 0
+                        e.applyDelta(cashDelta = perk, intelDelta = 3, happinessDelta = 6,
+                            logText = "😎 Handled $enc at $place with clever Indian street-smarts.")
+                        "Smooth operator! Smarts +3${if (perk > 0) ", +${DesiLifeProfile.formatInr(perk.toLong())}" else ""}."
+                    },
+                    ScenarioChoice("Mind your own business & continue peacefully", "🚶") { e ->
+                        e.applyDelta(stressDelta = -4, happinessDelta = 2,
+                            logText = "🚶 Stayed calm and continued your day through $city.")
+                        "Zero drama, peaceful day!"
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 23. UNEMPLOYED / JOB-SEEKING ADULT (AGE 18+ WITH NO ACTIVE CAREER)
+    // =========================================================================
+    private fun genUnemployedSeeker(engine: DesiEngine): GeneratedScenario {
+        val (pIdx, peer) = pickTwist(DesiScenarioBanks.PEER_NAMES)
+        val (cIdx, hubCity) = pickTwist(DesiScenarioBanks.MNC_CITIES)
+        val (eIdx, elder) = pickTwist(DesiScenarioBanks.FAMILY_ELDERS)
+        val city = cityShort(engine)
+
+        return if (Random.nextBoolean()) {
+            GeneratedScenario(
+                "unemp_0_${pIdx}_${cIdx}",
+                InteractiveScenario(
+                    badge = "🔍 JOB HUNT ($city)",
+                    title = "Walk-In Interview Tip",
+                    prompt = "Your friend $peer texts you about an urgent walk-in hiring drive in $hubCity tomorrow morning!",
+                    choices = listOf(
+                        ScenarioChoice("Polish your résumé all night & show up early", "📄") { e ->
+                            val freelanceBonus = Random.nextInt(5_000, 18_000)
+                            e.applyDelta(cashDelta = freelanceBonus, intelDelta = 4, happinessDelta = 6,
+                                logText = "📄 Impressed recruiters at a walk-in drive in $hubCity (Short-term contract: +${DesiLifeProfile.formatInr(freelanceBonus.toLong())}).")
+                            "Great feedback & quick paid trial! +${DesiLifeProfile.formatInr(freelanceBonus.toLong())}, Smarts +4."
+                        },
+                        ScenarioChoice("Spend the day building a portfolio app / skill project", "💻") { e ->
+                            e.applyDelta(intelDelta = 6, happinessDelta = 5, stressDelta = -3,
+                                logText = "💻 Built a standout portfolio project to strengthen job applications.")
+                            "Stronger portfolio! Smarts +6."
+                        },
+                        ScenarioChoice("Take a quick gig & save cash while planning your next move", "🛵") { e ->
+                            val pay = Random.nextInt(3_000, 9_500)
+                            e.applyDelta(cashDelta = pay, stressDelta = 3, logText = "🛵 Earned ${DesiLifeProfile.formatInr(pay.toLong())} via local gigs while job hunting.")
+                            "Kept cash flowing! +${DesiLifeProfile.formatInr(pay.toLong())}."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "unemp_1_${eIdx}_${pIdx}",
+                InteractiveScenario(
+                    badge = "🏠 BETWEEN CHAPTERS",
+                    title = "Chai-Table Career Advice",
+                    prompt = "$elder sits beside you over morning chai and asks whether you're preparing for Government exams, MNC jobs, or launching your own business.",
+                    choices = listOf(
+                        ScenarioChoice("Share a clear roadmap & start prepping today", "🎯") { e ->
+                            e.applyDelta(intelDelta = 5, happinessDelta = 7, karmaDelta = 5, stressDelta = -5,
+                                logText = "🎯 Mapped out a clear career blueprint with $elder's encouragement.")
+                            "$elder beamed with confidence in you! Smarts +5, Stress -5."
+                        },
+                        ScenarioChoice("Ask $elder for a referral in their network", "🤝") { e ->
+                            val gift = Random.nextInt(4_000, 15_000)
+                            e.applyDelta(cashDelta = gift, happinessDelta = 6, karmaDelta = 4,
+                                logText = "🤝 $elder connected you with a local mentor and slipped you ${DesiLifeProfile.formatInr(gift.toLong())} for exam books!")
+                            "Warm family backing! +${DesiLifeProfile.formatInr(gift.toLong())}."
+                        },
+                        ScenarioChoice("Take a deep breath and focus on mental clarity first", "🧘") { e ->
+                            e.applyDelta(stressDelta = -10, happinessDelta = 6, healthDelta = 3,
+                                logText = "🧘 Stayed calm and focused during a career transition.")
+                            "Peace of mind beats panic! Stress -10, Health +3."
+                        }
+                    )
+                )
+            )
+        }
+    }
+}

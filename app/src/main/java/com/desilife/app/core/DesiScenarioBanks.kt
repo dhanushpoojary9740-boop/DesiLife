@@ -1,0 +1,268 @@
+package com.desilife.app.core
+
+object DesiScenarioBanks {
+
+    // Toddler & Family Banks
+    val FAMILY_ELDERS = listOf("Mom", "Dad", "Ajji", "Ajja", "Chacha", "Mausi", "Bua", "Dadi")
+    val TODDLER_OBJECTS = listOf(
+        "the shiny brass diya", "Dad's TV remote", "the steel biscuit dabba",
+        "the colourful rangoli powder", "a stack of steel tiffin boxes",
+        "Mom's lipstick", "a bowl of ripe Alphonso mangoes", "Grandpa's spectacles"
+    )
+    val TODDLER_PLACES = listOf(
+        "the living room", "the sunlit veranda", "a cousin's wedding hall",
+        "the neighbourhood temple courtyard", "the local toy shop", "the park swing"
+    )
+    val TODDLER_COSTUMES = listOf(
+        "Little Krishna", "a miniature Astronaut", "Rani Lakshmibai / Bhagat Singh",
+        "a cute Tiger cub", "a Doctor with a toy stethoscope", "a Mango tree"
+    )
+    val TODDLER_SNACKS = listOf(
+        "warm besan laddoo", "crispy dosa corners", "sweet mango pulp",
+        "Parle-G dipped in warm milk", "soft idli with ghee", "homemade kheer"
+    )
+
+    // School & Teen Banks
+    val SCHOOL_SUBJECTS = listOf(
+        "Mathematics", "Science", "Kannada / Hindi Literature", "Social Studies",
+        "Computer Science", "Physics", "Accountancy", "English Grammar"
+    )
+    val SCHOOL_TEACHERS = listOf(
+        "Maths Sir", "Science Ma'am", "PT Sir", "the strict Principal",
+        "Class Teacher", "Tuition Sir", "the Computer Lab Instructor"
+    )
+    val SCHOOL_SNACKS = listOf(
+        "cold Maggi noodles", "aloo paratha with pickle", "ghee idli & chutney",
+        "crispy samosas", "poha with sev", "masala dosa", "jam-butter sandwich"
+    )
+    val SCHOOL_CONTESTS = listOf(
+        "Inter-School Science Olympiad", "District Quiz Bowl", "Annual Drawing Contest",
+        "Elocution & Debate Finals", "Inter-House Relay Race", "Robotics Model Fair"
+    )
+    val TEEN_HANGOUTS = listOf(
+        "the corner bakery", "the sugarcane juice stall", "the coaching centre canteen",
+        "the lakeside promenade", "the local gaming cafe", "the bookshop lane"
+    )
+    val TEEN_PRESSURES = listOf(
+        "IIT-JEE mock test rank", "NEET biology syllabus", "CA Foundation accounts",
+        "PUC pre-board percentage", "CBSE board practicals", "KCET / CET rank prediction"
+    )
+
+    // College & Hostel Banks
+    val COLLEGE_PLACES = listOf(
+        "the college canteen", "Hostel Block C corridor", "the central library",
+        "the auditorium backstage", "the midnight Xerox shop", "the campus tea tapri"
+    )
+    val COLLEGE_EVENTS = listOf(
+        "36-Hour National Hackathon", "Annual Cultural Fest", "Inter-College Cricket Cup",
+        "Startup Pitch Cell", "Model Parliament Debate", "Robotics & AI Expo"
+    )
+    val COLLEGE_CRISES = listOf(
+        "74.5% attendance shortage right before hall tickets",
+        "a broken laptop two hours before final viva",
+        "two teammates vanishing on project submission night",
+        "a surprise 8 AM internal test after a fest night",
+        "mess food quality hitting an all-time low",
+        "a strict external examiner grilling your lab code"
+    )
+    val PEER_NAMES = listOf(
+        "Rohan", "Ananya", "Karthik", "Sneha", "Vikram", "Diya",
+        "Aditya", "Kavya", "Pranav", "Meera", "Nikhil", "Aditi"
+    )
+
+    // Corporate & MNC Banks
+    val MNC_BOSS_ROLES = listOf(
+        "your Delivery Manager", "the VP of Engineering", "a demanding US/UK client",
+        "the HR Business Partner", "your Team Lead", "the Product Director"
+    )
+    val MNC_SITUATIONS = listOf(
+        "a Friday 6:30 PM 'quick 15-minute' urgent call",
+        "an unscheduled production server outage during a festive weekend",
+        "a mandatory 5-day Return-to-Office policy email",
+        "a massive deck rewrite right before Monday's steering review",
+        "a rival colleague presenting your automation script as their own",
+        "a surprise Q3 bell-curve appraisal discussion"
+    )
+    val MNC_CITIES = listOf(
+        "Bengaluru Whitefield", "Mumbai BKC", "Hyderabad HITEC City",
+        "Pune Hinjewadi", "Gurugram Cyber Hub", "Chennai OMR"
+    )
+    val MNC_PERKS = listOf(
+        "a 3-month onsite trip to London", "a fast-track AI Lead upskilling cohort",
+        "extra ESOP refreshers", "a transfer to the flagship product team",
+        "a spot performance bonus", "a leadership mentorship program"
+    )
+
+    // Government & Public Service Banks
+    val GOVT_CITIZEN_CASES = listOf(
+        "an elderly farmer waiting for urgent RTC & survey boundary correction",
+        "a flood-hit village requesting emergency relief clearance",
+        "a local school awaiting smart-classroom grant sign-off",
+        "a small business waiting for clean municipal license renewal",
+        "a senior citizen stuck in a pension verification loop",
+        "a hospital requesting rapid ambulance procurement approval"
+    )
+    val GOVT_DILEMMAS = listOf(
+        "a local contractor leaving a suspicious 'Diwali sweet box' on your desk",
+        "a sudden surprise audit from the Vigilance / Lokayukta squad",
+        "an influential leader calling to fast-track a disputed land file",
+        "an RTI activist filing 40 questions about your department's tender",
+        "a statewide e-Governance server outage during peak public rush",
+        "a media crew filming outside your Taluk / Secretariat office"
+    )
+
+    // Politics & Governance Banks
+    val POL_ISSUES = listOf(
+        "metro rail expansion", "coastal highway potholes", "rural farmer MSP pricing",
+        "youth AI & startup jobs", "clean drinking water pipelines",
+        "government hospital upgrades", "digital public infrastructure", "flood drainage redesign"
+    )
+    val POL_VENUES = listOf(
+        "a packed prime-time TV studio debate", "a fiery Assembly / Parliament question hour",
+        "a 50,000-strong constituency rally", "a viral podcast interview",
+        "a surprise late-night coalition meeting", "a high-stakes press conference"
+    )
+    val POL_RIVALS = listOf(
+        "the Opposition Leader", "a rebellious party senior", "an aggressive TV anchor",
+        "a rival coalition strategist", "a viral investigative journalist", "a vocal local corporator"
+    )
+
+    // Startup & Business Banks
+    val STARTUP_CRISES = listOf(
+        "checkout servers crashing during the Mega Diwali Sale",
+        "a rival unicorn copying your signature feature overnight",
+        "your lead engineer getting a ₹65L poaching offer from Big Tech",
+        "a viral X thread complaining about delivery delays",
+        "a tier-1 VC pushing for aggressive layoffs to cut burn",
+        "a sudden RBI / regulatory compliance notice"
+    )
+    val STARTUP_OPPS = listOf(
+        "a surprise soft-commitment from a Bengaluru seed fund",
+        "a viral Shark Tank clip driving 10x app downloads",
+        "an international Middle East expansion offer",
+        "a celebrity cricketer wanting to invest for equity",
+        "a major UPI super-app offering native integration",
+        "a Fortune 500 enterprise pilot contract"
+    )
+
+    // ISRO, RAW, Sports, Cinema, Esports, Creator Banks
+    val ISRO_EVENTS = listOf(
+        "a cryogenic fuel-valve pressure fluctuation",
+        "an unexpected solar flare affecting satellite telemetry",
+        "a coastal monsoon gust near Sriharikota Launch Pad 2",
+        "a micro-thruster calibration glitch in lunar orbit",
+        "an international deep-space tracking handoff request",
+        "a last-minute software patch verification on the flight computer"
+    )
+    val RAW_EVENTS = listOf(
+        "a burner phone pinging an encrypted cipher near a border port",
+        "a nervous double agent requesting an emergency safehouse extraction",
+        "an offshore shell-company money trail linked to cyber-sabotage",
+        "a suspicious diplomatic courier spotted at an international lounge",
+        "a leaked biometric key inside a regional server farm",
+        "a midnight coded message slipped inside an antique bookshop"
+    )
+    val CRICKET_SITUATIONS = listOf(
+        "18 runs needed off the final over under floodlights",
+        "a fiery rival pacer sledging you after every bouncer",
+        "a damp pitch swinging wildly in the powerplay",
+        "a mild hamstring niggle right before the playoff eliminator",
+        "a packed home stadium chanting your name during a collapse",
+        "a selector watching from the VIP box during nets"
+    )
+    val CINEMA_SITUATIONS = listOf(
+        "a high-octane rain action sequence without a stunt double",
+        "a leaked trailer clip trending #1 across India overnight",
+        "a clash between two big Diwali theatrical releases",
+        "a celebrated indie director offering a gritty National-Award script",
+        "a paparazzo ambushing you outside a Mumbai airport terminal",
+        "a Pan-India OTT giant bidding for exclusive streaming rights"
+    )
+    val FIGHT_SITUATIONS = listOf(
+        "an undefeated rival trash-talking your Akhada roots at weigh-ins",
+        "a brutal last-hour weight cut before the title bell",
+        "a surprise late opponent replacement with an unknown grappling style",
+        "a viral knockout highlight catching global MMA promoters' eyes",
+        "a shoulder tweak during heavy mud-pit sparring",
+        "a sold-out stadium crowd roaring for a Round-1 finish"
+    )
+    val ESPORTS_SITUATIONS = listOf(
+        "a 1v4 final-circle clutch with 12 HP left on stage",
+        "your IGL tilting mid-match after a tough zone shift",
+        "a rival franchise sliding into your DMs with a buyout offer",
+        "a sudden headset mic glitch during the LAN semi-final",
+        "200,000 live YouTube viewers spamming your gamer tag",
+        "a mobile gaming brand offering a signature edition phone collab"
+    )
+    val CREATOR_EVENTS = listOf(
+        "a shady crypto app offering ₹8 Lakh for a 30-second reel",
+        "a mega-creator inviting you to film a spontaneous Mumbai vlog",
+        "a smaller channel copying your viral script word-for-word",
+        "a sudden algorithm spike pushing an old reel to 5M views",
+        "a fan mob recognising you at a railway station / mall",
+        "a national D2C brand pitching a year-long ambassador deal"
+    )
+
+    // Tycoon, NRI, Prison, Syndicate, Family, Senior & Everyday India Banks
+    val TYCOON_EVENTS = listOf(
+        "a famous food vlogger arriving unannounced at your flagship outlet",
+        "a long-term tenant requesting a 2-month rent extension for surgery",
+        "a rival chain opening right across the road with 50% launch discounts",
+        "a boutique developer proposing a luxury coastal joint venture",
+        "your head manager threatening to quit before the festive rush",
+        "a sudden commercial rent boom in your neighbourhood"
+    )
+    val NRI_EVENTS = listOf(
+        "a sudden visa stamping slot opening back in India",
+        "a massive Indian diaspora Diwali Gala in your overseas city",
+        "intense homesickness for monsoon filter coffee & family dinners",
+        "relatives messaging a 14-item duty-free shopping list before your flight",
+        "a local recruiter offering a senior role with fast-track PR sponsorship",
+        "a favourable forex exchange spike for sending remittances home"
+    )
+    val PRISON_EVENTS = listOf(
+        "a cellmate trying to hide a smuggled feature phone before inspection",
+        "two yard factions arguing over the evening cricket pitch",
+        "the Jail Superintendent offering library duty for disciplined inmates",
+        "a fellow inmate slipping you a tip about an upcoming bail camp",
+        "a heated argument breaking out in the mess canteen queue",
+        "a documentary journalist requesting an anonymous prison interview"
+    )
+    val SYNDICATE_EVENTS = listOf(
+        "a rival crew encroaching on your harbour collection route",
+        "a jumpy street informant warning about an unmarked police van",
+        "an ambitious lieutenant pitching a high-risk gold smuggling run",
+        "a shady casino broker offering to launder turf cash for 12% cut",
+        "a local shopkeepers' association pushing back against protection fees",
+        "a surprise peace-truce dinner invitation from a rival don"
+    )
+    val FAMILY_ACTIVITIES = listOf(
+        "an unplanned weekend road trip to the hills",
+        "redecorating the living room before relatives visit",
+        "hosting a surprise birthday party with homemade cake",
+        "deciding between upgrading the family car or saving in Gold",
+        "navigating a hilarious extended-family WhatsApp group debate",
+        "attending a grand 3-day destination wedding together"
+    )
+    val SENIOR_EVENTS = listOf(
+        "leading the 6 AM park laughter & yoga club elections",
+        "teaching your favourite childhood stories and games to local kids",
+        "solving a stubborn pension / bank KYC paperwork puzzle",
+        "advising a young neighbourhood entrepreneur over evening filter coffee",
+        "organising a nostalgic school-batch golden jubilee reunion",
+        "planting fruit saplings across your society courtyard"
+    )
+    val EVERYDAY_PLACES = listOf(
+        "a bustling railway station", "a packed metro coach", "a roadside chai tapri",
+        "a coastal beach promenade", "a crowded Sunday bazaar", "a neighbourhood bakery",
+        "a rainy bus stand", "an apartment society park"
+    )
+    val EVERYDAY_ENCOUNTERS = listOf(
+        "a lost wallet stuffed with ₹12,000 cash and an Aadhaar card",
+        "a shivering stray puppy hiding from heavy rain under a scooter",
+        "an auto-rickshaw driver refusing the meter and quoting double",
+        "a struggling street artisan selling handcrafted brass lamps",
+        "a viral reel creator asking to interview you on camera",
+        "an elderly commuter struggling with heavy luggage on the stairs"
+    )
+}
