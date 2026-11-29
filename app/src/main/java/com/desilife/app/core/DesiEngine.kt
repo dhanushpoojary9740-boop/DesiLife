@@ -109,9 +109,11 @@ class DesiEngine(private val activity: Activity) {
 
     fun getWealthPortfolioInr(): Long = DesiWealthTerminal.getPortfolioValueInr(save)
 
+    fun getLandlordPortfolioInr(): Long = DesiLandlordEmpire.getTotalRealEstateValueInr(save)
+
     fun getNetWorth(): Long {
         val base = DesiLifeProfile.computeNetWorth(activity, save, money)
-        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr() + getWealthPortfolioInr()
+        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr() + getWealthPortfolioInr() + getLandlordPortfolioInr()
         val peak = save.getLong("kt_peak_net_worth", 0L)
         if (total > peak) {
             save.edit().putLong("kt_peak_net_worth", total).apply()
@@ -209,8 +211,10 @@ class DesiEngine(private val activity: Activity) {
         if (proCricketLv >= 3) return "🏏 ${DesiCricketCareer.getLevelTitle(proCricketLv)}"
         val cinemaTier = DesiCinemaStudio.getActorTier(this)
         if (cinemaTier >= 2) return "🎬 ${DesiCinemaStudio.getActorTierTitle(cinemaTier)}"
+        val honour = DesiPhilanthropyTrust.getNationalHonour(save)
+        if (honour.contains("Bharat Ratna")) return "🇮🇳 Bharat Ratna Icon"
         val mafiaRank = save.getInt("mafia_rank", 0)
-        if (mafiaRank >= 3) return "♛ Underworld Boss"
+        if (mafiaRank >= 3) return "♛ ${DesiSyndicateEmpire.getRankTitle(mafiaRank)}"
         val office = save.getString("political_office", "Ordinary Citizen") ?: "Ordinary Citizen"
         if (office != "Ordinary Citizen" && office.isNotBlank()) return "🏛️ $office"
         val job = save.getString("employment_job", "") ?: ""
@@ -671,6 +675,9 @@ class DesiEngine(private val activity: Activity) {
         DesiPodcastEmpire.onAnnualUpdate(this)
         DesiGoaCasino.onAnnualReset(this)
         DesiAstrologyHub.onAnnualReset(this)
+        DesiLandlordEmpire.onAnnualUpdate(this)
+        DesiSyndicateEmpire.onAnnualUpdate(this)
+        DesiDestinyWheel.onAnnualReset(this)
         val jailLeft = save.getInt("kt_prison_years_left", 0)
         if (jailLeft > 0) {
             val nextY = (jailLeft - 1).coerceAtLeast(0)
