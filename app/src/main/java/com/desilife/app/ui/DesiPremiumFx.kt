@@ -1309,3 +1309,268 @@ class LiveKundaliWheelView(ctx: Context) : View(ctx) {
         canvas.drawText("KARMA $karmaVal%", cx, cy - titlePaint.textSize * 0.95f, subPaint)
     }
 }
+
+
+/**
+ * 60fps Interactive Glowing City Syndicate Territory Grid with animated radar sweep,
+ * glowing supply routes & pulsing emerald/crimson control nodes.
+ */
+class LiveTerritoryMapView(ctx: Context) : View(ctx) {
+
+    private var zoneLabels: List<String> = listOf("Port", "Bazaar", "Toll", "Film", "Cyber", "Harbour")
+    private var zoneControlled: List<Boolean> = listOf(false, false, false, false, false, false)
+    private var heatPct: Int = 0
+    private var sweepAngle: Float = 0f
+    private var pulseTick: Float = 0f
+    private var running = false
+
+    // Relative (x, y) coordinates for 6 coastal metro zones
+    private val nodeCoords = listOf(
+        0.20f to 0.24f,
+        0.52f to 0.18f,
+        0.82f to 0.28f,
+        0.24f to 0.68f,
+        0.54f to 0.78f,
+        0.80f to 0.66f
+    )
+    private val edges = listOf(
+        0 to 1, 1 to 2, 0 to 3, 1 to 4, 2 to 5, 3 to 4, 4 to 5, 1 to 3, 1 to 5
+    )
+
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(42, 46, 204, 113)
+        strokeWidth = 1.5f
+    }
+    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 3.2f
+        style = Paint.Style.STROKE
+    }
+    private val radarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val nodeFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val nodeHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+    }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_PRIMARY
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val radarRect = RectF()
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!running) return
+            sweepAngle = (sweepAngle + 2.4f) % 360f
+            pulseTick = (pulseTick + 0.08f) % 6.28318f
+            invalidate()
+            postDelayed(this, if (DesiPremiumFx.ultraFxEnabled) 24L else 70L)
+        }
+    }
+
+    fun setMapState(labels: List<String>, controlled: List<Boolean>, heatPercent: Int) {
+        if (labels.size == 6) zoneLabels = labels
+        if (controlled.size == 6) zoneControlled = controlled
+        heatPct = heatPercent.coerceIn(0, 100)
+        invalidate()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        running = true
+        removeCallbacks(loop)
+        post(loop)
+    }
+
+    override fun onDetachedFromWindow() {
+        running = false
+        removeCallbacks(loop)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(80f)
+        val h = height.toFloat().coerceAtLeast(80f)
+        val cx = w * 0.5f
+        val cy = h * 0.5f
+        val radarR = minOf(w, h) * 0.45f
+
+        // Background map panel
+        canvas.drawRoundRect(RectF(0f, 0f, w, h), 24f, 24f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#0A1A16")
+        })
+
+        // Tactical grid lines
+        for (i in 1..4) {
+            val gx = w * (i / 5f)
+            val gy = h * (i / 5f)
+            canvas.drawLine(gx, 0f, gx, h, gridPaint)
+            canvas.drawLine(0f, gy, w, gy, gridPaint)
+        }
+
+        // Rotating tactical radar sweep cone
+        radarRect.set(cx - radarR, cy - radarR, cx + radarR, cy + radarR)
+        val radarCol = if (heatPct >= 65) Color.argb(65, 235, 87, 87) else Color.argb(55, 242, 190, 92)
+        radarPaint.color = radarCol
+        canvas.drawArc(radarRect, sweepAngle, 42f, true, radarPaint)
+
+        // Supply route edges
+        for ((a, b) in edges) {
+            val ax = nodeCoords[a].first * w
+            val ay = nodeCoords[a].second * h
+            val bx = nodeCoords[b].first * w
+            val by = nodeCoords[b].second * h
+            val bothHeld = zoneControlled[a] && zoneControlled[b]
+            edgePaint.color = if (bothHeld) DesiTheme.GOLD else Color.argb(85, 110, 145, 135)
+            canvas.drawLine(ax, ay, bx, by, edgePaint)
+        }
+
+        // Territory nodes
+        labelPaint.textSize = (w * 0.033f).coerceIn(20f, 30f)
+        val pulse = (sin(pulseTick.toDouble()).toFloat() + 1f) * 0.5f
+
+        for (i in 0 until 6) {
+            val nx = nodeCoords[i].first * w
+            val ny = nodeCoords[i].second * h
+            val held = zoneControlled[i]
+
+            if (held) {
+                nodeHalo.color = Color.argb((95 + pulse * 145).toInt(), 242, 190, 92)
+                canvas.drawCircle(nx, ny, 22f + pulse * 8f, nodeHalo)
+                nodeFill.color = DesiTheme.GOLD
+            } else {
+                nodeHalo.color = Color.argb(115, 235, 87, 87)
+                canvas.drawCircle(nx, ny, 18f, nodeHalo)
+                nodeFill.color = Color.parseColor("#3B2024")
+            }
+            canvas.drawCircle(nx, ny, 14f, nodeFill)
+            canvas.drawText(zoneLabels[i], nx, ny + 40f, labelPaint)
+        }
+    }
+}
+
+/**
+ * 60fps 8-Slice Golden Desi Destiny & Fortune Wheel with Top Pointer & Deceleration Physics.
+ */
+class LiveDestinyWheelView(
+    ctx: Context,
+    private val labels: List<String>,
+    private val colors: List<Int>
+) : View(ctx) {
+
+    private var wheelAngle = 0f
+    private var spinning = false
+    private var spinAnim: ValueAnimator? = null
+
+    private val slicePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+        color = Color.parseColor("#FFE4A3")
+    }
+    private val outerRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 10f
+        color = DesiTheme.GOLD
+    }
+    private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val pointerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val oval = RectF()
+    private val pointerPath = Path()
+
+    fun spinToSlice(targetIndex: Int, onFinished: () -> Unit) {
+        if (spinning || labels.isEmpty()) return
+        spinAnim?.cancel()
+        spinning = true
+
+        val sliceSweep = 360f / labels.size
+        // Top pointer sits at 270 degrees (12 o'clock). We want targetIndex's midpoint to land at 270 degrees.
+        val sliceMid = targetIndex * sliceSweep + sliceSweep * 0.5f
+        val desiredFinalMod = ((270f - sliceMid) % 360f + 360f) % 360f
+        val startAngle = wheelAngle % 360f
+        val extraTurns = 1800f // 5 crisp spins
+        val targetAngle = startAngle + extraTurns + (((desiredFinalMod - startAngle) % 360f + 360f) % 360f)
+
+        spinAnim = ValueAnimator.ofFloat(startAngle, targetAngle).apply {
+            duration = 2700L
+            interpolator = android.view.animation.DecelerateInterpolator(2.8f)
+            addUpdateListener { anim ->
+                wheelAngle = anim.animatedValue as Float
+                invalidate()
+                if (anim.animatedFraction >= 1f && spinning) {
+                    spinning = false
+                    onFinished()
+                }
+            }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        spinAnim?.cancel()
+        spinning = false
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val size = minOf(width, height).toFloat().coerceAtLeast(80f)
+        val cx = width * 0.5f
+        val cy = height * 0.52f
+        val r = size * 0.43f
+        oval.set(cx - r, cy - r, cx + r, cy + r)
+        val sweep = 360f / labels.size.coerceAtLeast(1)
+        textPaint.textSize = (size * 0.046f).coerceIn(16f, 24f)
+
+        canvas.save()
+        canvas.rotate(wheelAngle, cx, cy)
+        for (i in labels.indices) {
+            slicePaint.color = colors.getOrElse(i) { DesiTheme.GOLD }
+            val startDeg = i * sweep
+            canvas.drawArc(oval, startDeg, sweep, true, slicePaint)
+            canvas.drawArc(oval, startDeg, sweep, true, borderPaint)
+
+            // Draw slice text radially
+            canvas.save()
+            canvas.rotate(startDeg + sweep * 0.5f, cx, cy)
+            canvas.drawText(labels[i], cx + r * 0.62f, cy + textPaint.textSize * 0.35f, textPaint)
+            canvas.restore()
+        }
+        canvas.restore()
+
+        canvas.drawCircle(cx, cy, r, outerRimPaint)
+
+        // Golden center hub
+        val hubR = r * 0.22f
+        hubPaint.shader = RadialGradient(
+            cx - hubR * 0.2f, cy - hubR * 0.2f, hubR * 1.4f,
+            intArrayOf(Color.parseColor("#FFF0B8"), DesiTheme.GOLD, DesiTheme.SAFFRON),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, hubR, hubPaint)
+        canvas.drawCircle(cx, cy, hubR, borderPaint)
+
+        // Top 12-o'clock white-gold pointer arrow
+        pointerPath.reset()
+        val topY = cy - r - 10f
+        pointerPath.moveTo(cx, topY + 26f)
+        pointerPath.lineTo(cx - 14f, topY - 2f)
+        pointerPath.lineTo(cx + 14f, topY - 2f)
+        pointerPath.close()
+        canvas.drawPath(pointerPath, pointerPaint)
+    }
+}
