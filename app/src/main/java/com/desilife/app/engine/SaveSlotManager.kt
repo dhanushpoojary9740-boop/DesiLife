@@ -1,9 +1,11 @@
 package com.desilife.app.engine
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Context
 import android.widget.Toast
+import com.desilife.app.core.DesiTimeMachine
+import com.desilife.app.ui.DesiDialogChoice
+import com.desilife.app.ui.DesiTheme
 import com.google.gson.Gson
 
 object SaveSlotManager {
@@ -24,7 +26,7 @@ object SaveSlotManager {
     )
 
     data class TypedPref(
-        val type: String, // B, I, L, F, S, SS
+        val type: String,
         val value: String,
         val setValues: List<String>? = null
     )
@@ -57,9 +59,7 @@ object SaveSlotManager {
                     is Long -> entries[k] = TypedPref("L", v.toString())
                     is Float -> entries[k] = TypedPref("F", v.toString())
                     is String -> entries[k] = TypedPref("S", v)
-                    is Set<*> -> entries[k] = TypedPref(
-                        "SS", "", v.filterIsInstance<String>()
-                    )
+                    is Set<*> -> entries[k] = TypedPref("SS", "", v.filterIsInstance<String>())
                 }
             }
             dump[prefName] = entries
@@ -92,6 +92,9 @@ object SaveSlotManager {
         val snapshot = runCatching { gson.fromJson(json, SlotSnapshot::class.java) }.getOrNull()
             ?: return false
 
+        // Prevent Time Machine checkpoints from leaking across different lives!
+        DesiTimeMachine.clearHistory(context)
+
         for (prefName in ALL_GAME_PREFS) {
             val editor = context.getSharedPreferences(prefName, Context.MODE_PRIVATE).edit()
             editor.clear()
@@ -120,57 +123,54 @@ object SaveSlotManager {
     @JvmStatic
     fun openSlotsDialog(activity: Activity, onLoaded: Runnable) {
         val slotPrefs = activity.getSharedPreferences(SLOT_PREFS, Context.MODE_PRIVATE)
-        val labels = Array(MAX_SLOTS) { idx ->
-            val slot = idx + 1
+        val slotChoices = (1..MAX_SLOTS).map { slot ->
             val json = slotPrefs.getString("slot_$slot", null)
-            val snap = json?.let {
-                runCatching { gson.fromJson(it, SlotSnapshot::class.java) }.getOrNull()
-            }
+            val snap = json?.let { runCatching { gson.fromJson(it, SlotSnapshot::class.java) }.getOrNull() }
             if (snap == null) {
-                "Slot $slot — [Empty]"
-            } else {
-                "Slot $slot — ${snap.playerName} (Age ${snap.age}, Gen #${snap.generation}) • ${DesiLifeProfile.formatInr(snap.cash.toLong())}"
-            }
-        }
-
-        AlertDialog.Builder(activity)
-            .setTitle("💾 Save Slots (Up to 5 Lives)")
-            .setItems(labels) { _, which ->
-                val slot = which + 1
-                val hasData = slotPrefs.contains("slot_$slot")
-                val actions = if (hasData) {
-                    arrayOf("Save Current Life Here", "Load This Life", "Delete Slot")
-                } else {
-                    arrayOf("Save Current Life Here")
+                DesiDialogChoice("➕", "Slot $slot — Empty", "Tap to save your current life into Slot $slot") {
+                    if (saveToSlot(activity, slot)) {
+                        Toast.makeText(activity, "Saved current life to Slot $slot!", Toast.LENGTH_SHORT).show()
+                    } else {
+                        DesiTheme.showInfoSheet(activity, "No Active Life", "Create a character first before saving to a slot.")
+                    }
                 }
-
-                AlertDialog.Builder(activity)
-                    .setTitle("Manage Slot $slot")
-                    .setItems(actions) { _, act ->
-                        when (act) {
-                            0 -> {
-                                if (saveToSlot(activity, slot)) {
-                                    Toast.makeText(activity, "Saved current life to Slot $slot!", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(activity, "Start a life first before saving.", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                            1 -> {
+            } else {
+                DesiDialogChoice(
+                    "💾",
+                    "Slot $slot — ${snap.playerName} (Age ${snap.age})",
+                    "Gen #${snap.generation} • ${snap.city.substringBefore(",")} • Cash ${DesiLifeProfile.formatInr(snap.cash.toLong())}"
+                ) {
+                    DesiTheme.showChoiceSheet(
+                        activity,
+                        "💾 MANAGE SLOT $slot",
+                        "${snap.playerName} (Age ${snap.age}, Gen #${snap.generation})",
+                        listOf(
+                            DesiDialogChoice("▶️", "Load This Life", "Switch immediately to ${snap.playerName}") {
                                 if (loadFromSlot(activity, slot)) {
                                     Toast.makeText(activity, "Loaded Slot $slot!", Toast.LENGTH_SHORT).show()
                                     onLoaded.run()
                                 }
-                            }
-                            2 -> {
+                            },
+                            DesiDialogChoice("💾", "Overwrite with Current Life", "Replace Slot $slot with your active character") {
+                                if (saveToSlot(activity, slot)) {
+                                    Toast.makeText(activity, "Overwrote Slot $slot!", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            DesiDialogChoice("🗑️", "Delete Slot $slot", "Clear this saved slot permanently") {
                                 deleteSlot(activity, slot)
                                 Toast.makeText(activity, "Slot $slot cleared.", Toast.LENGTH_SHORT).show()
                             }
-                        }
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
+                        )
+                    )
+                }
             }
-            .setNegativeButton("Close", null)
-            .show()
+        }
+
+        DesiTheme.showChoiceSheet(
+            activity,
+            "💾 SAVE / LOAD SLOTS (5 LIVES)",
+            "All 8 game databases & empires are backed up cleanly per slot",
+            slotChoices
+        )
     }
 }

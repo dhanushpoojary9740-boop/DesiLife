@@ -2,6 +2,7 @@ package com.desilife.app.engine
 
 import android.app.Activity
 import android.content.SharedPreferences
+import com.desilife.app.core.DesiBankingVault
 import com.desilife.app.core.DesiWorldSync
 import com.desilife.app.ui.DesiDialogChoice
 import com.desilife.app.ui.DesiSoundFX
@@ -50,6 +51,7 @@ object MatrimonyDramaManager {
             partnerName = save.getString("family_spouse_name", "Partner") ?: "Partner"
             save.edit()
                 .putString("kt_partner_name", partnerName)
+                .putInt("kt_partner_age", age.coerceAtLeast(18))
                 .putInt("kt_partner_bond", 75)
                 .putInt("kt_partner_loyalty", 70)
                 .putInt("kt_partner_craziness", 35)
@@ -59,10 +61,10 @@ object MatrimonyDramaManager {
         if (partnerName.isEmpty()) {
             val choices = mutableListOf(
                 DesiDialogChoice("📱", "Browse Dating App (Modern Match)", "Meet someone new with organic chemistry") {
-                    proposeMatch(activity, save, playerGender, isArranged = false, money, happiness, callback)
+                    proposeMatch(activity, save, age, playerGender, isArranged = false, money, happiness, callback)
                 },
                 DesiDialogChoice("🪔", "Family Arranged Marriage / Matrimony Rishta", "Kundali compatibility check & family-approved match") {
-                    proposeMatch(activity, save, playerGender, isArranged = true, money, happiness, callback)
+                    proposeMatch(activity, save, age, playerGender, isArranged = true, money, happiness, callback)
                 }
             )
             if (exName.isNotEmpty()) {
@@ -81,11 +83,12 @@ object MatrimonyDramaManager {
             )
         } else {
             val bond = save.getInt("kt_partner_bond", 70)
+            val pAge = save.getInt("kt_partner_age", age.coerceAtLeast(18))
             val hasPrenup = save.getBoolean("kt_has_prenup", false)
             val statusSub = if (isMarried) {
-                "Married to $partnerName • Bond: $bond%${if (hasPrenup) " • 📜 Prenup Active ✓" else ""}"
+                "Married to $partnerName (Age $pAge) • Bond: $bond%${if (hasPrenup) " • 📜 Prenup ✓" else ""}"
             } else {
-                "Dating $partnerName • Bond: $bond%${if (hasPrenup) " • 📜 Prenup Signed ✓" else ""}"
+                "Dating $partnerName (Age $pAge) • Bond: $bond%${if (hasPrenup) " • 📜 Prenup ✓" else ""}"
             }
 
             val choices = mutableListOf(
@@ -217,6 +220,7 @@ object MatrimonyDramaManager {
     private fun proposeMatch(
         activity: Activity,
         save: SharedPreferences,
+        playerAge: Int,
         playerGender: String,
         isArranged: Boolean,
         money: Int,
@@ -241,8 +245,10 @@ object MatrimonyDramaManager {
             desc,
             listOf(
                 DesiDialogChoice("💖", if (isArranged) "Accept Rishta & Get Engaged" else "Start Dating $candidate", "Begin a relationship with $candidate") {
+                    val partnerAge = (playerAge + Random.nextInt(-3, 4)).coerceIn(18, 85)
                     save.edit()
                         .putString("kt_partner_name", candidate)
+                        .putInt("kt_partner_age", partnerAge)
                         .putBoolean("kt_has_prenup", false)
                         .putInt("kt_partner_bond", if (isArranged) 68 else 74)
                         .putInt("kt_partner_loyalty", loyalty)
@@ -332,9 +338,18 @@ object MatrimonyDramaManager {
         val hasPrenup = save.getBoolean("kt_has_prenup", false)
         val kidsCount = LegacyRibbonManager.parseChildren(save).size
         val rate = if (!isMarried) 0.0 else if (hasPrenup) 0.03 else 0.25
-        val custodyFee = if (isMarried && kidsCount > 0) minOf(money / 10, 1_00_000) else 0
-        val alimony = ((money * rate).toInt() + custodyFee).coerceAtMost(money)
-        val newMoney = (money - alimony).coerceAtLeast(0)
+        val fdBal = DesiBankingVault.getFdBalance(save)
+        val combinedLiquid = money.toLong() + fdBal
+        val custodyFee = if (isMarried && kidsCount > 0) minOf(combinedLiquid / 10L, 1_00_000L) else 0L
+        val totalAlimony = ((combinedLiquid * rate).toLong() + custodyFee).coerceAtMost(combinedLiquid)
+
+        val paidFromCash = minOf(money.toLong(), totalAlimony)
+        val paidFromFd = (totalAlimony - paidFromCash).coerceAtLeast(0L)
+        if (paidFromFd > 0L) {
+            save.edit().putLong("kt_vault_fd", (fdBal - paidFromFd).coerceAtLeast(0L)).apply()
+        }
+        val alimony = totalAlimony
+        val newMoney = (money.toLong() - paidFromCash).coerceAtLeast(0L).toInt()
 
         save.edit()
             .putString("kt_ex_partner_name", partnerName)
@@ -361,6 +376,25 @@ object MatrimonyDramaManager {
     fun applyAnnualRomanceUpdate(save: SharedPreferences, currentMoney: Int): AnnualTickResult {
         val partner = save.getString("kt_partner_name", "") ?: ""
         if (partner.isEmpty()) return AnnualTickResult(currentMoney, null)
+
+        val newPartnerAge = save.getInt("kt_partner_age", save.getInt("age", 25)) + 1
+        save.edit().putInt("kt_partner_age", newPartnerAge).apply()
+
+        // Realistic partner old-age mortality (widowhood)
+        if (newPartnerAge >= 82 && Random.nextInt(100) < ((newPartnerAge - 80) * 4)) {
+            val wasMarried = save.getBoolean("family_married", false)
+            save.edit()
+                .putString("kt_partner_name", "")
+                .putBoolean("family_married", false)
+                .putString("family_spouse_name", "")
+                .putString("family_spouse_status", "Widowed")
+                .apply()
+            val role = if (wasMarried) "spouse" else "partner"
+            return AnnualTickResult(
+                currentMoney,
+                "🕯️ Your beloved $role $partner passed away peacefully at age $newPartnerAge."
+            )
+        }
 
         val bond = save.getInt("kt_partner_bond", 70)
         val craziness = save.getInt("kt_partner_craziness", 35)

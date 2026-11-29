@@ -1,8 +1,11 @@
 package com.desilife.app.engine
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.SharedPreferences
+import com.desilife.app.core.DesiWorldSync
+import com.desilife.app.ui.DesiDialogChoice
+import com.desilife.app.ui.DesiSoundFX
+import com.desilife.app.ui.DesiTheme
 import kotlin.math.roundToLong
 import kotlin.random.Random
 
@@ -12,8 +15,8 @@ object FameCreatorManager {
         fun onUpdate(newMoney: Int, newHappiness: Int, eventText: String)
     }
 
-    private val PLATFORMS = arrayOf("Instagram", "YouTube", "X")
-    private val CONTENT_TYPES = arrayOf(
+    private val PLATFORMS = listOf("Instagram", "YouTube", "X")
+    private val CONTENT_TYPES = listOf(
         "Stand-up Comedy / Desi Reel",
         "BGMI / Gaming Stream",
         "Cricket Match Breakdown",
@@ -30,8 +33,13 @@ object FameCreatorManager {
         happiness: Int,
         callback: FameCallback
     ) {
+        if (DesiWorldSync.isJailed(save)) {
+            DesiSoundFX.alert()
+            DesiTheme.showInfoSheet(activity, "⛓️ Restricted in Central Jail", "No phones, creator shoots, or live tours allowed inside Central Jail!")
+            return
+        }
         if (age < 13) {
-            showAlert(activity, "🎬 Fame & Creator Studio", "Creator accounts unlock at age 13.")
+            DesiTheme.showInfoSheet(activity, "🎬 Fame & Creator Studio", "Creator accounts unlock at age 13.")
             return
         }
 
@@ -46,33 +54,30 @@ object FameCreatorManager {
             return "$v $unit$verified"
         }
 
-        val statusSummary =
-            "Fame: $fame%  •  Looks: ${DesiLifeProfile.getLooks(save)}%\n" +
-                "Instagram: ${fmt(ig, "followers")}\n" +
-                "YouTube: ${fmt(yt, "subs")}\n" +
-                "X: ${fmt(x, "followers")}"
+        val sub = "Fame: $fame% • Looks: ${DesiLifeProfile.getLooks(save)}%\nIG: ${fmt(ig, "fol")} • YT: ${fmt(yt, "subs")} • X: ${fmt(x, "fol")}"
 
-        val options = arrayOf(
-            "📱 Join Social Platform",
-            "🎥 Post Reel / Video / Stream",
-            "🤝 Sign ₹ Brand Sponsorship Deal",
-            "🎤 Host Live Show / Podcast Tour (40%+ Fame)",
-            "📸 PR Shoot & Makeover (₹15,000)"
-        )
-
-        AlertDialog.Builder(activity)
-            .setTitle("🎬 Fame & Creator Studio")
-            .setItems(arrayOf(statusSummary) + options) { _, which ->
-                when (which) {
-                    1 -> showJoinPlatformDialog(activity, save, money, happiness, callback)
-                    2 -> showPostContentDialog(activity, save, money, happiness, callback)
-                    3 -> handleBrandDeal(activity, save, money, happiness, callback)
-                    4 -> handleLiveShow(activity, save, money, happiness, callback)
-                    5 -> handlePrShoot(activity, save, money, happiness, callback)
+        DesiTheme.showChoiceSheet(
+            activity,
+            "🎬 FAME & CREATOR STUDIO",
+            sub,
+            listOf(
+                DesiDialogChoice("📱", "Join Social Platform", "Launch on Instagram, YouTube, or X") {
+                    showJoinPlatformDialog(activity, save, money, happiness, callback)
+                },
+                DesiDialogChoice("🎥", "Post Reel / Video / Stream", "Go viral, earn Blue Tick ✓ & AdSense ₹ (6/yr)") {
+                    showPostContentDialog(activity, save, money, happiness, callback)
+                },
+                DesiDialogChoice("🤝", "Sign ₹ Brand Sponsorship Deal", "Unlocks at 20,000 followers or 20% Fame") {
+                    handleBrandDeal(activity, save, money, happiness, callback)
+                },
+                DesiDialogChoice("🎤", "Host Live Show / Comedy Tour", "Unlocks at 40%+ Fame — huge ticket payouts!") {
+                    handleLiveShow(activity, save, money, happiness, callback)
+                },
+                DesiDialogChoice("📸", "PR Shoot & Styling Makeover (₹15,000)", "Looks +4–9%, Fame +2–5%, Happiness +6%") {
+                    handlePrShoot(activity, save, money, happiness, callback)
                 }
-            }
-            .setNegativeButton("Close", null)
-            .show()
+            )
+        )
     }
 
     private fun showJoinPlatformDialog(
@@ -82,21 +87,20 @@ object FameCreatorManager {
         happiness: Int,
         callback: FameCallback
     ) {
-        AlertDialog.Builder(activity)
-            .setTitle("Join a Platform")
-            .setItems(PLATFORMS) { _, i ->
-                val p = PLATFORMS[i]
-                val key = "kt_followers_$p"
-                if (save.getLong(key, -1L) >= 0L) {
-                    showAlert(activity, "Already Joined", "You already have an active $p account.")
+        val choices = PLATFORMS.map { p ->
+            val joined = save.getLong("kt_followers_$p", -1L) >= 0L
+            DesiDialogChoice("📱", p, if (joined) "Already active ✓" else "Create your official $p creator channel") {
+                if (joined) {
+                    DesiTheme.showInfoSheet(activity, "Already Joined", "You already have an active $p account.")
                 } else {
-                    save.edit().putLong(key, 15L).apply()
+                    save.edit().putLong("kt_followers_$p", 15L).apply()
                     val msg = "Launched your $p creator account!"
                     callback.onUpdate(money, (happiness + 3).coerceAtMost(100), msg)
-                    showAlert(activity, "Account Ready", msg)
+                    DesiTheme.showInfoSheet(activity, "📱 Account Ready", msg)
                 }
             }
-            .show()
+        }
+        DesiTheme.showChoiceSheet(activity, "📱 JOIN A PLATFORM", "Choose where to grow your Indian audience", choices)
     }
 
     private fun showPostContentDialog(
@@ -106,24 +110,22 @@ object FameCreatorManager {
         happiness: Int,
         callback: FameCallback
     ) {
-        val active = PLATFORMS.filter { save.getLong("kt_followers_$it", -1L) >= 0L }.toTypedArray()
+        val active = PLATFORMS.filter { save.getLong("kt_followers_$it", -1L) >= 0L }
         if (active.isEmpty()) {
-            showAlert(activity, "No Account", "Join Instagram, YouTube, or X first.")
+            DesiTheme.showInfoSheet(activity, "No Account Yet", "Join Instagram, YouTube, or X first!")
             return
         }
-
-        AlertDialog.Builder(activity)
-            .setTitle("Choose Platform")
-            .setItems(active) { _, pIdx ->
-                val platform = active[pIdx]
-                AlertDialog.Builder(activity)
-                    .setTitle("Choose Content Style")
-                    .setItems(CONTENT_TYPES) { _, cIdx ->
-                        publishPost(activity, save, platform, CONTENT_TYPES[cIdx], money, happiness, callback)
+        val pChoices = active.map { platform ->
+            DesiDialogChoice("🎥", "Post on $platform", "Followers: ${save.getLong("kt_followers_$platform", 0L)}") {
+                val cChoices = CONTENT_TYPES.map { ct ->
+                    DesiDialogChoice("✨", ct, "Publish to your $platform audience") {
+                        publishPost(activity, save, platform, ct, money, happiness, callback)
                     }
-                    .show()
+                }
+                DesiTheme.showChoiceSheet(activity, "🎥 CONTENT STYLE ($platform)", "Pick what to upload today", cChoices)
             }
-            .show()
+        }
+        DesiTheme.showChoiceSheet(activity, "🎥 CHOOSE PLATFORM", "Where do you want to publish?", pChoices)
     }
 
     private fun publishPost(
@@ -137,7 +139,7 @@ object FameCreatorManager {
     ) {
         val postsThisYear = save.getInt("kt_posts_this_year", 0)
         if (postsThisYear >= 6) {
-            showAlert(activity, "Creator Burnout", "You already posted 6 times this year. Age up to refresh audience reach.")
+            DesiTheme.showInfoSheet(activity, "Creator Burnout", "You already posted 6 times this year. Age up to refresh audience reach.")
             return
         }
         save.edit().putInt("kt_posts_this_year", postsThisYear + 1).apply()
@@ -159,7 +161,7 @@ object FameCreatorManager {
             DesiLifeProfile.adjustStat(save, "kt_karma", -8)
             val msg = "Your hot take on $platform sparked backlash! Lost $lost followers."
             callback.onUpdate(money, (happiness - 8).coerceAtLeast(0), msg)
-            showAlert(activity, "Online Backlash!", msg)
+            DesiTheme.showInfoSheet(activity, "😬 Online Backlash!", msg)
             return
         }
 
@@ -196,7 +198,7 @@ object FameCreatorManager {
         }
 
         callback.onUpdate(newMoney, (happiness + if (wentViral) 8 else 2).coerceAtMost(100), msg)
-        showAlert(activity, if (wentViral) "Viral Hit!" else "Content Posted", msg)
+        DesiTheme.showInfoSheet(activity, if (wentViral) "🔥 Viral Hit!" else "🎥 Content Posted", msg)
     }
 
     private fun handleBrandDeal(
@@ -207,18 +209,15 @@ object FameCreatorManager {
         callback: FameCallback
     ) {
         if (save.getBoolean("kt_brand_deal_this_year", false)) {
-            showAlert(activity, "Already Signed", "You already completed a major sponsorship deal this year.")
+            DesiTheme.showInfoSheet(activity, "Already Signed", "You already completed a major sponsorship deal this year.")
             return
         }
-
         val totalFollowers = PLATFORMS.sumOf { save.getLong("kt_followers_$it", 0L).coerceAtLeast(0L) }
         val fame = DesiLifeProfile.getFame(save)
-
         if (totalFollowers < 20_000L && fame < 20) {
-            showAlert(activity, "Not Eligible", "Grow to 20,000 total followers or 20% Fame to unlock ₹ brand deals.")
+            DesiTheme.showInfoSheet(activity, "Not Eligible", "Grow to 20,000 total followers or 20% Fame to unlock ₹ brand deals.")
             return
         }
-
         val payout = ((totalFollowers * 0.42) + (fame * 28_000L)).roundToLong()
             .coerceIn(15_000L, 45_00_000L).toInt()
         save.edit().putBoolean("kt_brand_deal_this_year", true).apply()
@@ -232,9 +231,8 @@ object FameCreatorManager {
             DesiLifeProfile.adjustStat(save, "kt_fame", 4)
             "Signed a brand sponsorship deal worth ${DesiLifeProfile.formatInr(payout.toLong())}!"
         }
-
         callback.onUpdate(newMoney, (happiness + 5).coerceAtMost(100), msg)
-        showAlert(activity, "Brand Sponsorship", msg)
+        DesiTheme.showInfoSheet(activity, "🤝 Brand Sponsorship", msg)
     }
 
     private fun handleLiveShow(
@@ -246,15 +244,14 @@ object FameCreatorManager {
     ) {
         val fame = DesiLifeProfile.getFame(save)
         if (fame < 40) {
-            showAlert(activity, "More Fame Needed", "Reach at least 40% Fame to sell tickets for a live show tour.")
+            DesiTheme.showInfoSheet(activity, "More Fame Needed", "Reach at least 40% Fame to sell tickets for a live show tour.")
             return
         }
         if (save.getBoolean("kt_tour_this_year", false)) {
-            showAlert(activity, "Tour Complete", "You already toured major Indian cities this year.")
+            DesiTheme.showInfoSheet(activity, "Tour Complete", "You already toured major Indian cities this year.")
             return
         }
         save.edit().putBoolean("kt_tour_this_year", true).apply()
-
         val ticketIncome = (fame * 18_000L + Random.nextInt(50_000, 3_50_000))
             .coerceAtMost(30_00_000L).toInt()
         val newMoney = (money.toLong() + ticketIncome).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
@@ -262,7 +259,7 @@ object FameCreatorManager {
 
         val msg = "Sold out live shows across Bengaluru, Mumbai & Delhi! Earned ${DesiLifeProfile.formatInr(ticketIncome.toLong())}."
         callback.onUpdate(newMoney, (happiness + 9).coerceAtMost(100), msg)
-        showAlert(activity, "Sold-Out Tour!", msg)
+        DesiTheme.showInfoSheet(activity, "🎤 Sold-Out Tour!", msg)
     }
 
     private fun handlePrShoot(
@@ -274,14 +271,14 @@ object FameCreatorManager {
     ) {
         val cost = 15_000
         if (money < cost) {
-            showAlert(activity, "Not Enough Cash", "You need ₹15,000 for a professional PR shoot & styling makeover.")
+            DesiTheme.showInfoSheet(activity, "Not Enough Cash", "You need ₹15,000 for a professional PR shoot & styling makeover.")
             return
         }
         DesiLifeProfile.adjustStat(save, "kt_looks", Random.nextInt(4, 10))
         DesiLifeProfile.adjustStat(save, "kt_fame", Random.nextInt(2, 6))
         val msg = "Invested ₹15,000 in a PR photoshoot & grooming makeover. Looks and Fame increased!"
         callback.onUpdate(money - cost, (happiness + 6).coerceAtMost(100), msg)
-        showAlert(activity, "Glow Up!", msg)
+        DesiTheme.showInfoSheet(activity, "📸 Glow Up!", msg)
     }
 
     @JvmStatic
@@ -307,13 +304,5 @@ object FameCreatorManager {
             )
         }
         return AnnualTickResult(currentMoney, null)
-    }
-
-    private fun showAlert(activity: Activity, title: String, msg: String) {
-        AlertDialog.Builder(activity)
-            .setTitle(title)
-            .setMessage(msg)
-            .setPositiveButton("OK", null)
-            .show()
     }
 }

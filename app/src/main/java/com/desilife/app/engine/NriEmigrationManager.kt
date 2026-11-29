@@ -1,8 +1,11 @@
 package com.desilife.app.engine
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.SharedPreferences
+import com.desilife.app.core.DesiWorldSync
+import com.desilife.app.ui.DesiDialogChoice
+import com.desilife.app.ui.DesiSoundFX
+import com.desilife.app.ui.DesiTheme
 import kotlin.random.Random
 
 object NriEmigrationManager {
@@ -40,8 +43,13 @@ object NriEmigrationManager {
         degreeCompleted: Boolean,
         callback: NriCallback
     ) {
+        if (DesiWorldSync.isJailed(save)) {
+            DesiSoundFX.alert()
+            DesiTheme.showInfoSheet(activity, "⛓️ Passport Impounded", "You cannot apply for visas or leave India while in Central Jail!")
+            return
+        }
         if (age < 18) {
-            showAlert(activity, "✈️ NRI & Global Migration", "Emigration and international work visas unlock at age 18.")
+            DesiTheme.showInfoSheet(activity, "✈️ NRI & Global Migration", "Emigration and international work visas unlock at age 18.")
             return
         }
 
@@ -51,55 +59,50 @@ object NriEmigrationManager {
         val hasPr = save.getBoolean("kt_has_pr", false)
 
         if (!isNri) {
-            val items = DESTINATIONS.map {
-                "${it.country} — Visa & Flight: ${DesiLifeProfile.formatInr(it.visaFeeInr.toLong())} (Min Intel ${it.minIntel})"
-            }.toTypedArray()
-
-            AlertDialog.Builder(activity)
-                .setTitle("✈️ Apply for Work Visa / Emigrate")
-                .setItems(items) { _, idx ->
-                    attemptEmigration(
-                        activity, save, DESTINATIONS[idx], money, intelligence, happiness, degreeCompleted, callback
-                    )
+            val choices = DESTINATIONS.map { dest ->
+                DesiDialogChoice(
+                    "✈️",
+                    dest.country,
+                    "Visa & Flight: ${DesiLifeProfile.formatInr(dest.visaFeeInr.toLong())} • Forex Bonus: +${DesiLifeProfile.formatInr(dest.annualBonusInr.toLong())}/yr (Min Intel ${dest.minIntel})"
+                ) {
+                    attemptEmigration(activity, save, dest, money, intelligence, happiness, degreeCompleted, callback)
                 }
-                .setNegativeButton("Close", null)
-                .show()
-        } else {
-            val statusLine = "Living in $country ($yearsAbroad yrs)" +
-                if (hasPr) " • PR / Citizenship Granted ✓" else " • On Work Visa (PR at 5 yrs)"
-            val options = arrayOf(
-                statusLine,
-                "💸 Send Remittance Home to India (₹50,000)",
-                "🇮🇳 Return to India (Swades Homecoming)"
+            }
+            DesiTheme.showChoiceSheet(
+                activity,
+                "✈️ APPLY FOR WORK VISA / EMIGRATE",
+                "Degree, high Smarts & Coding Talent boost visa approval odds!",
+                choices
             )
-
-            AlertDialog.Builder(activity)
-                .setTitle("✈️ NRI Life — $country")
-                .setItems(options) { _, which ->
-                    when (which) {
-                        1 -> {
-                            if (money < 50_000) {
-                                showAlert(activity, "Insufficient Funds", "You need ₹50,000 cash to send a family remittance.")
-                            } else {
-                                DesiLifeProfile.adjustStat(save, "kt_karma", 6)
-                                val msg = "Sent ₹50,000 remittance home to family in India (+Karma, +Happiness)."
-                                callback.onUpdate(money - 50_000, (happiness + 6).coerceAtMost(100), msg)
-                                showAlert(activity, "Remittance Sent", msg)
-                            }
+        } else {
+            val statusSub = "Living in $country ($yearsAbroad yrs)" +
+                if (hasPr) " • Permanent Residency Granted ✓" else " • Work Visa (PR unlocks at 5 yrs)"
+            DesiTheme.showChoiceSheet(
+                activity,
+                "✈️ NRI LIFE — $country",
+                statusSub,
+                listOf(
+                    DesiDialogChoice("💸", "Send Remittance Home to India (₹50,000)", "Karma +6%, Happiness +6%") {
+                        if (money < 50_000) {
+                            DesiTheme.showInfoSheet(activity, "Insufficient Funds", "You need ₹50,000 cash to send a family remittance.")
+                        } else {
+                            DesiLifeProfile.adjustStat(save, "kt_karma", 6)
+                            val msg = "Sent ₹50,000 remittance home to family in India (+Karma, +Happiness)."
+                            callback.onUpdate(money - 50_000, (happiness + 6).coerceAtMost(100), msg)
+                            DesiTheme.showInfoSheet(activity, "💸 Remittance Sent", msg)
                         }
-                        2 -> {
-                            save.edit()
-                                .putString("kt_country", "India")
-                                .putBoolean("kt_is_nri", false)
-                                .apply()
-                            val msg = "Moved back home to India after $yearsAbroad years in $country."
-                            callback.onUpdate(money, (happiness + 8).coerceAtMost(100), msg)
-                            showAlert(activity, "Welcome Home!", msg)
-                        }
+                    },
+                    DesiDialogChoice("🇮🇳", "Return to India (Swades Homecoming)", "Move back home after $yearsAbroad years abroad") {
+                        save.edit()
+                            .putString("kt_country", "India")
+                            .putBoolean("kt_is_nri", false)
+                            .apply()
+                        val msg = "Moved back home to India after $yearsAbroad years in $country."
+                        callback.onUpdate(money, (happiness + 8).coerceAtMost(100), msg)
+                        DesiTheme.showInfoSheet(activity, "🇮🇳 Welcome Home!", msg)
                     }
-                }
-                .setNegativeButton("Close", null)
-                .show()
+                )
+            )
         }
     }
 
@@ -114,19 +117,18 @@ object NriEmigrationManager {
         callback: NriCallback
     ) {
         if (money < dest.visaFeeInr) {
-            showAlert(
+            DesiTheme.showInfoSheet(
                 activity,
                 "Insufficient Cash",
                 "Relocating to ${dest.country} requires ${DesiLifeProfile.formatInr(dest.visaFeeInr.toLong())}."
             )
             return
         }
-
         if (save.getBoolean("criminal_record", false)) {
-            showAlert(
+            DesiTheme.showInfoSheet(
                 activity,
-                "Visa Rejected",
-                "Your criminal record caused ${dest.country} immigration to reject your visa application."
+                "🚨 Visa Rejected",
+                "Your criminal record caused ${dest.country} immigration to reject your visa. Clear your record at the High Court Hub first!"
             )
             return
         }
@@ -151,11 +153,11 @@ object NriEmigrationManager {
 
             val msg = "✈️ Visa Approved! You relocated to ${dest.country} as an NRI."
             callback.onUpdate(newMoney, (happiness + 12).coerceAtMost(100), msg)
-            showAlert(activity, "Visa Approved!", msg)
+            DesiTheme.showInfoSheet(activity, "✈️ Visa Approved!", msg)
         } else {
             val msg = "Your visa application for ${dest.country} was rejected (non-refundable fees: ${DesiLifeProfile.formatInr(dest.visaFeeInr.toLong())})."
             callback.onUpdate(newMoney, (happiness - 6).coerceAtLeast(0), msg)
-            showAlert(activity, "Visa Rejected", msg)
+            DesiTheme.showInfoSheet(activity, "Visa Rejected", msg)
         }
     }
 
@@ -181,13 +183,5 @@ object NriEmigrationManager {
             updatedMoney,
             "NRI forex savings bonus in $country: +${DesiLifeProfile.formatInr(bonus.toLong())}.$prMsg"
         )
-    }
-
-    private fun showAlert(activity: Activity, title: String, msg: String) {
-        AlertDialog.Builder(activity)
-            .setTitle(title)
-            .setMessage(msg)
-            .setPositiveButton("OK", null)
-            .show()
     }
 }

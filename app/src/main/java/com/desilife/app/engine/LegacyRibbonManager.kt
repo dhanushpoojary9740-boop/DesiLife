@@ -1,16 +1,28 @@
 package com.desilife.app.engine
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.view.Gravity
+import android.view.Window
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Toast
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
+import com.desilife.app.core.DesiFighterMode
 import com.desilife.app.core.DesiPhilanthropyTrust
 import com.desilife.app.core.DesiSpaceAgency
+import com.desilife.app.core.DesiSpyAgency
 import com.desilife.app.core.DesiStartupTank
 import com.desilife.app.core.DesiWorldSync
+import com.desilife.app.ui.DesiDialogChoice
+import com.desilife.app.ui.DesiPremiumFx
+import com.desilife.app.ui.DesiTheme
+import com.desilife.app.ui.LiveAnimations
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import kotlin.random.Random
 
 object LegacyRibbonManager {
@@ -63,38 +75,32 @@ object LegacyRibbonManager {
         val mode = save.getString("kt_will_mode", "SPLIT_EQUALLY") ?: "SPLIT_EQUALLY"
         val chosen = save.getString("kt_chosen_heir", "") ?: ""
         val children = parseChildren(save)
+        val grandkids = save.getInt("kt_grandchildren_count", 0)
 
-        val options = arrayOf(
-            "📜 Edit Last Will & Testament ($mode)",
-            "🏆 View Ribbons & Hall of Fame",
-            "👨‍👩‍👧 View Eligible Heirs (${children.size})"
-        )
-
-        AlertDialog.Builder(activity)
-            .setTitle("📜 Legacy, Will & Hall of Fame")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> openWillDialog(activity, save)
-                    1 -> showHallOfFameDialog(activity)
-                    2 -> {
-                        val msg = if (children.isEmpty()) {
-                            "You have no children yet. Marry and start a family to continue your lineage across generations!"
-                        } else {
-                            "Current Will Mode: $mode" +
-                                (if (mode == "SOLE_HEIR" && chosen.isNotEmpty()) " (Sole Heir: $chosen)" else "") +
-                                "\n\nHeirs:\n" +
-                                children.joinToString("\n") { "• ${it.name} (Age ${it.age})" }
-                        }
-                        AlertDialog.Builder(activity)
-                            .setTitle("Family Heirs")
-                            .setMessage(msg)
-                            .setPositiveButton("OK", null)
-                            .show()
+        DesiTheme.showChoiceSheet(
+            activity,
+            "📜 LEGACY, WILL & HALL OF FAME",
+            "Will Mode: $mode • Children: ${children.size} • Grandchildren: $grandkids",
+            listOf(
+                DesiDialogChoice("📜", "Edit Last Will & Testament", "Current setting: $mode") {
+                    openWillDialog(activity, save)
+                },
+                DesiDialogChoice("🏆", "View Ribbons & Hall of Fame", "See every completed generation & unlocked Ribbon") {
+                    showHallOfFameDialog(activity)
+                },
+                DesiDialogChoice("👨‍👩‍👧", "View Eligible Heirs (${children.size})", "Heirs inherit cash, Trust FDs & physical Heirlooms") {
+                    val msg = if (children.isEmpty()) {
+                        "You have no children yet. Start a family in the Family Household studio to continue your Dynasty!"
+                    } else {
+                        "Current Will Mode: $mode" +
+                            (if (mode == "SOLE_HEIR" && chosen.isNotEmpty()) " (Sole Heir: $chosen)" else "") +
+                            "\nGrandchildren: $grandkids\n\nEligible Heirs:\n" +
+                            children.joinToString("\n") { "• ${it.name} (Age ${it.age})" }
                     }
+                    DesiTheme.showInfoSheet(activity, "👨‍👩‍👧 Family Heirs & Lineage", msg)
                 }
-            }
-            .setNegativeButton("Close", null)
-            .show()
+            )
+        )
     }
 
     @JvmStatic
@@ -103,46 +109,38 @@ object LegacyRibbonManager {
         val currentHeir = save.getString("kt_chosen_heir", "") ?: ""
         val children = parseChildren(save)
 
-        val options = arrayOf(
-            "Split Estate Equally Among Children",
-            "Leave Entire Estate to One Child",
-            "Donate Entire Estate to Charity (+Karma)"
-        )
-
-        AlertDialog.Builder(activity)
-            .setTitle("📜 Last Will (Current: $currentMode)")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> {
-                        save.edit().putString("kt_will_mode", "SPLIT_EQUALLY").apply()
-                        Toast.makeText(activity, "Will updated: Split equally.", Toast.LENGTH_SHORT).show()
-                    }
-                    1 -> {
-                        if (children.isEmpty()) {
-                            Toast.makeText(activity, "You do not have any children yet.", Toast.LENGTH_SHORT).show()
-                        } else {
-                            val names = children.map { "${it.name} (Age ${it.age})" }.toTypedArray()
-                            AlertDialog.Builder(activity)
-                                .setTitle("Select Sole Heir (Current: $currentHeir)")
-                                .setItems(names) { _, idx ->
-                                    save.edit()
-                                        .putString("kt_will_mode", "SOLE_HEIR")
-                                        .putString("kt_chosen_heir", children[idx].name)
-                                        .apply()
-                                    Toast.makeText(activity, "Sole heir set to ${children[idx].name}.", Toast.LENGTH_SHORT).show()
-                                }
-                                .show()
+        DesiTheme.showChoiceSheet(
+            activity,
+            "📜 LAST WILL & TESTAMENT",
+            "Current setting: $currentMode",
+            listOf(
+                DesiDialogChoice("⚖️", "Split Estate Equally Among Children", "Fair share of net worth + physical heirlooms") {
+                    save.edit().putString("kt_will_mode", "SPLIT_EQUALLY").apply()
+                    Toast.makeText(activity, "Will updated: Split equally.", Toast.LENGTH_SHORT).show()
+                },
+                DesiDialogChoice("👑", "Leave Entire Estate to One Sole Heir", if (currentHeir.isNotEmpty()) "Current sole heir: $currentHeir" else "Give 100% of your empire to one child") {
+                    if (children.isEmpty()) {
+                        DesiTheme.showInfoSheet(activity, "No Children Yet", "Welcome or adopt a child first before naming a sole heir.")
+                    } else {
+                        val heirChoices = children.map { ch ->
+                            DesiDialogChoice("👑", "${ch.name} (Age ${ch.age})", "Name ${ch.name} as 100% sole heir") {
+                                save.edit()
+                                    .putString("kt_will_mode", "SOLE_HEIR")
+                                    .putString("kt_chosen_heir", ch.name)
+                                    .apply()
+                                Toast.makeText(activity, "Sole heir set to ${ch.name}.", Toast.LENGTH_SHORT).show()
+                            }
                         }
+                        DesiTheme.showChoiceSheet(activity, "👑 SELECT SOLE HEIR", "Who inherits 100% of your Bharat empire?", heirChoices)
                     }
-                    2 -> {
-                        save.edit().putString("kt_will_mode", "CHARITY").apply()
-                        DesiLifeProfile.adjustStat(save, "kt_karma", 10)
-                        Toast.makeText(activity, "Will updated: Estate pledged to charity (+Karma).", Toast.LENGTH_SHORT).show()
-                    }
+                },
+                DesiDialogChoice("🪷", "Donate Entire Estate to Charity", "Karma +10% — children start fresh on their own") {
+                    save.edit().putString("kt_will_mode", "CHARITY").apply()
+                    DesiLifeProfile.adjustStat(save, "kt_karma", 10)
+                    Toast.makeText(activity, "Will updated: Estate pledged to charity (+Karma).", Toast.LENGTH_SHORT).show()
                 }
-            }
-            .setNegativeButton("Close", null)
-            .show()
+            )
+        )
     }
 
     @JvmStatic
@@ -173,6 +171,8 @@ object LegacyRibbonManager {
         val polLevel = save.getInt("kt_pol_level", 0)
         val electionWins = save.getInt("political_election_wins", 0)
         val isroRank = DesiSpaceAgency.getRank(save)
+        val spyRank = DesiSpyAgency.getRank(save)
+        val fightBelts = DesiFighterMode.getBelts(save)
         val startupValL = DesiStartupTank.getValuationLakhs(save)
         val cinemaTier = save.getInt("kt_cinema_tier", 0)
         val cinemaBoCr = save.getLong("kt_cinema_total_bo_cr", 0L)
@@ -190,6 +190,8 @@ object LegacyRibbonManager {
             polLevel >= 5 -> "🇮🇳 Prime Minister" to "Led Bharat from the highest office in the land."
             donated >= 5_00_00_000L -> "🇮🇳 Bharat Ratna Icon" to "Transformed millions of lives through selfless philanthropy."
             isroRank >= 3 -> "🛰️ ISRO Space Legend" to "Carried the Tricolour beyond Earth's horizon."
+            spyRank >= 4 -> "🕵️ RAW Master Spy" to "Protected India from the shadows with top-secret precision."
+            fightBelts >= 2 -> "🥊 World Fight Champion" to "Dominated Kushti, Kabaddi & the World MMA Octagon."
             startupValL >= 10_000L || (bizCount >= 2 && peak >= 10_00_00_000L) -> "🦄 Unicorn Founder" to "Built a ₹100 Cr+ Indian startup empire."
             mafiaRank >= 4 -> "♛ Underworld Don" to "Ruled the coastal syndicate from the shadows."
             cricketLv >= 3 -> "🏏 Cricket Legend" to "Dazzled stadiums from IPL Mega Auctions to Team India."
@@ -227,6 +229,7 @@ object LegacyRibbonManager {
         val willMode = save.getString("kt_will_mode", "SPLIT_EQUALLY") ?: "SPLIT_EQUALLY"
         val chosenHeir = save.getString("kt_chosen_heir", "") ?: ""
         val children = parseChildren(save)
+        val grandkids = save.getInt("kt_grandchildren_count", 0)
 
         val (ribbonTitle, ribbonDesc) = evaluateRibbon(activity, save, age, cash)
         recordToHallOfFame(
@@ -241,63 +244,103 @@ object LegacyRibbonManager {
             append("$ribbonDesc\n\n")
             append("Generation: #$generation\n")
             append("Peak Net Worth: ${DesiLifeProfile.formatInr(peak)}\n")
-            append("Final Estate: ${DesiLifeProfile.formatInr(netWorth)}")
+            append("Final Unified Estate: ${DesiLifeProfile.formatInr(netWorth)}\n")
+            if (grandkids > 0) append("Grandchildren Left Behind: $grandkids")
         }
 
-        val builder = AlertDialog.Builder(activity)
-            .setTitle("🕯️ End of Life — Legacy Summary")
-            .setMessage(summary)
-            .setCancelable(false)
-            .setNegativeButton("Start New Life") { _, _ ->
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setCancelable(false)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = DesiTheme.rounded(DesiTheme.BG_SURFACE, 24, activity, strokeColor = DesiTheme.GOLD, strokeDp = 2)
+            setPadding(DesiTheme.dp(activity, 20), DesiTheme.dp(activity, 20), DesiTheme.dp(activity, 20), DesiTheme.dp(activity, 18))
+
+            addView(DesiTheme.pill(activity, "🕯️ END OF LIFE — LEGACY SUMMARY", DesiTheme.BG_CARD_ALT, DesiTheme.GOLD, strokeColor = DesiTheme.BORDER_GOLD))
+
+            addView(DesiTheme.label(activity, ribbonTitle, 21f, DesiTheme.GOLD, bold = true, gravity = Gravity.CENTER).apply {
+                setPadding(0, DesiTheme.dp(activity, 12), 0, DesiTheme.dp(activity, 4))
+            })
+
+            val scroll = ScrollView(activity).apply {
+                val body = DesiTheme.label(activity, summary, 13.5f, DesiTheme.TEXT_PRIMARY, gravity = Gravity.CENTER).apply {
+                    setLineSpacing(4f, 1.15f)
+                    setPadding(0, DesiTheme.dp(activity, 8), 0, DesiTheme.dp(activity, 16))
+                }
+                addView(body)
+            }
+            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+            if (children.isNotEmpty()) {
+                val contBtn = DesiTheme.primaryButton(activity, "👑  CONTINUE AS CHILD (GEN #${generation + 1})") {
+                    dialog.dismiss()
+                    val heirChoices = children.map { heir ->
+                        DesiDialogChoice("👑", "${heir.name} (Age ${heir.age})", "Inherit physical heirlooms, cash & Trust FD") {
+                            val keepsHeirlooms = when (willMode) {
+                                "CHARITY" -> false
+                                "SOLE_HEIR" -> chosenHeir == heir.name
+                                else -> true
+                            }
+                            val heirlooms = if (keepsHeirlooms) DesiWorldSync.captureHeirloomBundle(save) else null
+
+                            val inheritedLong = when (willMode) {
+                                "CHARITY" -> 0L
+                                "SOLE_HEIR" -> if (chosenHeir == heir.name) netWorth.coerceAtLeast(0L) else 0L
+                                else -> (netWorth.coerceAtLeast(0L) / children.size)
+                            }
+                            val liquidLong = (inheritedLong - (heirlooms?.estimatedValueInr ?: 0L)).coerceAtLeast(0L)
+                            val cashCap = 1_50_00_00_000L
+                            val inheritedCash = minOf(liquidLong, cashCap).toInt()
+                            val overflowFd = (liquidLong - inheritedCash.toLong()).coerceAtLeast(0L)
+
+                            val childIntel = ((intelligence * 0.5) + Random.nextInt(25, 55)).toInt().coerceIn(25, 100)
+                            val childTalent = if (Random.nextInt(100) < 40) talent else SpecialTalent.entries.random()
+
+                            DesiWorldSync.stageInheritance(heirlooms, overflowFd)
+                            callbacks.onResetAllGamePrefs()
+                            callbacks.onStartNextGeneration(
+                                childName = heir.name,
+                                childAge = heir.age,
+                                inheritedCash = inheritedCash,
+                                newIntelligence = childIntel,
+                                nextGeneration = generation + 1,
+                                inheritedTalent = childTalent,
+                                parentName = playerName
+                            )
+                        }
+                    }
+                    DesiTheme.showChoiceSheet(
+                        activity,
+                        "👑 CHOOSE HEIR FOR GENERATION #${generation + 1}",
+                        "Your lineage, physical heirlooms & wealth continue!",
+                        heirChoices
+                    )
+                }
+                addView(contBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    setMargins(0, 0, 0, DesiTheme.dp(activity, 8))
+                })
+            }
+
+            val freshBtn = DesiTheme.secondaryButton(activity, "✦  START A BRAND-NEW LIFE") {
+                dialog.dismiss()
                 callbacks.onStartFreshLife()
             }
-
-        if (children.isNotEmpty()) {
-            builder.setPositiveButton("Continue as Child") { _, _ ->
-                val labels = children.map { "${it.name} (Age ${it.age})" }.toTypedArray()
-                AlertDialog.Builder(activity)
-                    .setTitle("Choose Heir for Generation #${generation + 1}")
-                    .setCancelable(false)
-                    .setItems(labels) { _, idx ->
-                        val heir = children[idx]
-                        val keepsHeirlooms = when (willMode) {
-                            "CHARITY" -> false
-                            "SOLE_HEIR" -> chosenHeir == heir.name
-                            else -> true
-                        }
-                        val heirlooms = if (keepsHeirlooms) DesiWorldSync.captureHeirloomBundle(save) else null
-
-                        val inheritedLong = when (willMode) {
-                            "CHARITY" -> 0L
-                            "SOLE_HEIR" -> if (chosenHeir == heir.name) netWorth.coerceAtLeast(0L) else 0L
-                            else -> (netWorth.coerceAtLeast(0L) / children.size)
-                        }
-                        // Subtract physical heirloom value from liquid cash share so net worth isn't doubled!
-                        val liquidLong = (inheritedLong - (heirlooms?.estimatedValueInr ?: 0L)).coerceAtLeast(0L)
-                        val cashCap = 1_50_00_00_000L // Up to ₹150 Cr liquid cash; remainder swept to heir's 7.2% FD!
-                        val inheritedCash = minOf(liquidLong, cashCap).toInt()
-                        val overflowFd = (liquidLong - inheritedCash.toLong()).coerceAtLeast(0L)
-
-                        val childIntel = ((intelligence * 0.5) + Random.nextInt(25, 55)).toInt().coerceIn(25, 100)
-                        val childTalent = if (Random.nextInt(100) < 40) talent else SpecialTalent.entries.random()
-
-                        DesiWorldSync.stageInheritance(heirlooms, overflowFd)
-                        callbacks.onResetAllGamePrefs()
-                        callbacks.onStartNextGeneration(
-                            childName = heir.name,
-                            childAge = heir.age,
-                            inheritedCash = inheritedCash,
-                            newIntelligence = childIntel,
-                            nextGeneration = generation + 1,
-                            inheritedTalent = childTalent,
-                            parentName = playerName
-                        )
-                    }
-                    .show()
-            }
+            addView(freshBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
 
-        builder.show()
+        val wrap = LinearLayout(activity).apply {
+            setPadding(DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 14))
+            addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        dialog.setContentView(wrap)
+        dialog.window?.setLayout((activity.resources.displayMetrics.widthPixels * 0.95f).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
+        dialog.setOnDismissListener { DesiPremiumFx.popModalBlur() }
+        DesiPremiumFx.pushModalBlur()
+        dialog.show()
+        LiveAnimations.popIn(card)
     }
 
     private fun recordToHallOfFame(context: Context, entry: LineageEntry) {
@@ -327,10 +370,6 @@ object LegacyRibbonManager {
                     "Cause: ${it.causeOfDeath}"
             }
         }
-        AlertDialog.Builder(activity)
-            .setTitle("🏆 Ribbons & Hall of Fame")
-            .setMessage(msg)
-            .setPositiveButton("Close", null)
-            .show()
+        DesiTheme.showInfoSheet(activity, "🏆 RIBBONS & HALL OF FAME", msg)
     }
 }
