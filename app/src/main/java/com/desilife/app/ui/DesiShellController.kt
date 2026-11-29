@@ -24,7 +24,9 @@ import com.desilife.app.core.DesiAstrologyHub
 import com.desilife.app.core.DesiBankingVault
 import com.desilife.app.core.DesiEsportsArena
 import com.desilife.app.core.DesiSocialCircle
+import com.desilife.app.core.DesiFighterMode
 import com.desilife.app.core.DesiSpaceAgency
+import com.desilife.app.core.DesiSpyAgency
 import com.desilife.app.core.DesiDestinyWheel
 import com.desilife.app.core.DesiLandlordEmpire
 import com.desilife.app.core.DesiPhilanthropyTrust
@@ -385,7 +387,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v8.5 • AIRTIGHT SYNC, PRENUPS & HEIRLOOMS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v9.0 • RAW SPY, PRO FIGHTER & 100% GLASS UI", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1157,7 +1159,7 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 13) {
             addShortcut("📱 DesiGram") {
-                DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "DesiGram & X Live Feed")) DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 18) {
@@ -1183,7 +1185,7 @@ class DesiShellController(private val activity: Activity) {
         }
         if (engine.age >= 15) {
             addShortcut("🎙️ Podcast") {
-                DesiPodcastEmpire.openPodcastStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Desi Podcast Studio")) DesiPodcastEmpire.openPodcastStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         val spinReady = DesiDestinyWheel.isAvailableThisYear(engine)
@@ -1196,6 +1198,16 @@ class DesiShellController(private val activity: Activity) {
             }
             addShortcut("♛ Syndicate") {
                 DesiSyndicateEmpire.openSyndicateHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
+        if (engine.age >= 21) {
+            addShortcut("🕵️ R&AW") {
+                DesiSpyAgency.openSpyAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
+        if (engine.age >= 16) {
+            addShortcut("🥊 Fighter") {
+                DesiFighterMode.openFighterArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
         if (engine.age >= 20) {
@@ -1288,7 +1300,7 @@ class DesiShellController(private val activity: Activity) {
             isClickable = true
             setOnClickListener {
                 LiveAnimations.bounceTap(this)
-                DesiFestivalCalendar.openFestivalCelebrationModal(activity, engine) { refreshShellUI(rebuildTab = true) }
+                if (DesiWorldSync.guardFreeCitizen(activity, engine, "Bharat Utsav Festival")) DesiFestivalCalendar.openFestivalCelebrationModal(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
 
             val stageText = DesiTheme.label(
@@ -1598,6 +1610,16 @@ class DesiShellController(private val activity: Activity) {
                         accentColor = DesiTheme.STAT_SMARTS
                     ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Bharat Esports LAN Arena")) DesiEsportsArena.openEsportsHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
+                        "🕵️", "R&AW Secret Agency", DesiSpyAgency.getSummary(save),
+                        badge = "COVERT",
+                        accentColor = DesiTheme.STAT_HEALTH
+                    ) { DesiSpyAgency.openSpyAgencyHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🥊", "Kushti & MMA Mode", DesiFighterMode.getSummary(save),
+                        badge = if (DesiFighterMode.getBelts(save) > 0) "🏆 BELT" else "FIGHT",
+                        accentColor = DesiTheme.SAFFRON
+                    ) { DesiFighterMode.openFighterArenaHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
                         "🏏", "Super-Over Arena", "Live timing bat swing for massive ₹ prizes",
                         badge = "PLAY",
                         accentColor = DesiTheme.STAT_HAPPY
@@ -1633,12 +1655,12 @@ class DesiShellController(private val activity: Activity) {
                         "📱", "DesiGram & X", "Live Indian feed, clapbacks, SuperChats & Blue Tick",
                         badge = "TRENDING",
                         accentColor = DesiTheme.STAT_SMARTS
-                    ) { DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "DesiGram & X Live Feed")) DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🎙️", "Podcast Network", DesiPodcastEmpire.getSummary(save),
                         badge = "₹50L DEAL",
                         accentColor = DesiTheme.SAFFRON
-                    ) { DesiPodcastEmpire.openPodcastStudio(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Desi Podcast Studio")) DesiPodcastEmpire.openPodcastStudio(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🎬", "Creator Studio", "Instagram, YouTube brand deals & live tours",
                         badge = "FAME ${engine.getFame()}%",
@@ -1885,7 +1907,7 @@ class DesiShellController(private val activity: Activity) {
             subline = "🐾 ${DesiRealismManager.getPetSummary(save)}",
             kpis = listOf(
                 DesiLiveStatPill("💖 Partner", if (partner.isNotEmpty()) "$bond%" else "Single", DesiTheme.STAT_LOOKS),
-                DesiLiveStatPill("👶 Heirs", "${children.size}", DesiTheme.GOLD),
+                DesiLiveStatPill("👶 Dynasty", "${children.size}K • ${DesiFamilyStudio.getGrandchildrenCount(save)}G", DesiTheme.GOLD),
                 DesiLiveStatPill("🤝 Squad", "$avgFriends%", DesiTheme.STAT_HAPPY)
             ),
             ctaLabel = "🌳  VIEW VISUAL FAMILY DYNASTY TREE"
@@ -1974,8 +1996,8 @@ class DesiShellController(private val activity: Activity) {
             subline = "${engine.getEconomyPhase().emoji} ${engine.getEconomyPhase().title} • ${engine.getSeason().emoji} ${engine.getSeason().label} • 24K Gold ₹${DesiEconomyNewsEngine.getGoldPricePer10g(save)}/10g",
             kpis = listOf(
                 DesiLiveStatPill("💳 CIBIL", "$cibil", if (cibil >= 740) DesiTheme.STAT_HAPPY else DesiTheme.GOLD),
-                DesiLiveStatPill("🏆 Goals", "${DesiRealismManager.getCompletedGoalCount(engine)}/12", DesiTheme.GOLD),
-                DesiLiveStatPill("🏅 Trophies", "$chTrophies/6", DesiTheme.STAT_SMARTS)
+                DesiLiveStatPill("🏆 Goals", "${DesiRealismManager.getCompletedGoalCount(engine)}/16", DesiTheme.GOLD),
+                DesiLiveStatPill("🏅 Trophies", "$chTrophies/10", DesiTheme.STAT_SMARTS)
             ),
             ctaLabel = "📊  VIEW NET WORTH GRAPH & BALANCE SHEET"
         ) {
@@ -2093,12 +2115,12 @@ class DesiShellController(private val activity: Activity) {
                         accentColor = DesiTheme.STAT_LOOKS
                     ) { DesiAstrologyHub.openAstrologyStudio(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
-                        "🏅", "Challenges", "Permanent BitLife-style Indian trophies ($chTrophies/6)",
-                        badge = if (chClaim > 0) "🎁 CLAIM" else "$chTrophies/6",
+                        "🏅", "Challenges", "Permanent BitLife-style Indian trophies ($chTrophies/10)",
+                        badge = if (chClaim > 0) "🎁 CLAIM" else "$chTrophies/10",
                         accentColor = DesiTheme.SAFFRON
                     ) { DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
-                        "🏆", "Bucket List", "${DesiRealismManager.getCompletedGoalCount(engine)}/12 life milestones unlocked",
+                        "🏆", "Bucket List", "${DesiRealismManager.getCompletedGoalCount(engine)}/16 life milestones unlocked",
                         badge = if (unclaimedGoals > 0) "🎁 $unclaimedGoals" else "GOALS",
                         accentColor = DesiTheme.STAT_HAPPY
                     ) { DesiRealismManager.openBucketListHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
@@ -2116,7 +2138,7 @@ class DesiShellController(private val activity: Activity) {
                         "🪔", "Bharat Utsav", "${DesiFestivalCalendar.getCurrentFestivalBadge(engine)} • Live sky lanterns",
                         badge = if (DesiFestivalCalendar.isFestivalReady(engine)) "🎁 LIVE" else "UTSAV",
                         accentColor = DesiTheme.SAFFRON
-                    ) { DesiFestivalCalendar.openFestivalCelebrationModal(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Bharat Utsav Festival")) DesiFestivalCalendar.openFestivalCelebrationModal(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🎰", "Bumper Lottery", "State tickets & Diwali ₹1 Crore jackpot",
                         badge = "₹1 CR",
@@ -2405,6 +2427,7 @@ class DesiShellController(private val activity: Activity) {
     // =========================================================================
 
     private fun openFameStudio() {
+        if (!DesiWorldSync.guardFreeCitizen(activity, engine, "Fame & Creator Studio")) return
         FameCreatorManager.openCreatorStudio(
             activity, engine.save, engine.age, engine.money, engine.happiness
         ) { newMoney, newHappiness, eventText ->
