@@ -3,6 +3,7 @@ package com.desilife.app
 import android.app.Activity
 import android.content.SharedPreferences
 import com.desilife.app.core.DesiEngine
+import com.desilife.app.core.DesiWellnessStudio
 
 class LegacyManagerBridge(
     private val activity: Activity,
@@ -158,20 +159,10 @@ class LegacyManagerBridge(
         career.applyAnnualSalary()
     }
 
-    fun runAnnualHealthAndMentalCheck(onDone: () -> Unit) {
-        val healthManager = HealthManager(
-            activity, save, engine.age, engine.money, engine.health
-        ) { newMoney, newHealth, _, description ->
-            engine.applyExternalDelta(newMoney, newHealth, engine.happiness, null, description)
-            val mentalManager = MentalHealthManager(
-                activity, save, engine.age, engine.money, engine.health, engine.happiness
-            ) { mMoney, mHealth, mHappiness, _, _, mDesc ->
-                engine.applyExternalDelta(mMoney, mHealth, mHappiness, null, mDesc)
-                onDone()
-            }
-            mentalManager.applyAnnualMentalUpdate()
-        }
-        healthManager.applyAnnualHealthUpdate()
+    fun runAnnualHealthAndMentalCheck(onWarning: (String?) -> Unit, onDone: () -> Unit) {
+        val warning = DesiWellnessStudio.applyAnnualWellnessTick(engine)
+        onWarning(warning)
+        onDone()
     }
 
     fun runLegacyRandomLifeEvent(onDone: () -> Unit) {
@@ -238,7 +229,7 @@ class LegacyManagerBridge(
             activity, save, engine.age, engine.money, engine.health, engine.happiness
         ) { newMoney, newHealth, newHappiness, description ->
             engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+            onRefreshShell()
         }
         manager.open()
     }
@@ -249,7 +240,7 @@ class LegacyManagerBridge(
             activity, save, engine.age, engine.money, engine.health, engine.happiness
         ) { newMoney, newHealth, newHappiness, description ->
             engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+            onRefreshShell()
         }
         manager.open()
     }
@@ -260,7 +251,7 @@ class LegacyManagerBridge(
             activity, save, engine.age, engine.money, engine.health, engine.happiness
         ) { newMoney, newHealth, newHappiness, description ->
             engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+            onRefreshShell()
         }
         manager.open()
     }
@@ -271,7 +262,7 @@ class LegacyManagerBridge(
             activity, save, engine.age, engine.money, engine.health, engine.happiness
         ) { newMoney, newHealth, newHappiness, description ->
             engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+            onRefreshShell()
         }
         manager.open()
     }
@@ -340,25 +331,15 @@ class LegacyManagerBridge(
     }
 
     fun openHealth() {
-        onLeavingShell()
-        val hm = HealthManager(
-            activity, save, engine.age, engine.money, engine.health
-        ) { newMoney, newHealth, _, description ->
-            engine.applyExternalDelta(newMoney, newHealth, engine.happiness, null, description)
-            onReturnToShell()
+        DesiWellnessStudio.openPhysicalHealthHub(activity, engine) {
+            onRefreshShell()
         }
-        hm.open()
     }
 
     fun openMentalHealth() {
-        onLeavingShell()
-        val mm = MentalHealthManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, _, _, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+        DesiWellnessStudio.openMentalWellnessHub(activity, engine) {
+            onRefreshShell()
         }
-        mm.open()
     }
 
     fun openCrime() {
@@ -367,7 +348,7 @@ class LegacyManagerBridge(
             activity, save, engine.age, engine.money, engine.health, engine.happiness
         ) { newMoney, newHealth, newHappiness, description ->
             engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+            onRefreshShell()
         }
         cm.open()
     }
@@ -389,7 +370,7 @@ class LegacyManagerBridge(
             activity, save, engine.age, engine.money, engine.health, engine.happiness
         ) { newMoney, newHealth, newHappiness, description ->
             engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+            onRefreshShell()
         }
         vm.open()
     }
@@ -400,7 +381,7 @@ class LegacyManagerBridge(
             activity, save, engine.age, engine.money, engine.health, engine.happiness
         ) { newMoney, newHealth, newHappiness, description ->
             engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+            onRefreshShell()
         }
         pm.setFinancialEventListener { category, amount, details, cashMovement ->
             if (cashMovement) {
@@ -420,7 +401,7 @@ class LegacyManagerBridge(
             activity, save, engine.age, engine.money, engine.health, engine.happiness
         ) { newMoney, newHealth, newHappiness, description ->
             engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+            onRefreshShell()
         }
         bm.setFinancialEventListener { category, amount, details, cashMovement ->
             if (cashMovement) {
@@ -440,7 +421,7 @@ class LegacyManagerBridge(
             activity, save, engine.age, engine.money, engine.health, engine.happiness
         ) { newMoney, newHealth, newHappiness, description ->
             engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            onReturnToShell()
+            onRefreshShell()
         }
         sm.open()
     }
