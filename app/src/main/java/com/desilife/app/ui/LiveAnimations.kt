@@ -911,3 +911,231 @@ object DesiSoundFX {
         toneGen = null
     }
 }
+
+
+/**
+ * Animated 5-Axis Glowing Pentagon Radar Chart (Happy, Health, Smarts, Looks, Fame).
+ */
+class StatPentagonRadarView(ctx: Context) : View(ctx) {
+
+    private val labels = listOf("😊 Happy", "❤️ Health", "🧠 Smarts", "✨ Looks", "🌟 Fame")
+    private var values = floatArrayOf(75f, 80f, 60f, 65f, 20f)
+    private var animFactor = 0f
+
+    private val webPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f
+        color = Color.parseColor("#2A5247")
+    }
+    private val polyFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.argb(95, 46, 204, 113)
+    }
+    private val polyStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 4.5f
+        color = DesiTheme.GOLD
+    }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_PRIMARY
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+    private val polyPath = Path()
+    private val webPath = Path()
+
+    fun setStats(happy: Int, health: Int, smarts: Int, looks: Int, fame: Int) {
+        values = floatArrayOf(
+            happy.coerceIn(5, 100).toFloat(),
+            health.coerceIn(5, 100).toFloat(),
+            smarts.coerceIn(5, 100).toFloat(),
+            looks.coerceIn(5, 100).toFloat(),
+            fame.coerceIn(5, 100).toFloat()
+        )
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 800L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                animFactor = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(40f)
+        val h = height.toFloat().coerceAtLeast(40f)
+        val cx = w * 0.5f
+        val cy = h * 0.52f
+        val maxR = minOf(w, h) * 0.34f
+        labelPaint.textSize = (minOf(w, h) * 0.068f).coerceIn(22f, 34f)
+
+        // Draw 3 concentric pentagon webs
+        for (ring in 1..3) {
+            val r = maxR * (ring / 3f)
+            webPath.reset()
+            for (i in 0 until 5) {
+                val angle = Math.toRadians((-90.0 + i * 72.0))
+                val x = cx + (cos(angle) * r).toFloat()
+                val y = cy + (sin(angle) * r).toFloat()
+                if (i == 0) webPath.moveTo(x, y) else webPath.lineTo(x, y)
+            }
+            webPath.close()
+            canvas.drawPath(webPath, webPaint)
+        }
+
+        // Draw axis spokes + labels
+        for (i in 0 until 5) {
+            val angle = Math.toRadians((-90.0 + i * 72.0))
+            val ex = cx + (cos(angle) * maxR).toFloat()
+            val ey = cy + (sin(angle) * maxR).toFloat()
+            canvas.drawLine(cx, cy, ex, ey, webPaint)
+
+            val lx = cx + (cos(angle) * (maxR + 34f)).toFloat()
+            val ly = cy + (sin(angle) * (maxR + 28f)).toFloat() + 8f
+            canvas.drawText(labels[i], lx, ly, labelPaint)
+        }
+
+        // Draw animated stat polygon
+        polyPath.reset()
+        val pts = mutableListOf<Pair<Float, Float>>()
+        for (i in 0 until 5) {
+            val angle = Math.toRadians((-90.0 + i * 72.0))
+            val r = maxR * (values[i] / 100f) * animFactor
+            val px = cx + (cos(angle) * r).toFloat()
+            val py = cy + (sin(angle) * r).toFloat()
+            pts.add(px to py)
+            if (i == 0) polyPath.moveTo(px, py) else polyPath.lineTo(px, py)
+        }
+        polyPath.close()
+        canvas.drawPath(polyPath, polyFillPaint)
+        canvas.drawPath(polyPath, polyStrokePaint)
+        for ((px, py) in pts) {
+            canvas.drawCircle(px, py, 6.5f, dotPaint)
+        }
+    }
+}
+
+/**
+ * Custom Canvas Visual Indian Family Dynasty Tree showing Ancestors -> You + Partner -> Children & Pet.
+ */
+class DynastyTreeCanvasView(ctx: Context) : View(ctx) {
+
+    private var ancestorLabel = "Gen #1 Roots"
+    private var selfLabel = "You"
+    private var partnerLabel: String? = null
+    private var childrenLabels: List<String> = emptyList()
+    private var petLabel: String? = null
+
+    private val branchPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        strokeWidth = 4f
+        style = Paint.Style.STROKE
+    }
+    private val nodeFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.BG_CARD_ALT
+        style = Paint.Style.FILL
+    }
+    private val selfNodeFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#255A4A")
+        style = Paint.Style.FILL
+    }
+    private val nodeStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        strokeWidth = 3f
+        style = Paint.Style.STROKE
+    }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_PRIMARY
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        textAlign = Paint.Align.CENTER
+        isFakeBoldText = true
+    }
+    private val boxRect = RectF()
+
+    fun setDynasty(
+        ancestor: String,
+        selfName: String,
+        partner: String?,
+        children: List<String>,
+        pet: String?
+    ) {
+        ancestorLabel = ancestor
+        selfLabel = selfName
+        partnerLabel = partner?.takeIf { it.isNotBlank() }
+        childrenLabels = children.take(4)
+        petLabel = pet?.takeIf { it.isNotBlank() }
+        invalidate()
+    }
+
+    private fun drawNode(canvas: Canvas, cx: Float, cy: Float, w: Float, h: Float, title: String, sub: String, highlight: Boolean = false) {
+        boxRect.set(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f)
+        canvas.drawRoundRect(boxRect, 22f, 22f, if (highlight) selfNodeFill else nodeFill)
+        canvas.drawRoundRect(boxRect, 22f, 22f, nodeStroke)
+
+        val trimmed = if (title.length > 15) title.take(14) + "…" else title
+        canvas.drawText(trimmed, cx, cy - 4f, textPaint)
+        canvas.drawText(sub, cx, cy + 20f, subPaint)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(100f)
+        val h = height.toFloat().coerceAtLeast(100f)
+        textPaint.textSize = (w * 0.033f).coerceIn(22f, 30f)
+        subPaint.textSize = (w * 0.025f).coerceIn(17f, 23f)
+
+        val topY = h * 0.16f
+        val midY = h * 0.49f
+        val botY = h * 0.82f
+        val boxW = (w * 0.36f).coerceIn(180f, 320f)
+        val boxH = (h * 0.19f).coerceIn(66f, 96f)
+
+        val selfX = if (partnerLabel != null) w * 0.29f else w * 0.5f
+        val partnerX = w * 0.71f
+
+        // Connecting branches: Ancestor -> You
+        canvas.drawLine(w * 0.5f, topY + boxH * 0.5f, selfX, midY - boxH * 0.5f, branchPaint)
+
+        // You <-> Partner marriage/bond branch
+        if (partnerLabel != null) {
+            canvas.drawLine(selfX + boxW * 0.5f, midY, partnerX - boxW * 0.5f, midY, branchPaint)
+        }
+
+        // Bottom nodes (Children + Pet)
+        val bottomNodes = mutableListOf<Pair<String, String>>()
+        childrenLabels.forEach { bottomNodes.add(it to "HEIR") }
+        petLabel?.let { bottomNodes.add("🐾 $it" to "PET") }
+
+        val originX = if (partnerLabel != null) w * 0.5f else selfX
+        if (bottomNodes.isEmpty()) {
+            canvas.drawLine(originX, midY + boxH * 0.5f, w * 0.5f, botY - boxH * 0.5f, branchPaint)
+            drawNode(canvas, w * 0.5f, botY, boxW * 1.15f, boxH * 0.88f, "Future Heirs", "START A FAMILY")
+        } else {
+            val count = bottomNodes.size
+            val childW = ((w - 40f) / count - 14f).coerceIn(120f, boxW * 0.92f)
+            for (i in bottomNodes.indices) {
+                val cx = (w / (count + 1)) * (i + 1)
+                canvas.drawLine(originX, midY + boxH * 0.5f, cx, botY - boxH * 0.44f, branchPaint)
+                drawNode(canvas, cx, botY, childW, boxH * 0.88f, bottomNodes[i].first, bottomNodes[i].second)
+            }
+        }
+
+        // Draw Ancestor & Self & Partner nodes on top of lines
+        drawNode(canvas, w * 0.5f, topY, boxW * 1.1f, boxH * 0.9f, ancestorLabel, "LINEAGE ROOTS")
+        drawNode(canvas, selfX, midY, boxW, boxH, selfLabel, "ACTIVE PLAYER", highlight = true)
+        partnerLabel?.let { p ->
+            drawNode(canvas, partnerX, midY, boxW, boxH, p, "PARTNER")
+        }
+    }
+}

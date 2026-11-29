@@ -19,7 +19,9 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import com.desilife.app.LegacyManagerBridge
+import com.desilife.app.core.DesiChallengesManager
 import com.desilife.app.core.DesiCinemaStudio
+import com.desilife.app.core.DesiStartupTank
 import com.desilife.app.core.DesiCricketCareer
 import com.desilife.app.core.DesiEconomyNewsEngine
 import com.desilife.app.core.DesiTravelAndFestivals
@@ -313,7 +315,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v3.0 • DYNASTY, CINEMA & LIVING WORLD", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v3.5 • UNICORN TANK, CHALLENGES & DYNASTY", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -955,9 +957,18 @@ class DesiShellController(private val activity: Activity) {
             ).apply { setMargins(0, 0, DesiTheme.dp(activity, 7), 0) })
         }
 
+        val claimableCh = DesiChallengesManager.getClaimableChallengeCount(activity, engine)
+        addShortcut(if (claimableCh > 0) "🏅 Claim ($claimableCh)" else "🏅 Challenges", highlight = claimableCh > 0) {
+            DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
         val unclaimed = DesiRealismManager.getUnclaimedGoalCount(engine)
         addShortcut(if (unclaimed > 0) "🎁 Goals ($unclaimed)" else "🏆 Goals", highlight = unclaimed > 0) {
             DesiRealismManager.openBucketListHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        if (engine.age >= 18) {
+            addShortcut("🦈 Shark Tank") {
+                DesiStartupTank.openStartupTankHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
         }
         if (engine.age >= 8) {
             addShortcut("🏏 Super-Over") {
@@ -1161,7 +1172,10 @@ class DesiShellController(private val activity: Activity) {
         addDirectoryItem(col, 9, "🔨", "Pro Cricket & LIVE IPL Auction", "${DesiCricketCareer.getLevelTitle(DesiCricketCareer.getLevel(engine))} • ${DesiCricketCareer.getTeamName(engine)}") {
             DesiCricketCareer.openProCricketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
-        addDirectoryItem(col, 10, "🚀", "Business & Startups", "Found companies, scale & manage profits") { bridge.openBusiness() }
+        addDirectoryItem(col, 10, "🦈", "Unicorn Startup & Bharat Shark Tank", DesiStartupTank.getSummary(engine)) {
+            DesiStartupTank.openStartupTankHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 11, "🚀", "Traditional Business Empire", "Manage retail, shops & local businesses") { bridge.openBusiness() }
         addDirectoryItem(col, 11, "🎬", "Fame & Creator Studio", "Instagram, YouTube, brand deals & tours") { openFameStudio() }
         addDirectoryItem(col, 12, "✈️", "NRI & Global Migration", "Work visas, PR abroad & remittances") { openNriEmigration() }
         addDirectoryItem(col, 13, "🏏", "Local Cricket Club Cups", "Gully tennis-ball tournaments & quick trials") {
@@ -1418,8 +1432,9 @@ class DesiShellController(private val activity: Activity) {
         addDirectoryItem(col, 2, "👨‍👩‍👧", "Family & Household", "Parents, spouse, children & family legacy") { bridge.openFamily() }
         addDirectoryItem(col, 3, "🤝", "Friends & Social Circle", "Manage friendships & social decisions") { bridge.openRelations() }
 
-        addSectionHeader(col, "GENERATIONAL LEGACY", "Plan your Will & track your bloodline")
-        addDirectoryItem(col, 4, "📜", "Last Will & Heirs", "Split estate, choose sole heir or donate to charity") { LegacyRibbonManager.openLegacyHub(activity, engine.save) }
+        addSectionHeader(col, "GENERATIONAL LEGACY", "Plan your Will & explore your visual family tree")
+        addDirectoryItem(col, 4, "🌳", "Visual Family Dynasty Tree", "Interactive lineage map: Roots → You → Partner → Heirs") { showDynastyTreeSheet() }
+        addDirectoryItem(col, 5, "📜", "Last Will & Heirs", "Split estate, choose sole heir or donate to charity") { LegacyRibbonManager.openLegacyHub(activity, engine.save) }
         addDirectoryItem(col, 5, "🏆", "Ribbons & Hall of Fame", "View all completed generations & Indian ribbons") { LegacyRibbonManager.showHallOfFameDialog(activity) }
 
         return ScrollView(activity).apply { addView(col) }
@@ -1442,8 +1457,15 @@ class DesiShellController(private val activity: Activity) {
             "${DesiRealismManager.getCompletedGoalCount(engine)}/12 life milestones unlocked"
         }
 
-        addSectionHeader(col, "GOALS, ECONOMY & LIVE ARENA", "Live markets, milestones & interactive mini-games")
-        addDirectoryItem(col, 0, "🏆", "Desi Bucket List Goals", goalsSubtitle) {
+        val chTrophies = DesiChallengesManager.getPermanentTrophyCount(activity)
+        val chClaim = DesiChallengesManager.getClaimableChallengeCount(activity, engine)
+        val chSub = if (chClaim > 0) "🎁 $chClaim challenge trophy ready to claim!" else "Permanent Trophies: $chTrophies/6 • Multi-step BitLife challenges"
+
+        addSectionHeader(col, "CHALLENGES, GOALS & LIVE ARENA", "Permanent trophies, live markets & mini-games")
+        addDirectoryItem(col, 0, "🏅", "Indian Challenges & Trophy Cabinet", chSub) {
+            DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 1, "🏆", "Desi Bucket List Goals", goalsSubtitle) {
             DesiRealismManager.openBucketListHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addDirectoryItem(col, 1, "📊", "Live Indian Economy & Market Pulse", "${engine.getEconomyPhase().emoji} ${engine.getEconomyPhase().title} • ${engine.getSeason().emoji} ${engine.getSeason().label}") {
@@ -1617,8 +1639,11 @@ class DesiShellController(private val activity: Activity) {
                 LiveAnimations.hapticCelebrate(burstView)
             }
 
+            val claimableCh = DesiChallengesManager.getClaimableChallengeCount(activity, engine)
             val unclaimed = DesiRealismManager.getUnclaimedGoalCount(engine)
-            if (unclaimed > 0) {
+            if (claimableCh > 0) {
+                showBanner("🏅 Challenge Complete! Claim your permanent Trophy!", DesiTheme.GOLD)
+            } else if (unclaimed > 0) {
                 showBanner("🎁 You have $unclaimed Bucket List reward(s) ready to claim!", DesiTheme.STAT_HAPPY)
             }
 
@@ -1704,6 +1729,12 @@ class DesiShellController(private val activity: Activity) {
             "🇮🇳 DESILIFE MENU",
             "${engine.playerName} • ${engine.getLifeRankTitle()} (${engine.getLifeScore()}/1000)",
             listOf(
+                DesiDialogChoice("🏅", "Indian Challenges & Trophies", "Permanent multi-step BitLife challenges") {
+                    DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+                },
+                DesiDialogChoice("🌳", "Visual Family Dynasty Tree", "Interactive bloodline & heirs visualization") {
+                    showDynastyTreeSheet()
+                },
                 DesiDialogChoice("🏆", "Desi Bucket List Goals", "Claim rewards for unlocked life milestones") {
                     DesiRealismManager.openBucketListHub(activity, engine) { refreshShellUI(rebuildTab = true) }
                 },
@@ -1777,12 +1808,24 @@ class DesiShellController(private val activity: Activity) {
 
             addView(DesiTheme.label(activity, engine.getLifeRankTitle(), 17f, DesiTheme.GOLD, bold = true, gravity = Gravity.CENTER))
 
-            val ring = RadialScoreRingView(activity).apply {
-                setScore(engine.getLifeScore(), "LIFE SCORE")
+            val visualRow = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                val ring = RadialScoreRingView(activity).apply {
+                    setScore(engine.getLifeScore(), "SCORE")
+                }
+                addView(ring, LinearLayout.LayoutParams(DesiTheme.dp(activity, 108), DesiTheme.dp(activity, 108)).apply {
+                    setMargins(0, 0, DesiTheme.dp(activity, 6), 0)
+                })
+                val radar = StatPentagonRadarView(activity).apply {
+                    setStats(engine.happiness, engine.health, engine.intelligence, engine.getLooks(), engine.getFame())
+                }
+                addView(radar, LinearLayout.LayoutParams(DesiTheme.dp(activity, 178), DesiTheme.dp(activity, 152)))
             }
-            addView(ring, LinearLayout.LayoutParams(DesiTheme.dp(activity, 124), DesiTheme.dp(activity, 124)).apply {
-                setMargins(0, DesiTheme.dp(activity, 8), 0, DesiTheme.dp(activity, 4))
-            })
+            addView(visualRow, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, DesiTheme.dp(activity, 6), 0, DesiTheme.dp(activity, 4)) })
 
             val scroll = ScrollView(activity).apply {
                 val body = DesiTheme.label(activity, summary, 13.5f, DesiTheme.TEXT_PRIMARY).apply {
@@ -1818,6 +1861,68 @@ class DesiShellController(private val activity: Activity) {
         LiveAnimations.popIn(card)
     }
 
+
+    private fun showDynastyTreeSheet() {
+        val hof = LegacyRibbonManager.getHallOfFame(activity)
+        val ancestor = if (hof.isNotEmpty()) {
+            "Gen #${hof.first().generation}: ${hof.first().fullName}"
+        } else {
+            "${engine.family} Roots (${engine.city.substringBefore(",")})"
+        }
+        val partner = (engine.save.getString("kt_partner_name", "") ?: "").ifEmpty {
+            engine.save.getString("family_spouse_name", "") ?: ""
+        }
+        val children = LegacyRibbonManager.parseChildren(engine.save).map { "${it.name} (${it.age})" }
+        val pet = engine.save.getString("kt_pet_name", "") ?: ""
+
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            background = DesiTheme.rounded(DesiTheme.BG_SURFACE, 24, activity, strokeColor = DesiTheme.GOLD, strokeDp = 1)
+            setPadding(DesiTheme.dp(activity, 18), DesiTheme.dp(activity, 18), DesiTheme.dp(activity, 18), DesiTheme.dp(activity, 16))
+
+            addView(DesiTheme.label(activity, "🌳 FAMILY DYNASTY TREE", 17f, DesiTheme.GOLD, bold = true))
+            addView(DesiTheme.label(
+                activity,
+                "Generation #${engine.getGeneration()}  •  ${hof.size} Past Legend(s) in Hall of Fame",
+                11.5f,
+                DesiTheme.TEXT_SECONDARY
+            ).apply { setPadding(0, DesiTheme.dp(activity, 2), 0, DesiTheme.dp(activity, 10)) })
+
+            val treeView = DynastyTreeCanvasView(activity).apply {
+                background = DesiTheme.rounded(DesiTheme.BG_CARD, 18, activity, strokeColor = DesiTheme.BORDER_SUBTLE)
+                setDynasty(
+                    ancestor = ancestor,
+                    selfName = "${engine.playerName} (${engine.age})",
+                    partner = partner,
+                    children = children,
+                    pet = pet
+                )
+            }
+            addView(treeView, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                DesiTheme.dp(activity, 290)
+            ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 14)) })
+
+            addView(DesiTheme.primaryButton(activity, "CLOSE") { dialog.dismiss() }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+
+        val wrap = LinearLayout(activity).apply {
+            setPadding(DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 14), DesiTheme.dp(activity, 14))
+            addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+        dialog.setContentView(wrap)
+        dialog.window?.setLayout((activity.resources.displayMetrics.widthPixels * 0.95f).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
+        dialog.show()
+        LiveAnimations.popIn(card)
+    }
+
     private fun showNetWorthSheet() {
         val cash = engine.money.coerceAtLeast(0).toLong()
         val bankPrefs = activity.getSharedPreferences("desilife_bank_data", Activity.MODE_PRIVATE)
@@ -1844,6 +1949,7 @@ class DesiShellController(private val activity: Activity) {
         }
 
         val bullion = engine.getBullionValueInr()
+        val startupEq = engine.getStartupEquityInr()
         val personal = engine.save.getInt("houseValue", 0).coerceAtLeast(0).toLong() +
             engine.save.getInt("vehicleValue", 0).coerceAtLeast(0).toLong()
 
@@ -1852,7 +1958,7 @@ class DesiShellController(private val activity: Activity) {
             engine.save.getInt("business_loan", 0).coerceAtLeast(0).toLong() +
             loanPrefs.getLong("outstanding", 0L).coerceAtLeast(0L)
 
-        val totalAssets = cash + bank + inv + props + biz + bullion + personal
+        val totalAssets = cash + bank + inv + props + biz + bullion + startupEq + personal
         val netWorth = totalAssets - debt
         val inr = NumberFormat.getCurrencyInstance(Locale("en", "IN"))
 
@@ -1863,6 +1969,7 @@ class DesiShellController(private val activity: Activity) {
             append("• Investments & Stocks: ${inr.format(inv)}\n")
             append("• 24K Gold & Silver Locker: ${inr.format(bullion)}\n")
             append("• Properties: ${inr.format(props)}\n")
+            append("• Unicorn Startup Equity: ${inr.format(startupEq)}\n")
             append("• Businesses: ${inr.format(biz)}\n")
             append("• House & Vehicles: ${inr.format(personal)}\n")
             append("Total Assets: ${inr.format(totalAssets)}\n\n")
