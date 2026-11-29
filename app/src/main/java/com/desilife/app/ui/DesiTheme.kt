@@ -149,12 +149,7 @@ object DesiTheme {
     }
 
     fun primaryButton(ctx: Context, text: String, onClick: () -> Unit): TextView {
-        return label(ctx, text, 15f, TEXT_DARK, bold = true, gravity = Gravity.CENTER).apply {
-            background = gradient(GOLD, SAFFRON, 16, ctx)
-            setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 16), dp(ctx, 14))
-            elevation = dp(ctx, 4).toFloat()
-            isClickable = true
-            isFocusable = true
+        return ShimmerGoldButton(ctx, text).apply {
             setOnClickListener {
                 LiveAnimations.bounceTap(this)
                 onClick()
@@ -164,10 +159,11 @@ object DesiTheme {
 
     fun secondaryButton(ctx: Context, text: String, onClick: () -> Unit): TextView {
         return label(ctx, text, 14f, GOLD, bold = true, gravity = Gravity.CENTER).apply {
-            background = rounded(BG_CARD, 16, ctx, strokeColor = BORDER_SUBTLE)
+            background = DesiPremiumFx.glassCardDrawable(ctx, BG_CARD_ALT, BG_CARD, 16, BORDER_SUBTLE)
             setPadding(dp(ctx, 14), dp(ctx, 13), dp(ctx, 14), dp(ctx, 13))
             isClickable = true
             isFocusable = true
+            DesiPremiumFx.attach3DTiltPhysics(this)
             setOnClickListener {
                 LiveAnimations.bounceTap(this)
                 onClick()
@@ -186,7 +182,9 @@ object DesiTheme {
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = rounded(accentBg, 16, ctx, strokeColor = BORDER_SUBTLE)
+            background = DesiPremiumFx.glassCardDrawable(ctx, BG_CARD_ALT, accentBg, 16, BORDER_SUBTLE)
+            elevation = dp(ctx, 2).toFloat()
+            DesiPremiumFx.attach3DTiltPhysics(this)
             setPadding(dp(ctx, 13), dp(ctx, 12), dp(ctx, 13), dp(ctx, 12))
             isClickable = true
             isFocusable = true
@@ -261,6 +259,8 @@ object DesiTheme {
             (activity.resources.displayMetrics.widthPixels * 0.94f).toInt(),
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
+        dialog.setOnDismissListener { DesiPremiumFx.popModalBlur() }
+        DesiPremiumFx.pushModalBlur()
         dialog.show()
         LiveAnimations.popIn(card)
     }
@@ -325,6 +325,8 @@ object DesiTheme {
             (activity.resources.displayMetrics.widthPixels * 0.95f).toInt(),
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
+        dialog.setOnDismissListener { DesiPremiumFx.popModalBlur() }
+        DesiPremiumFx.pushModalBlur()
         dialog.show()
         LiveAnimations.popIn(card)
     }
@@ -403,6 +405,8 @@ object DesiTheme {
             (activity.resources.displayMetrics.widthPixels * 0.95f).toInt(),
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
+        dialog.setOnDismissListener { DesiPremiumFx.popModalBlur() }
+        DesiPremiumFx.pushModalBlur()
         dialog.show()
         LiveAnimations.popIn(card)
     }
@@ -528,6 +532,8 @@ object DesiTheme {
             (activity.resources.displayMetrics.widthPixels * 0.95f).toInt(),
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
+        dialog.setOnDismissListener { DesiPremiumFx.popModalBlur() }
+        DesiPremiumFx.pushModalBlur()
         dialog.show()
         LiveAnimations.popIn(card)
     }

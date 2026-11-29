@@ -1,0 +1,712 @@
+package com.desilife.app.ui
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.DashPathEffect
+import android.graphics.LinearGradient
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Build
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.animation.LinearInterpolator
+import android.view.animation.OvershootInterpolator
+import android.widget.TextView
+import java.lang.ref.WeakReference
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ * Global Ultra Live FX switch & hardware-accelerated GPU Frosted Glass Blur Controller (Android 12+).
+ */
+object DesiPremiumFx {
+
+    @Volatile
+    var ultraFxEnabled: Boolean = true
+
+    private var blurTargetRef: WeakReference<View>? = null
+    private var activeBlurCount: Int = 0
+
+    fun attachBlurTarget(view: View?) {
+        clearAllBlur()
+        blurTargetRef = if (view != null) WeakReference(view) else null
+    }
+
+    fun pushModalBlur() {
+        if (!ultraFxEnabled) return
+        activeBlurCount++
+        if (activeBlurCount == 1) {
+            applyBlur(true)
+        }
+    }
+
+    fun popModalBlur() {
+        if (activeBlurCount > 0) activeBlurCount--
+        if (activeBlurCount == 0) {
+            applyBlur(false)
+        }
+    }
+
+    fun clearAllBlur() {
+        activeBlurCount = 0
+        applyBlur(false)
+    }
+
+    private fun applyBlur(enable: Boolean) {
+        val target = blurTargetRef?.get() ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            target.setRenderEffect(
+                if (enable) RenderEffect.createBlurEffect(18f, 18f, Shader.TileMode.CLAMP)
+                else null
+            )
+        }
+        target.animate().cancel()
+        target.animate()
+            .scaleX(if (enable) 0.975f else 1f)
+            .scaleY(if (enable) 0.975f else 1f)
+            .setDuration(150L)
+            .start()
+    }
+
+    /**
+     * Multi-layer Realistic Frosted Glass Card with top-edge light bevel reflection.
+     */
+    fun glassCardDrawable(
+        ctx: Context,
+        topColor: Int,
+        bottomColor: Int,
+        radiusDp: Int,
+        borderColor: Int = DesiTheme.BORDER_SUBTLE
+    ): Drawable {
+        val base = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(topColor, bottomColor)
+        ).apply {
+            cornerRadius = DesiTheme.dp(ctx, radiusDp).toFloat()
+            setStroke(DesiTheme.dp(ctx, 1).coerceAtLeast(1), borderColor)
+        }
+
+        val topSheen = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.argb(42, 255, 245, 220), Color.TRANSPARENT)
+        ).apply {
+            cornerRadius = DesiTheme.dp(ctx, radiusDp).toFloat()
+        }
+
+        val layer = LayerDrawable(arrayOf(base, topSheen))
+        layer.setLayerInset(1, DesiTheme.dp(ctx, 1), DesiTheme.dp(ctx, 1), DesiTheme.dp(ctx, 1), DesiTheme.dp(ctx, 18))
+        return layer
+    }
+
+    /**
+     * Tactile 3D micro-tilt & spring physics on card touch (never consumes click events).
+     */
+    fun attach3DTiltPhysics(view: View) {
+        view.setOnTouchListener { v, event ->
+            if (!ultraFxEnabled) return@setOnTouchListener false
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    val w = v.width.toFloat().coerceAtLeast(1f)
+                    val h = v.height.toFloat().coerceAtLeast(1f)
+                    val nx = ((event.x / w) - 0.5f).coerceIn(-0.5f, 0.5f)
+                    val ny = ((event.y / h) - 0.5f).coerceIn(-0.5f, 0.5f)
+                    v.animate().cancel()
+                    v.animate()
+                        .scaleX(0.968f)
+                        .scaleY(0.968f)
+                        .rotationY(nx * 5.5f)
+                        .rotationX(-ny * 4.5f)
+                        .setDuration(65L)
+                        .start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().cancel()
+                    v.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .rotationX(0f)
+                        .rotationY(0f)
+                        .setDuration(170L)
+                        .setInterpolator(OvershootInterpolator(1.8f))
+                        .start()
+                }
+            }
+            false
+        }
+    }
+}
+
+/**
+ * Brushed 24K Metallic Gold CTA Button with real-time sweeping specular light reflection.
+ */
+class ShimmerGoldButton(ctx: Context, labelText: String) : TextView(ctx) {
+
+    private var shimmerOffset = -1f
+    private val shimmerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val bevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.2f
+        color = Color.argb(120, 255, 252, 235)
+    }
+    private val shaderMatrix = Matrix()
+    private val clipRect = RectF()
+    private val clipPath = Path()
+    private var shimmerShader: LinearGradient? = null
+    private var animator: ValueAnimator? = null
+    private val radiusPx = DesiTheme.dp(ctx, 16).toFloat()
+
+    init {
+        text = labelText
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+        setTextColor(DesiTheme.TEXT_DARK)
+        gravity = Gravity.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        includeFontPadding = false
+        background = DesiTheme.gradient(DesiTheme.GOLD, DesiTheme.SAFFRON, 16, ctx, strokeColor = Color.parseColor("#FFE4A3"))
+        setPadding(DesiTheme.dp(ctx, 16), DesiTheme.dp(ctx, 14), DesiTheme.dp(ctx, 16), DesiTheme.dp(ctx, 14))
+        elevation = DesiTheme.dp(ctx, 5).toFloat()
+        isClickable = true
+        isFocusable = true
+        DesiPremiumFx.attach3DTiltPhysics(this)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w <= 0 || h <= 0) return
+        clipRect.set(0f, 0f, w.toFloat(), h.toFloat())
+        clipPath.reset()
+        clipPath.addRoundRect(clipRect, radiusPx, radiusPx, Path.Direction.CW)
+        val bandW = (w * 0.42f).coerceAtLeast(80f)
+        shimmerShader = LinearGradient(
+            0f, 0f, bandW, h.toFloat() * 0.6f,
+            intArrayOf(
+                Color.TRANSPARENT,
+                Color.argb(135, 255, 255, 245),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        shimmerPaint.shader = shimmerShader
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!DesiPremiumFx.ultraFxEnabled) return
+        animator?.cancel()
+        animator = ValueAnimator.ofFloat(-0.6f, 2.2f).apply {
+            duration = 2600L
+            repeatCount = ValueAnimator.INFINITE
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                shimmerOffset = it.animatedValue as Float
+                if (shimmerOffset in -0.5f..1.4f) invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        animator?.cancel()
+        animator = null
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (!DesiPremiumFx.ultraFxEnabled || width <= 0 || height <= 0) return
+        canvas.save()
+        canvas.clipPath(clipPath)
+        val dx = shimmerOffset * width
+        shaderMatrix.setTranslate(dx, 0f)
+        shimmerShader?.setLocalMatrix(shaderMatrix)
+        canvas.drawRect(clipRect, shimmerPaint)
+        canvas.drawLine(radiusPx, 2f, width - radiusPx, 2f, bevelPaint)
+        canvas.restore()
+    }
+}
+
+/**
+ * Cinema-grade Living Raised "+ AGE" Orb:
+ * - Expanding glowing radar rings
+ * - Rotating dashed golden orbital halo
+ * - 3D spherical radial gradient + glass dome specular highlight + sweeping sheen
+ */
+class LivingAgeOrbView(ctx: Context) : View(ctx) {
+
+    var subtitleText: String = "AGE +1Y"
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    private var phase = 0f
+    private var pressedScale = 1f
+    private var running = false
+
+    private val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.5f
+        color = Color.argb(235, 255, 250, 232)
+    }
+    private val haloDashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+        color = Color.argb(185, 242, 190, 92)
+        pathEffect = DashPathEffect(floatArrayOf(14f, 10f), 0f)
+    }
+    private val radarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.6f
+    }
+    private val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val plusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_DARK
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_DARK
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val glossRect = RectF()
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!running) return
+            phase = (phase + 0.022f) % 6.28318f
+            invalidate()
+            postDelayed(this, if (DesiPremiumFx.ultraFxEnabled) 24L else 60L)
+        }
+    }
+
+    init {
+        isClickable = true
+        isFocusable = true
+        setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    pressedScale = 0.90f
+                    invalidate()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    pressedScale = 1f
+                    invalidate()
+                }
+            }
+            false
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        running = true
+        removeCallbacks(loop)
+        post(loop)
+    }
+
+    override fun onDetachedFromWindow() {
+        running = false
+        removeCallbacks(loop)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val size = minOf(width, height).toFloat().coerceAtLeast(20f)
+        val cx = width * 0.5f
+        val cy = height * 0.5f
+        val coreR = size * 0.37f
+
+        // 1. Expanding radar pulse rings
+        if (DesiPremiumFx.ultraFxEnabled) {
+            for (ring in 0..1) {
+                val p = ((phase / 6.28318f) + ring * 0.5f) % 1f
+                val r = coreR + p * (size * 0.14f)
+                val alpha = ((1f - p) * 145f).toInt().coerceIn(0, 255)
+                radarPaint.color = Color.argb(alpha, 242, 190, 92)
+                canvas.drawCircle(cx, cy, r, radarPaint)
+            }
+
+            // 2. Rotating dashed orbital halo
+            canvas.save()
+            canvas.rotate(phase * 28f, cx, cy)
+            canvas.drawCircle(cx, cy, coreR + size * 0.055f, haloDashPaint)
+            canvas.restore()
+        }
+
+        // 3. Breathing + tactile scaled 3D golden orb
+        val breath = if (DesiPremiumFx.ultraFxEnabled) (1f + sin(phase * 2f) * 0.025f) else 1f
+        val s = breath * pressedScale
+        canvas.save()
+        canvas.scale(s, s, cx, cy)
+
+        orbPaint.shader = RadialGradient(
+            cx - coreR * 0.28f,
+            cy - coreR * 0.30f,
+            coreR * 1.45f,
+            intArrayOf(
+                Color.parseColor("#FFF0B8"),
+                DesiTheme.GOLD,
+                DesiTheme.SAFFRON,
+                Color.parseColor("#C47214")
+            ),
+            floatArrayOf(0f, 0.35f, 0.78f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, coreR, orbPaint)
+        canvas.drawCircle(cx, cy, coreR, rimPaint)
+
+        // Top glass dome specular reflection
+        glossRect.set(cx - coreR * 0.62f, cy - coreR * 0.84f, cx + coreR * 0.62f, cy - coreR * 0.10f)
+        glossPaint.shader = LinearGradient(
+            cx, glossRect.top, cx, glossRect.bottom,
+            intArrayOf(Color.argb(145, 255, 255, 255), Color.TRANSPARENT),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawOval(glossRect, glossPaint)
+
+        // Crisp + and AGE text
+        plusPaint.textSize = coreR * 0.80f
+        subPaint.textSize = coreR * 0.31f
+        canvas.drawText("＋", cx, cy + coreR * 0.08f, plusPaint)
+        canvas.drawText(subtitleText, cx, cy + coreR * 0.48f, subPaint)
+
+        canvas.restore()
+    }
+}
+
+/**
+ * Real-time 60fps Biomedical ECG Heartbeat Monitor (adapts speed & glow color to Health & Stress).
+ */
+class LiveEcgHeartbeatView(ctx: Context) : View(ctx) {
+
+    private var scanX = 0f
+    private var pulseColor = DesiTheme.STAT_HAPPY
+    private var speedPx = 2.2f
+    private var running = false
+
+    private val baselinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(45, 167, 190, 182)
+        strokeWidth = 1.5f
+    }
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.2f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val glowDotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val wavePath = Path()
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!running) return
+            val w = width.toFloat().coerceAtLeast(100f)
+            scanX = (scanX + speedPx) % w
+            invalidate()
+            postDelayed(this, if (DesiPremiumFx.ultraFxEnabled) 24L else 70L)
+        }
+    }
+
+    fun updateVitals(health: Int, stress: Int) {
+        when {
+            health < 30 -> {
+                pulseColor = DesiTheme.STAT_HEALTH
+                speedPx = 3.4f
+            }
+            stress >= 75 -> {
+                pulseColor = DesiTheme.SAFFRON
+                speedPx = 3.0f
+            }
+            else -> {
+                pulseColor = DesiTheme.STAT_HAPPY
+                speedPx = 2.0f
+            }
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        running = true
+        removeCallbacks(loop)
+        post(loop)
+    }
+
+    override fun onDetachedFromWindow() {
+        running = false
+        removeCallbacks(loop)
+        super.onDetachedFromWindow()
+    }
+
+    private fun ecgAmplitude(u: Float): Float {
+        // Classic P-QRS-T cardiac waveform over normalized cycle [0, 1)
+        val t = u % 1f
+        return when {
+            t in 0.14f..0.22f -> sin(((t - 0.14f) / 0.08f) * Math.PI).toFloat() * 0.22f
+            t in 0.30f..0.33f -> -0.20f
+            t in 0.33f..0.38f -> sin(((t - 0.33f) / 0.05f) * Math.PI).toFloat() * 1.0f
+            t in 0.38f..0.42f -> -0.35f
+            t in 0.52f..0.66f -> sin(((t - 0.52f) / 0.14f) * Math.PI).toFloat() * 0.34f
+            else -> 0f
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(10f)
+        val h = height.toFloat().coerceAtLeast(10f)
+        val midY = h * 0.56f
+        val amp = h * 0.42f
+
+        canvas.drawLine(0f, midY, w, midY, baselinePaint)
+
+        linePaint.color = pulseColor
+        val trailLen = w * 0.65f
+        wavePath.reset()
+        val steps = 40
+        var headX = scanX
+        var headY = midY
+        for (i in 0..steps) {
+            val frac = i.toFloat() / steps
+            val x = scanX - trailLen * (1f - frac)
+            if (x < 0f) continue
+            val cycle = (x / (w * 0.48f))
+            val y = midY - ecgAmplitude(cycle) * amp
+            if (wavePath.isEmpty) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
+            if (i == steps) {
+                headX = x
+                headY = y
+            }
+        }
+        canvas.drawPath(wavePath, linePaint)
+
+        glowDotPaint.color = Color.argb(110, Color.red(pulseColor), Color.green(pulseColor), Color.blue(pulseColor))
+        canvas.drawCircle(headX, headY, 8f, glowDotPaint)
+        glowDotPaint.color = Color.WHITE
+        canvas.drawCircle(headX, headY, 3.5f, glowDotPaint)
+    }
+}
+
+/**
+ * Global Stardust Touch Ripple Overlay — spawns delicate golden ripples + micro-sparks on every tap!
+ */
+class TouchSparkOverlay(ctx: Context) : View(ctx) {
+
+    private data class Ripple(val x: Float, val y: Float, var progress: Float)
+    private data class MicroSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float)
+
+    private val ripples = mutableListOf<Ripple>()
+    private val sparks = mutableListOf<MicroSpark>()
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+    }
+    private val sparkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private var active = false
+    private val loc = IntArray(2)
+
+    private val step = object : Runnable {
+        override fun run() {
+            if (!active) return
+            val rIt = ripples.iterator()
+            while (rIt.hasNext()) {
+                val r = rIt.next()
+                r.progress += 0.085f
+                if (r.progress >= 1f) rIt.remove()
+            }
+            val sIt = sparks.iterator()
+            while (sIt.hasNext()) {
+                val s = sIt.next()
+                s.x += s.vx
+                s.y += s.vy
+                s.vx *= 0.92f
+                s.vy *= 0.92f
+                s.life -= 0.075f
+                if (s.life <= 0f) sIt.remove()
+            }
+            invalidate()
+            if (ripples.isNotEmpty() || sparks.isNotEmpty()) {
+                postDelayed(this, 16L)
+            } else {
+                active = false
+            }
+        }
+    }
+
+    init {
+        isClickable = false
+        isFocusable = false
+    }
+
+    fun spawnAtRaw(rawX: Float, rawY: Float) {
+        if (!DesiPremiumFx.ultraFxEnabled || !isAttachedToWindow) return
+        getLocationOnScreen(loc)
+        val x = rawX - loc[0]
+        val y = rawY - loc[1]
+        if (ripples.size > 6) ripples.removeAt(0)
+        ripples.add(Ripple(x, y, 0f))
+        repeat(5) {
+            val ang = Random.nextDouble(0.0, Math.PI * 2.0)
+            val spd = Random.nextFloat() * 4.2f + 1.8f
+            sparks.add(MicroSpark(x, y, (cos(ang) * spd).toFloat(), (sin(ang) * spd).toFloat(), 1f))
+        }
+        if (!active) {
+            active = true
+            post(step)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        active = false
+        removeCallbacks(step)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        for (r in ripples) {
+            val radius = 12f + r.progress * 64f
+            val alpha = ((1f - r.progress) * 165f).toInt().coerceIn(0, 255)
+            ringPaint.color = Color.argb(alpha, 242, 190, 92)
+            canvas.drawCircle(r.x, r.y, radius, ringPaint)
+        }
+        for (s in sparks) {
+            val alpha = (s.life.coerceIn(0f, 1f) * 220f).toInt()
+            sparkPaint.color = Color.argb(alpha, 255, 232, 168)
+            canvas.drawCircle(s.x, s.y, 3.2f * s.life + 1f, sparkPaint)
+        }
+    }
+}
+
+/**
+ * Physics-Driven Spinning Golden ₹ Coin Fountain Overlay for income, salary, deals & jackpots!
+ */
+class CoinFountainOverlay(ctx: Context) : View(ctx) {
+
+    private data class Coin(
+        var x: Float,
+        var y: Float,
+        var vx: Float,
+        var vy: Float,
+        var radius: Float,
+        var spin: Float,
+        var spinSpeed: Float,
+        var life: Float
+    )
+
+    private val coins = mutableListOf<Coin>()
+    private val goldFill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rimStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.4f
+        color = Color.parseColor("#FFF4C2")
+    }
+    private val rupeePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#5C3300")
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val oval = RectF()
+    private var active = false
+
+    private val step = object : Runnable {
+        override fun run() {
+            if (!active) return
+            val it = coins.iterator()
+            while (it.hasNext()) {
+                val c = it.next()
+                c.x += c.vx
+                c.y += c.vy
+                c.vy += 0.62f // Realistic gravity
+                c.vx *= 0.99f
+                c.spin += c.spinSpeed
+                c.life -= 0.018f
+                if (c.life <= 0f || c.y > height + 60f) it.remove()
+            }
+            invalidate()
+            if (coins.isNotEmpty()) {
+                postDelayed(this, 16L)
+            } else {
+                active = false
+            }
+        }
+    }
+
+    init {
+        isClickable = false
+        isFocusable = false
+    }
+
+    fun triggerShower(intensity: Int = 14) {
+        if (!DesiPremiumFx.ultraFxEnabled) return
+        val w = (width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels).toFloat()
+        val h = (height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels).toFloat()
+        val count = intensity.coerceIn(8, 28)
+        repeat(count) {
+            coins.add(
+                Coin(
+                    x = w * 0.5f + Random.nextFloat() * 140f - 70f,
+                    y = h * 0.78f,
+                    vx = Random.nextFloat() * 14f - 7f,
+                    vy = -(Random.nextFloat() * 16f + 12f),
+                    radius = Random.nextFloat() * 7f + 13f,
+                    spin = Random.nextFloat() * 6.28f,
+                    spinSpeed = Random.nextFloat() * 0.28f + 0.14f,
+                    life = 1f
+                )
+            )
+        }
+        if (!active) {
+            active = true
+            post(step)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        active = false
+        removeCallbacks(step)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        for (c in coins) {
+            val alpha = (c.life.coerceIn(0f, 1f) * 255f).toInt()
+            val flip = (cos(c.spin.toDouble()).toFloat()).let { if (kotlin.math.abs(it) < 0.22f) 0.22f else kotlin.math.abs(it) }
+            val rx = c.radius * flip
+            val ry = c.radius
+
+            oval.set(c.x - rx, c.y - ry, c.x + rx, c.y + ry)
+            goldFill.color = Color.argb(alpha, 245, 192, 72)
+            rimStroke.alpha = alpha
+            canvas.drawOval(oval, goldFill)
+            canvas.drawOval(oval, rimStroke)
+
+            if (flip > 0.45f) {
+                rupeePaint.alpha = alpha
+                rupeePaint.textSize = ry * 1.15f
+                canvas.drawText("₹", c.x, c.y + ry * 0.38f, rupeePaint)
+            }
+        }
+    }
+}

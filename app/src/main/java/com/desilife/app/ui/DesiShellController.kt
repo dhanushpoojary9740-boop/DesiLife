@@ -59,6 +59,13 @@ class DesiShellController(private val activity: Activity) {
     private var burstView: CelebrationBurstView? = null
     private var ageFlashOverlay: AgeUpFlashOverlay? = null
     private var deltaOverlay: FloatingDeltaOverlay? = null
+    private var coinFountainOverlay: CoinFountainOverlay? = null
+    private var touchSparkOverlay: TouchSparkOverlay? = null
+    private var ecgView: LiveEcgHeartbeatView? = null
+    private var livingOrbView: LivingAgeOrbView? = null
+    private var slidingTabIndicator: View? = null
+    private var navBarContainer: LinearLayout? = null
+    private val navTabContainers = mutableMapOf<Tab, LinearLayout>()
     private var orbPulseAnimator: AnimatorSet? = null
 
     private var tabViewport: FrameLayout? = null
@@ -97,10 +104,23 @@ class DesiShellController(private val activity: Activity) {
             }
         )
 
+        DesiSoundFX.enabled = engine.isSoundEnabled()
+        DesiPremiumFx.ultraFxEnabled = activity.getSharedPreferences(
+            DesiLifeProfile.PERMANENT_PREFS, Activity.MODE_PRIVATE
+        ).getBoolean("ui_ultra_fx", true)
+
         engine.onDeltaEvent = { delta ->
             deltaOverlay?.showDelta(delta)
+            if (delta.cashDelta >= 5_000) {
+                val intensity = when {
+                    delta.cashDelta >= 5_00_000 -> 26
+                    delta.cashDelta >= 50_000 -> 18
+                    else -> 12
+                }
+                coinFountainOverlay?.triggerShower(intensity)
+                DesiSoundFX.coin()
+            }
         }
-        DesiSoundFX.enabled = engine.isSoundEnabled()
 
         engine.onCelebration = { bannerTitle ->
             burstView?.triggerBurst()
@@ -128,9 +148,14 @@ class DesiShellController(private val activity: Activity) {
         backdropView?.stopAnimation()
     }
 
+    fun onScreenTouch(rawX: Float, rawY: Float) {
+        touchSparkOverlay?.spawnAtRaw(rawX, rawY)
+    }
+
     fun onDestroy() {
         orbPulseAnimator?.cancel()
         backdropView?.stopAnimation()
+        DesiPremiumFx.clearAllBlur()
         DesiSoundFX.release()
     }
 
@@ -201,6 +226,7 @@ class DesiShellController(private val activity: Activity) {
         isInShell = false
         isOnHomeOrCreate = true
         orbPulseAnimator?.cancel()
+        DesiPremiumFx.attachBlurTarget(null)
 
         val rootFrame = FrameLayout(activity)
         val bg = LiveBackdropView(activity).apply {
@@ -324,7 +350,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v3.6 • INSTANT ENGINE & LIVE WELLNESS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v4.0 • REALISTIC LIVE CINEMA ENGINE", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -344,6 +370,7 @@ class DesiShellController(private val activity: Activity) {
     private fun showCharacterCreator() {
         isInShell = false
         isOnHomeOrCreate = true
+        DesiPremiumFx.attachBlurTarget(null)
 
         val rootFrame = FrameLayout(activity)
         val bg = LiveBackdropView(activity)
@@ -524,6 +551,7 @@ class DesiShellController(private val activity: Activity) {
         isInShell = true
         isOnHomeOrCreate = false
         navTabViews.clear()
+        navTabContainers.clear()
         orbPulseAnimator?.cancel()
 
         val rootFrame = FrameLayout(activity)
@@ -538,10 +566,11 @@ class DesiShellController(private val activity: Activity) {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
-        // Layer 1: Vertical BitLife Architecture
+        // Layer 1: Blur-capable Vertical BitLife Architecture
         val column = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
         }
+        DesiPremiumFx.attachBlurTarget(column)
 
         column.addView(buildTopIdentityBar(), LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -605,10 +634,26 @@ class DesiShellController(private val activity: Activity) {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
-        // Layer 5: Confetti Celebration Burst Overlay
+        // Layer 5: Physics Spinning Golden ₹ Coin Fountain Overlay
+        val coins = CoinFountainOverlay(activity)
+        coinFountainOverlay = coins
+        rootFrame.addView(coins, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
+        // Layer 6: Confetti Celebration Burst Overlay
         val burst = CelebrationBurstView(activity)
         burstView = burst
         rootFrame.addView(burst, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
+        // Layer 7: Global Stardust Touch Ripple Overlay
+        val touchSparks = TouchSparkOverlay(activity)
+        touchSparkOverlay = touchSparks
+        rootFrame.addView(touchSparks, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
@@ -756,7 +801,20 @@ class DesiShellController(private val activity: Activity) {
                 addView(cStress, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                     setMargins(0, 0, DesiTheme.dp(activity, 6), 0)
                 })
-                addView(cSeason)
+                addView(cSeason, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    setMargins(0, 0, DesiTheme.dp(activity, 6), 0)
+                })
+
+                val ecg = LiveEcgHeartbeatView(activity).apply {
+                    updateVitals(engine.health, engine.getStress())
+                    isClickable = true
+                    setOnClickListener {
+                        LiveAnimations.bounceTap(this)
+                        bridge.openHealth()
+                    }
+                }
+                ecgView = ecg
+                addView(ecg, LinearLayout.LayoutParams(0, DesiTheme.dp(activity, 24), 1f))
             }
             addView(chipRow)
         }
@@ -768,56 +826,61 @@ class DesiShellController(private val activity: Activity) {
             clipToPadding = false
         }
 
-        val bar = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = DesiTheme.rounded(DesiTheme.BG_SURFACE, 0, activity)
-            setPadding(DesiTheme.dp(activity, 6), DesiTheme.dp(activity, 6), DesiTheme.dp(activity, 6), DesiTheme.dp(activity, 8))
+        val barFrame = FrameLayout(activity).apply {
+            background = DesiPremiumFx.glassCardDrawable(activity, Color.parseColor("#F5142C27"), DesiTheme.BG_SURFACE, 0, DesiTheme.BORDER_SUBTLE)
             elevation = DesiTheme.dp(activity, 8).toFloat()
         }
 
+        val slider = View(activity).apply {
+            background = DesiTheme.rounded(Color.parseColor("#38F2BE5C"), 14, activity, strokeColor = DesiTheme.BORDER_GOLD)
+        }
+        slidingTabIndicator = slider
+        barFrame.addView(slider, FrameLayout.LayoutParams(DesiTheme.dp(activity, 68), DesiTheme.dp(activity, 46), Gravity.START or Gravity.CENTER_VERTICAL))
+
+        val bar = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(DesiTheme.dp(activity, 6), DesiTheme.dp(activity, 6), DesiTheme.dp(activity, 6), DesiTheme.dp(activity, 8))
+        }
+        navBarContainer = bar
+
         bar.addView(buildNavTabItem(Tab.LIFE, "📖", "Life"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(buildNavTabItem(Tab.CAREER, "💼", "Career"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        bar.addView(View(activity), LinearLayout.LayoutParams(DesiTheme.dp(activity, 86), DesiTheme.dp(activity, 52)))
+        bar.addView(View(activity), LinearLayout.LayoutParams(DesiTheme.dp(activity, 88), DesiTheme.dp(activity, 52)))
         bar.addView(buildNavTabItem(Tab.PEOPLE, "❤️", "People"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(buildNavTabItem(Tab.EXPLORE, "⚡", "Explore"), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-        dockWrapper.addView(bar, FrameLayout.LayoutParams(
+        barFrame.addView(bar, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        dockWrapper.addView(barFrame, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM
-        ).apply { topMargin = DesiTheme.dp(activity, 14) })
+        ).apply { topMargin = DesiTheme.dp(activity, 18) })
 
-        val orb = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            background = DesiTheme.circle(DesiTheme.GOLD, DesiTheme.SAFFRON, activity, strokeColor = Color.WHITE, strokeDp = 2)
+        val orb = LivingAgeOrbView(activity).apply {
+            subtitleText = if (engine.isYearlyAgeMode()) "AGE +1Y" else "AGE +1M"
             elevation = DesiTheme.dp(activity, 12).toFloat()
-            isClickable = true
-            isFocusable = true
-
-            val plus = DesiTheme.label(activity, "＋", 22f, DesiTheme.TEXT_DARK, bold = true, gravity = Gravity.CENTER)
-            val sub = DesiTheme.label(activity, if (engine.isYearlyAgeMode()) "AGE +1Y" else "AGE +1M", 9.5f, DesiTheme.TEXT_DARK, bold = true, gravity = Gravity.CENTER)
-            ageOrbSubtitle = sub
-            addView(plus)
-            addView(sub)
-
             setOnClickListener {
-                LiveAnimations.bounceTap(this)
+                LiveAnimations.hapticTick(this)
+                DesiSoundFX.tap()
                 triggerAgeUp(if (engine.isYearlyAgeMode()) 12 else 1)
             }
             setOnLongClickListener {
-                LiveAnimations.bounceTap(this)
+                LiveAnimations.hapticTick(this)
                 val yearly = engine.toggleAgeMode()
-                ageOrbSubtitle?.text = if (yearly) "AGE +1Y" else "AGE +1M"
+                subtitleText = if (yearly) "AGE +1Y" else "AGE +1M"
                 ageModeChip?.text = if (yearly) "1Y" else "1M"
                 showBanner(if (yearly) "⏩ Age Orb: +1 Year (BitLife Mode)" else "📅 Age Orb: +1 Month Mode")
                 true
             }
         }
-        val orbSize = DesiTheme.dp(activity, 68)
+        livingOrbView = orb
+        val orbSize = DesiTheme.dp(activity, 84)
         dockWrapper.addView(orb, FrameLayout.LayoutParams(orbSize, orbSize, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
-        orbPulseAnimator = LiveAnimations.startOrbPulse(orb)
 
         val modeChip = DesiTheme.pill(
             activity,
@@ -832,7 +895,7 @@ class DesiShellController(private val activity: Activity) {
                 LiveAnimations.bounceTap(this)
                 val yearly = engine.toggleAgeMode()
                 text = if (yearly) "1Y" else "1M"
-                ageOrbSubtitle?.text = if (yearly) "AGE +1Y" else "AGE +1M"
+                livingOrbView?.subtitleText = if (yearly) "AGE +1Y" else "AGE +1M"
                 showBanner(if (yearly) "⏩ Mode: +1 Year per tap" else "📅 Mode: +1 Month per tap")
             }
         }
@@ -864,6 +927,7 @@ class DesiShellController(private val activity: Activity) {
             addView(ico)
             addView(lbl)
             navTabViews[tab] = ico to lbl
+            navTabContainers[tab] = this
 
             setOnClickListener {
                 LiveAnimations.bounceTap(this)
@@ -881,8 +945,29 @@ class DesiShellController(private val activity: Activity) {
     private fun updateNavHighlights() {
         for ((tab, pair) in navTabViews) {
             val selected = tab == activeTab
-            pair.first.alpha = if (selected) 1f else 0.58f
+            pair.first.animate()
+                .alpha(if (selected) 1f else 0.58f)
+                .scaleX(if (selected) 1.12f else 1f)
+                .scaleY(if (selected) 1.12f else 1f)
+                .setDuration(140L)
+                .start()
             pair.second.setTextColor(if (selected) DesiTheme.GOLD else DesiTheme.TEXT_SECONDARY)
+        }
+        val activeContainer = navTabContainers[activeTab]
+        val slider = slidingTabIndicator
+        if (activeContainer != null && slider != null) {
+            activeContainer.post {
+                val targetW = (activeContainer.width - DesiTheme.dp(activity, 8)).coerceAtLeast(DesiTheme.dp(activity, 52))
+                if (slider.layoutParams.width != targetW) {
+                    slider.layoutParams = slider.layoutParams.apply { width = targetW }
+                }
+                val targetX = activeContainer.left + (activeContainer.width - targetW) * 0.5f
+                slider.animate()
+                    .translationX(targetX)
+                    .setDuration(200L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
+                    .start()
+            }
         }
     }
 
@@ -891,6 +976,8 @@ class DesiShellController(private val activity: Activity) {
         val phase = engine.getEconomyPhase()
 
         backdropView?.setSeason(season)
+        backdropView?.setVitalsMood(engine.health, engine.getStress())
+        ecgView?.updateVitals(engine.health, engine.getStress())
         newsTickerView?.setHeadline(DesiEconomyNewsEngine.getCurrentTicker(engine))
 
         avatarView?.text = engine.getMoodEmoji()
@@ -1601,6 +1688,9 @@ class DesiShellController(private val activity: Activity) {
         val netCashDelta = engine.money - prevCash
         if (netCashDelta != 0) {
             deltaOverlay?.showDelta(StatDelta(cashDelta = netCashDelta))
+            if (netCashDelta >= 10_000) {
+                coinFountainOverlay?.triggerShower(if (netCashDelta >= 1_00_000) 20 else 12)
+            }
         }
 
         if (birthdayReached) {
@@ -1782,6 +1872,19 @@ class DesiShellController(private val activity: Activity) {
                 },
                 DesiDialogChoice("🌟", "Life Score & Character Profile", "Animated Life Score ring & hidden stats") {
                     showFullStatsSheet()
+                },
+                DesiDialogChoice(
+                    if (DesiPremiumFx.ultraFxEnabled) "✨" else "🔋",
+                    if (DesiPremiumFx.ultraFxEnabled) "Ultra Live FX: ON (Frosted Blur & 60fps)" else "Ultra Live FX: Battery Saver",
+                    "GPU blur, 24K shimmer, coin fountains, ECG & stardust taps"
+                ) {
+                    val next = !DesiPremiumFx.ultraFxEnabled
+                    DesiPremiumFx.ultraFxEnabled = next
+                    if (!next) DesiPremiumFx.clearAllBlur()
+                    activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Activity.MODE_PRIVATE)
+                        .edit().putBoolean("ui_ultra_fx", next).apply()
+                    showBanner(if (next) "✨ Ultra Live FX Enabled!" else "🔋 Switched to Battery Saver FX")
+                    refreshShellUI(rebuildTab = true)
                 },
                 DesiDialogChoice(if (engine.isSoundEnabled()) "🔊" else "🔇", if (engine.isSoundEnabled()) "Sound FX: ON (Tap to Mute)" else "Sound FX: OFF (Tap to Enable)", "Tactile taps, coin chimes & milestone fanfare") {
                     val on = engine.toggleSoundEnabled()
