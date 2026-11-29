@@ -471,7 +471,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v9.0 • RAW SPY, PRO FIGHTER & 100% GLASS UI", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v9.5 • 30,000+ ROLE-MATCHED SCENARIOS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1193,6 +1193,16 @@ class DesiShellController(private val activity: Activity) {
             ).apply { setMargins(0, 0, DesiTheme.dp(activity, 7), 0) })
         }
 
+        if (engine.age >= 1) {
+            val remMoments = IndianScenarioEngine.getRemainingBonusMoments(engine)
+            addShortcut(if (remMoments > 0) "🎲 Moment ($remMoments)" else "🎲 Moment", highlight = remMoments > 0) {
+                if (IndianScenarioEngine.consumeBonusMoment(engine)) {
+                    triggerInteractiveScenario()
+                } else {
+                    showBanner("⏳ Played all 3 bonus Life Moments this year — tap ＋ AGE!", DesiTheme.GOLD)
+                }
+            }
+        }
         val claimableCh = DesiChallengesManager.getClaimableChallengeCount(activity, engine)
         addShortcut(if (claimableCh > 0) "🏅 Claim ($claimableCh)" else "🏅 Challenges", highlight = claimableCh > 0) {
             DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) }
@@ -2435,7 +2445,7 @@ class DesiShellController(private val activity: Activity) {
                 runPostBirthdayEvents()
             }
         } else {
-            if (engine.age >= 5 && (engine.ageMonths % 3 == 0)) {
+            if (engine.age >= 1 && (engine.ageMonths % 3 == 0)) {
                 triggerInteractiveScenario()
             } else if (prevAge == engine.age) {
                 deltaOverlay?.showDelta(StatDelta(highlightText = engine.getFormattedAge()))
