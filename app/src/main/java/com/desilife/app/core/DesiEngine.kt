@@ -84,6 +84,7 @@ class DesiEngine(private val activity: Activity) {
     // UI Callbacks for Live Animations & Celebrations
     var onDeltaEvent: ((StatDelta) -> Unit)? = null
     var onCelebration: ((String) -> Unit)? = null
+    var onFatalHealthZero: (() -> Unit)? = null
 
     fun hasSavedLife(): Boolean = save.getBoolean("created", false)
 
@@ -323,6 +324,7 @@ class DesiEngine(private val activity: Activity) {
         inheritedTalent: SpecialTalent,
         parentName: String
     ) {
+        DesiTimeMachine.clearHistory(activity)
         resetAllGamePrefs()
 
         playerName = childName
@@ -350,8 +352,15 @@ class DesiEngine(private val activity: Activity) {
         DesiEconomyNewsEngine.initForNewLife(save)
         DesiAstrologyHub.initBirthChart(save)
         setStress(18)
+        val (heirloomSummary, trustFd) = DesiWorldSync.applyStagedInheritance(save)
         recordNetWorthPoint()
-        addLifeEvent("👑 Generation #$nextGeneration began! Inherited ${DesiLifeProfile.formatInr(inheritedCash.toLong())} from $parentName.")
+        addLifeEvent("👑 Generation #$nextGeneration began! Inherited ${DesiLifeProfile.formatInr(inheritedCash.toLong())} cash from $parentName.")
+        if (heirloomSummary.isNotEmpty()) {
+            addLifeEvent("🏛️ Inherited Physical Family Heirlooms: $heirloomSummary!")
+        }
+        if (trustFd > 0L) {
+            addLifeEvent("🏦 Inherited ${DesiLifeProfile.formatInr(trustFd)} Family Trust FD (7.2% p.a.)!")
+        }
         saveGame()
     }
 
@@ -482,7 +491,12 @@ class DesiEngine(private val activity: Activity) {
         val effStress = adj[3]
 
         if (effCash != 0) {
-            money = (money.toLong() + effCash).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            val rawTotal = (money.toLong() + effCash).coerceAtLeast(0L)
+            val (liquid, swept) = DesiWorldSync.sweepLongCashToFd(save, rawTotal)
+            money = liquid
+            if (swept > 0L) {
+                addLifeEvent("🏦 Auto-swept ${DesiLifeProfile.formatInr(swept)} excess cash into your 7.2% FD Vault!")
+            }
             if (effCash > 0) DesiWorldSync.recordAnnualIncome(save, effCash.toLong())
         }
         if (healthDelta != 0) health = (health + healthDelta).coerceIn(0, 100)
@@ -516,6 +530,9 @@ class DesiEngine(private val activity: Activity) {
         if (!celebrate.isNullOrBlank()) {
             onCelebration?.invoke(celebrate)
         }
+        if (health <= 0) {
+            onFatalHealthZero?.invoke()
+        }
     }
 
     fun applyExternalDelta(
@@ -531,7 +548,11 @@ class DesiEngine(private val activity: Activity) {
         val dIntel = if (newIntelligence != null) newIntelligence.coerceIn(0, 100) - intelligence else 0
 
         if (dCash > 0) DesiWorldSync.recordAnnualIncome(save, dCash.toLong())
-        money = newMoney.coerceAtLeast(0)
+        val (liquidExt, sweptExt) = DesiWorldSync.sweepLongCashToFd(save, newMoney.coerceAtLeast(0).toLong())
+        money = liquidExt
+        if (sweptExt > 0L) {
+            addLifeEvent("🏦 Auto-swept ${DesiLifeProfile.formatInr(sweptExt)} excess cash into your 7.2% FD Vault!")
+        }
         health = newHealth.coerceIn(0, 100)
         happiness = newHappiness.coerceIn(0, 100)
         if (newIntelligence != null) intelligence = newIntelligence.coerceIn(0, 100)
@@ -548,6 +569,9 @@ class DesiEngine(private val activity: Activity) {
         )
         if (delta.hasAny()) {
             onDeltaEvent?.invoke(delta)
+        }
+        if (health <= 0) {
+            onFatalHealthZero?.invoke()
         }
     }
 
@@ -677,23 +701,7 @@ class DesiEngine(private val activity: Activity) {
             .putBoolean("kt_festival_claimed_year", false)
             .apply()
 
-        DesiCinemaStudio.onAnnualReset(this)
-        DesiCricketCareer.onAnnualReset(this)
-        DesiStartupTank.onAnnualUpdate(this)
-        DesiLuxuryGarage.onAnnualUpdate(this)
-        DesiSocialFeed.onAnnualReset(this)
-        DesiElectionArena.onAnnualUpdate(this)
-        DesiBlackMarket.onAnnualUpdate(this)
-        DesiWealthTerminal.onAnnualUpdate(this)
-        DesiPodcastEmpire.onAnnualUpdate(this)
-        DesiGoaCasino.onAnnualReset(this)
-        DesiAstrologyHub.onAnnualReset(this)
-        DesiLandlordEmpire.onAnnualUpdate(this)
-        DesiSyndicateEmpire.onAnnualUpdate(this)
-        DesiDestinyWheel.onAnnualReset(this)
-        DesiSpaceAgency.onAnnualUpdate(this)
-        DesiEsportsArena.onAnnualUpdate(this)
-        // Check previous year's ITR compliance before resetting annual income!
+        // STEP 1: Check PREVIOUS year's ITR compliance BEFORE clearing or adding new year's income!
         val prevIncome = DesiWorldSync.getAnnualIncome(save)
         val filedItr = save.getBoolean("kt_itr_filed_year", false)
         if (age >= 19 && prevIncome > 15_00_000L && !filedItr) {
@@ -705,13 +713,39 @@ class DesiEngine(private val activity: Activity) {
         }
         DesiWorldSync.resetAnnualIncome(save)
 
+        // STEP 2: Run annual career payroll (records its own taxable salary) & resets
         DesiBankingVault.onAnnualUpdate(this)
         DesiSocialCircle.onAnnualReset(this)
         DesiCareerSuite.applyAnnualCareerPayroll(this)
         DesiCareerSuite.onAnnualReset(this)
-        DesiFamilyStudio.onAnnualUpdate(this)
-        DesiBusinessFranchise.onAnnualUpdate(this)
+        DesiCinemaStudio.onAnnualReset(this)
+        DesiCricketCareer.onAnnualReset(this)
+        DesiSocialFeed.onAnnualReset(this)
+        DesiAstrologyHub.onAnnualReset(this)
+        DesiDestinyWheel.onAnnualReset(this)
         DesiDrivingAcademy.onAnnualReset(this)
+
+        // STEP 3: Run all passive empire updates & capture their REAL net income for this year's ITR!
+        val cashBeforeEmpires = money.toLong()
+        DesiStartupTank.onAnnualUpdate(this)
+        DesiElectionArena.onAnnualUpdate(this)
+        DesiBlackMarket.onAnnualUpdate(this)
+        DesiWealthTerminal.onAnnualUpdate(this)
+        DesiPodcastEmpire.onAnnualUpdate(this)
+        DesiLandlordEmpire.onAnnualUpdate(this)
+        DesiSyndicateEmpire.onAnnualUpdate(this)
+        DesiSpaceAgency.onAnnualUpdate(this)
+        DesiEsportsArena.onAnnualUpdate(this)
+        DesiBusinessFranchise.onAnnualUpdate(this)
+        val empireNetGain = (money.toLong() - cashBeforeEmpires).coerceAtLeast(0L)
+        if (empireNetGain > 0L) {
+            DesiWorldSync.recordAnnualIncome(save, empireNetGain)
+        }
+
+        // Upkeep, Family & Gambling Addiction annual ticks
+        DesiLuxuryGarage.onAnnualUpdate(this)
+        DesiGoaCasino.onAnnualUpdate(this)
+        DesiFamilyStudio.onAnnualUpdate(this)
         val jailLeft = save.getInt("kt_prison_years_left", 0)
         if (jailLeft > 0) {
             val nextY = (jailLeft - 1).coerceAtLeast(0)
@@ -782,6 +816,7 @@ class DesiEngine(private val activity: Activity) {
         highlights.addAll(processAutomaticExams())
 
         // Kotlin engine annual ticks (Fame, NRI, Romance)
+        val beforeSideTicks = money.toLong()
         val fameTick = FameCreatorManager.applyAnnualFameUpdate(save, money)
         money = fameTick.newMoney
         fameTick.logMessage?.let { addLifeEvent("🎬 $it") }
@@ -793,6 +828,15 @@ class DesiEngine(private val activity: Activity) {
         val romanceTick = MatrimonyDramaManager.applyAnnualRomanceUpdate(save, money)
         money = romanceTick.newMoney
         romanceTick.logMessage?.let { addLifeEvent("❤️ $it") }
+
+        val sideGain = (money.toLong() - beforeSideTicks).coerceAtLeast(0L)
+        if (sideGain > 0L) DesiWorldSync.recordAnnualIncome(save, sideGain)
+
+        val (liquidPost, sweptPost) = DesiWorldSync.sweepLongCashToFd(save, money.toLong())
+        money = liquidPost
+        if (sweptPost > 0L) {
+            addLifeEvent("🏦 Auto-swept ${DesiLifeProfile.formatInr(sweptPost)} excess cash into your 7.2% FD Vault!")
+        }
 
         recordNetWorthPoint()
         saveGame()

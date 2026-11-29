@@ -5,6 +5,9 @@ import android.content.SharedPreferences
 import com.desilife.app.engine.DesiLifeProfile
 import com.desilife.app.engine.LegacyRibbonManager
 import com.desilife.app.ui.DesiDialogChoice
+import com.desilife.app.ui.DesiLiveHubAction
+import com.desilife.app.ui.DesiLiveStatPill
+import com.desilife.app.ui.DesiSoundFX
 import com.desilife.app.ui.DesiTheme
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -444,55 +447,132 @@ object DesiRealismManager {
 
     fun openLegalAndBailHub(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
         val save = engine.save
-        val hasRecord = save.getBoolean("criminal_record", false)
-        val crimes = save.getInt("crime_count", 0)
-        val jailYears = save.getInt("jail_years", 0)
 
-        val status = if (hasRecord) {
-            "Criminal Record: ACTIVE ($crimes offences • $jailYears jail yrs)"
-        } else {
-            "Clean Citizen Record ✓ (No pending cases)"
-        }
+        DesiTheme.showLiveActionHub(
+            activity = activity,
+            title = "⚖️ HIGH COURT, LAWSUITS & LEGAL HUB",
+            subtitleProvider = {
+                val hasRecord = save.getBoolean("criminal_record", false)
+                val suitsWon = save.getInt("kt_lawsuits_won", 0)
+                if (hasRecord) "⚠️ Criminal Record ACTIVE • Civil Lawsuits Won: $suitsWon"
+                else "Clean Citizen Record ✓ • Civil Lawsuits Won: $suitsWon"
+            },
+            statsProvider = {
+                val hasRecord = save.getBoolean("criminal_record", false)
+                listOf(
+                    DesiLiveStatPill("⚖️ Status", if (hasRecord) "Record ⚠️" else "Clean ✓", if (hasRecord) DesiTheme.STAT_HEALTH else DesiTheme.STAT_HAPPY),
+                    DesiLiveStatPill("🏛️ Won", "${save.getInt("kt_lawsuits_won", 0)} Cases", DesiTheme.GOLD),
+                    DesiLiveStatPill("💰 Cash", DesiLifeProfile.formatInr(engine.money.toLong()), DesiTheme.STAT_SMARTS)
+                )
+            },
+            actionsProvider = {
+                val hasRecord = save.getBoolean("criminal_record", false)
+                val suedYear = save.getBoolean("kt_lawsuit_filed_year", false)
+                val list = mutableListOf<DesiLiveHubAction>()
 
-        val choices = listOf(
-            DesiDialogChoice("⚖️", "Hire Senior High Court Advocate (₹2,00,000)", "Attempt to expunge criminal record & clear visa blocks") {
-                if (!hasRecord) {
-                    DesiTheme.showInfoSheet(activity, "Clean Record", "Your legal record is already completely clean!")
-                    return@DesiDialogChoice
-                }
-                if (engine.money < 2_00_000) {
-                    DesiTheme.showInfoSheet(activity, "Legal Fee", "Senior Advocate retainer is ₹2,00,000.")
-                    return@DesiDialogChoice
-                }
-                val won = Random.nextInt(100) < 75
-                if (won) {
-                    save.edit().putBoolean("criminal_record", false).putInt("wanted_level", 0).apply()
-                    engine.applyDelta(
-                        cashDelta = -2_00_000,
-                        happinessDelta = 15,
-                        stressDelta = -18,
-                        logText = "⚖️ High Court cleared your record! NRI visas & public roles re-opened.",
-                        celebrate = "Case Dismissed!"
+                if (hasRecord) {
+                    list.add(
+                        DesiLiveHubAction("⚖️", "Hire Senior High Court Advocate (₹2,00,000)", "Expunge criminal record → unlocks ISRO, UPSC, Public Service & NRI visas!") {
+                            if (engine.money < 2_00_000) {
+                                DesiSoundFX.alert()
+                                "⚠️ Senior Advocate retainer is ₹2,00,000."
+                            } else if (Random.nextInt(100) < 78) {
+                                save.edit()
+                                    .putBoolean("criminal_record", false)
+                                    .putInt("wanted_level", 0)
+                                    .putInt("kt_cibil_score", (DesiBankingVault.getCibil(save) + 35).coerceAtMost(900))
+                                    .apply()
+                                engine.applyDelta(
+                                    cashDelta = -2_00_000,
+                                    happinessDelta = 15,
+                                    stressDelta = -18,
+                                    logText = "⚖️ High Court cleared your criminal record! CIBIL +35 & security clearances restored!",
+                                    celebrate = "CASE DISMISSED!"
+                                )
+                                onDone()
+                                "🎉 Record completely expunged! CIBIL +35 & all clearances restored!"
+                            } else {
+                                engine.applyDelta(cashDelta = -2_00_000, stressDelta = 8, logText = "⚖️ High Court appeal adjourned — try again next session.")
+                                onDone()
+                                "⏳ Appeal adjourned. Try again next hearing!"
+                            }
+                        }
                     )
-                } else {
-                    engine.applyDelta(
-                        cashDelta = -2_00_000,
-                        stressDelta = 8,
-                        logText = "⚖️ Appeal was adjourned—try again next year."
+                }
+
+                // CIVIL LAWSUITS (BitLife Signature Feature!)
+                val lawsuits = listOf(
+                    Triple("📱", "Sue Shady Betting App / Fake Brand (Fee ₹35K)", Triple(35_000, 5_00_000, 32_00_000)),
+                    Triple("📰", "File Defamation Suit vs Media Trolls (Fee ₹50K)", Triple(50_000, 4_00_000, 26_00_000)),
+                    Triple("🏗️", "Sue Fraudulent Real Estate Builder (Fee ₹1L)", Triple(1_00_000, 12_00_000, 65_00_000))
+                )
+                lawsuits.forEach { (ico, title, nums) ->
+                    val (fee, minSettle, maxSettle) = nums
+                    list.add(
+                        DesiLiveHubAction(
+                            ico,
+                            title,
+                            if (suedYear) "⏳ Already filed a civil lawsuit this year — age up!"
+                            else "Potential Settlement: ${DesiLifeProfile.formatInr(minSettle.toLong())}–${DesiLifeProfile.formatInr(maxSettle.toLong())}"
+                        ) {
+                            when {
+                                suedYear -> {
+                                    DesiSoundFX.alert()
+                                    "⏳ Court docket allows 1 major civil lawsuit per year!"
+                                }
+                                engine.money < fee -> {
+                                    DesiSoundFX.alert()
+                                    "⚠️ Court filing & lawyer fee requires ${DesiLifeProfile.formatInr(fee.toLong())}."
+                                }
+                                else -> {
+                                    save.edit().putBoolean("kt_lawsuit_filed_year", true).apply()
+                                    val winChance = (42 + engine.intelligence / 3 + engine.getKarma() / 4 - if (hasRecord) 18 else 0).coerceIn(20, 88)
+                                    if (Random.nextInt(100) < winChance) {
+                                        val payout = Random.nextInt(minSettle, maxSettle)
+                                        save.edit().putInt("kt_lawsuits_won", save.getInt("kt_lawsuits_won", 0) + 1).apply()
+                                        engine.applyDelta(
+                                            cashDelta = payout - fee,
+                                            fameDelta = 5,
+                                            happinessDelta = 12,
+                                            logText = "⚖️ WON HIGH COURT LAWSUIT ($title)! Awarded ${DesiLifeProfile.formatInr(payout.toLong())} damages!",
+                                            celebrate = "LAWSUIT WON!"
+                                        )
+                                        onDone()
+                                        "⚖️ VERDICT IN YOUR FAVOUR! Won ${DesiLifeProfile.formatInr(payout.toLong())} damages!"
+                                    } else {
+                                        engine.applyDelta(
+                                            cashDelta = -fee,
+                                            stressDelta = 8,
+                                            happinessDelta = -5,
+                                            logText = "⚖️ High Court dismissed your civil suit (Lost ${DesiLifeProfile.formatInr(fee.toLong())} legal fees)."
+                                        )
+                                        onDone()
+                                        "📉 Judge dismissed the claim (-${DesiLifeProfile.formatInr(fee.toLong())} legal fees)."
+                                    }
+                                }
+                            }
+                        }
                     )
                 }
-                onDone()
+
+                list.add(
+                    DesiLiveHubAction("📚", "Study Indian Constitutional Law (Free)", "Smarts +5%, Karma +3%, boosts lawsuit win rate!") {
+                        engine.applyDelta(intelDelta = 5, karmaDelta = 3, stressDelta = -3, logText = "📚 Studied Indian legal rights & constitutional law.")
+                        onDone()
+                        "📚 Legal acumen sharpened! Smarts +5%, Karma +3%."
+                    }
+                )
+                list.add(
+                    DesiLiveHubAction("🤝", "Volunteer for Free Legal Aid Clinic (Free)", "Karma +10%, Happiness +5%, Stress -4%") {
+                        engine.applyDelta(karmaDelta = 10, happinessDelta = 5, stressDelta = -4, logText = "🤝 Volunteered at a free legal-aid clinic.")
+                        onDone()
+                        "🪷 Helped citizens know their rights! Karma +10%."
+                    }
+                )
+                list
             },
-            DesiDialogChoice("📚", "Study Indian Constitutional Law (Free)", "Smarts +5, Karma +3, Stress -3") {
-                engine.applyDelta(intelDelta = 5, karmaDelta = 3, stressDelta = -3, logText = "📚 Studied Indian legal rights & constitutional law.")
-                onDone()
-            },
-            DesiDialogChoice("🤝", "Community Service & Legal Aid (Free)", "Karma +10, improves public reputation") {
-                engine.applyDelta(karmaDelta = 10, happinessDelta = 5, stressDelta = -4, logText = "🤝 Volunteered for free legal-aid and community clean-up.")
-                onDone()
-            }
+            onClose = { onDone() }
         )
-        DesiTheme.showChoiceSheet(activity, "⚖️ HIGH COURT & LEGAL HUB", status, choices)
     }
 
     // =========================================================================
@@ -505,6 +585,7 @@ object DesiRealismManager {
         save.edit()
             .putInt("kt_skill_trains_year", 0)
             .putInt("kt_hustles_year", 0)
+            .putBoolean("kt_lawsuit_filed_year", false)
             .apply()
 
         // 1. Lifestyle housing rent & passive bonuses

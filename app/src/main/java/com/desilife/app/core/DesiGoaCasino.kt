@@ -45,10 +45,11 @@ object DesiGoaCasino {
                 "VIP Lounge • Lifetime Casino P&L: ${if (netProfit >= 0) "+" else "-"}${DesiLifeProfile.formatInr(kotlin.math.abs(save.getLong("kt_casino_net_inr", 0L)))} • Plays this yr: $visits/5"
             },
             statsProvider = {
+                val addPct = DesiWorldSync.getGamblingAddiction(save)
                 listOf(
                     DesiLiveStatPill("💰 Cash", DesiLifeProfile.formatInr(engine.money.toLong()), DesiTheme.GOLD),
-                    DesiLiveStatPill("🪷 Luck", "${engine.getKarma()}%", DesiTheme.STAT_HAPPY),
-                    DesiLiveStatPill("🌟 Fame", "${engine.getFame()}%", DesiTheme.STAT_LOOKS)
+                    DesiLiveStatPill("🎰 Risk", if (addPct >= 60) "ADDICTED!" else "$addPct%", if (addPct >= 60) DesiTheme.STAT_HEALTH else DesiTheme.SAFFRON),
+                    DesiLiveStatPill("🪷 Luck", "${engine.getKarma()}%", DesiTheme.STAT_HAPPY)
                 )
             },
             actionsProvider = {
@@ -173,6 +174,9 @@ object DesiGoaCasino {
     ) {
         val save = engine.save
         save.edit().putInt("kt_casino_plays_year", save.getInt("kt_casino_plays_year", 0) + 1).apply()
+        if (DesiWorldSync.addGamblingRisk(save, 14)) {
+            engine.addLifeEvent("⚠️ Developed a Gambling Addiction from heavy Goa Casino play! Visit Mental Wellness Rehab to recover.")
+        }
 
         val dialog = Dialog(activity)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -290,6 +294,9 @@ object DesiGoaCasino {
     private fun playTeenPattiRound(engine: DesiEngine, onShellSync: () -> Unit): String {
         val save = engine.save
         save.edit().putInt("kt_casino_plays_year", save.getInt("kt_casino_plays_year", 0) + 1).apply()
+        if (DesiWorldSync.addGamblingRisk(save, 15)) {
+            engine.addLifeEvent("⚠️ Developed a Gambling Addiction at VIP Teen Patti! Visit Mental Wellness Rehab.")
+        }
 
         val stake = 25_000
         val luck = (engine.getKarma() - 50) / 10 + if (DesiAstrologyHub.getActiveBuff(save) == "LAKSHMI") 6 else 0
@@ -340,6 +347,9 @@ object DesiGoaCasino {
             DesiDialogChoice("🏇", "$name (${mult}x Odds)", "Stake ₹20,000 → Win ${DesiLifeProfile.formatInr((stake * mult).toLong())}") {
                 val save = engine.save
                 save.edit().putInt("kt_casino_plays_year", save.getInt("kt_casino_plays_year", 0) + 1).apply()
+                if (DesiWorldSync.addGamblingRisk(save, 12)) {
+                    engine.addLifeEvent("⚠️ Developed a Gambling Addiction from racecourse betting! Seek Rehab in Mental Wellness.")
+                }
                 val luck = (engine.getKarma() - 50) / 14
                 val won = Random.nextInt(100) < (baseWin + luck).coerceIn(8, 55)
                 if (won) {
@@ -371,7 +381,18 @@ object DesiGoaCasino {
         )
     }
 
-    fun onAnnualReset(engine: DesiEngine) {
-        engine.save.edit().putInt("kt_casino_plays_year", 0).apply()
+    fun onAnnualUpdate(engine: DesiEngine) {
+        val save = engine.save
+        save.edit().putInt("kt_casino_plays_year", 0).apply()
+        val add = DesiWorldSync.getGamblingAddiction(save)
+        if (add >= 60) {
+            val relapseLoss = minOf(engine.money, (engine.money * 0.08).toInt().coerceIn(15_000, 3_50_000))
+            if (relapseLoss > 0) engine.money -= relapseLoss
+            engine.happiness = (engine.happiness - 8).coerceAtLeast(0)
+            engine.setStress(engine.getStress() + 10)
+            engine.addLifeEvent("🎰 Gambling Addiction Relapse: Lost ${DesiLifeProfile.formatInr(relapseLoss.toLong())} & Stress +10%. Visit Mental Wellness Rehab!")
+        } else if (add > 0) {
+            save.edit().putInt("kt_gamble_addiction", (add - 8).coerceAtLeast(0)).apply()
+        }
     }
 }

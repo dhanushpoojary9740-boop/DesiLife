@@ -39,7 +39,23 @@ object DesiCareerSuite {
         return save.getInt("monthlySalary", 0)
     }
 
+    private fun clearConflictingJobs(save: SharedPreferences, keep: String) {
+        val ed = save.edit()
+        if (keep != "PUBLIC") ed.putString("department", "")
+        if (keep != "PRIVATE") ed.putString("company", "")
+        if (keep != "PUBLIC" && keep != "PRIVATE") {
+            ed.putString("job", "").putInt("salary", 0)
+        }
+        if (keep != "EMPLOYMENT") {
+            ed.putBoolean("employment_employed", false)
+                .putString("employment_job_name", "")
+                .putInt("employment_salary", 0)
+        }
+        ed.apply()
+    }
+
     fun openCareerCommandCenter(activity: Activity, engine: DesiEngine, onShellSync: () -> Unit) {
+        if (!DesiWorldSync.guardFreeCitizen(activity, engine, "Career & Profession Command")) return
         val save = engine.save
         DesiTheme.showLiveActionHub(
             activity = activity,
@@ -128,6 +144,7 @@ object DesiCareerSuite {
     )
 
     fun openPublicServiceStudio(activity: Activity, engine: DesiEngine, onShellSync: () -> Unit) {
+        if (!DesiWorldSync.guardFreeCitizen(activity, engine, "Public Service Secretariat")) return
         if (engine.age < 18) {
             DesiTheme.showInfoSheet(activity, "🏛️ Public Service Career", "Karnataka & Central Government service opens at age 18!")
             return
@@ -177,6 +194,7 @@ object DesiCareerSuite {
                                     "⚠️ Requires ${d.minIntel}%+ Smarts (or clear UPSC/KPSC in Competitive Exams)."
                                 } else {
                                     val pay = (d.monthlyPay * DesiWorldSync.getEducationSalaryMultiplier(engine)).roundToInt()
+                                    clearConflictingJobs(save, "PUBLIC")
                                     save.edit()
                                         .putString("department", d.dept)
                                         .putString("company", "")
@@ -325,6 +343,7 @@ object DesiCareerSuite {
     )
 
     fun openEmploymentStudio(activity: Activity, engine: DesiEngine, onShellSync: () -> Unit) {
+        if (!DesiWorldSync.guardFreeCitizen(activity, engine, "Employment & Salaried Jobs")) return
         if (engine.age < 18) {
             DesiTheme.showInfoSheet(activity, "🛠️ Employment & Career Studio", "Full-time salaried employment unlocks at age 18!")
             return
@@ -368,6 +387,7 @@ object DesiCareerSuite {
                                     "⚠️ Requires ${j.minIntel}%+ Smarts! Study or train Skills first."
                                 } else {
                                     val pay = (j.monthlySalary * DesiWorldSync.getEducationSalaryMultiplier(engine)).roundToInt()
+                                    clearConflictingJobs(save, "EMPLOYMENT")
                                     save.edit()
                                         .putBoolean("employment_employed", true)
                                         .putString("employment_job_name", j.title)
@@ -508,6 +528,7 @@ object DesiCareerSuite {
     )
 
     fun openPrivateCorporateStudio(activity: Activity, engine: DesiEngine, onShellSync: () -> Unit) {
+        if (!DesiWorldSync.guardFreeCitizen(activity, engine, "Private Corporate MNCs")) return
         if (engine.age < 18) {
             DesiTheme.showInfoSheet(activity, "🏢 Private Corporate MNCs", "Corporate placements unlock at age 18!")
             return
@@ -550,6 +571,7 @@ object DesiCareerSuite {
                                 } else {
                                     val adjCtc = (c.annualCtcInr * DesiWorldSync.getEducationSalaryMultiplier(engine)).roundToInt()
                                     val joiningBonus = (adjCtc * 0.15).roundToInt()
+                                    clearConflictingJobs(save, "PRIVATE")
                                     save.edit()
                                         .putString("company", c.company)
                                         .putString("department", "")
@@ -659,6 +681,7 @@ object DesiCareerSuite {
     )
 
     fun openGovtExamsStudio(activity: Activity, engine: DesiEngine, onShellSync: () -> Unit) {
+        if (!DesiWorldSync.guardFreeCitizen(activity, engine, "UPSC & KPSC Competitive Exams")) return
         if (engine.age < 18) {
             DesiTheme.showInfoSheet(activity, "📝 Competitive Exams", "UPSC, KPSC, SSC & Banking exams unlock at age 18!")
             return
@@ -723,6 +746,7 @@ object DesiCareerSuite {
                                 val score = ((engine.intelligence * 0.45) + (prep * 0.45) + Random.nextInt(4, 22)).roundToInt().coerceAtMost(100)
                                 if (score >= ex.cutoff) {
                                     val air = Random.nextInt(1, 350)
+                                    clearConflictingJobs(save, "PUBLIC")
                                     save.edit()
                                         .putBoolean("kt_exam_cleared_${ex.id}", true)
                                         .putBoolean("civil_services_exam_cleared", true)

@@ -48,7 +48,8 @@ object DesiWellnessStudio {
             title = "🧠 MENTAL WELLNESS STUDIO",
             subtitleProvider = {
                 val s = engine.getStress()
-                "Condition: ${getMentalCondition(s)}  •  Age ${engine.getFormattedAge()}"
+                val addTag = if (DesiWorldSync.isGamblingAddicted(engine.save)) "  •  🎰 Gambling Addiction ACTIVE!" else ""
+                "Condition: ${getMentalCondition(s)}$addTag"
             },
             statsProvider = {
                 val s = engine.getStress()
@@ -123,6 +124,30 @@ object DesiWellnessStudio {
                             syncWellnessPrefs(engine)
                             onShellSync()
                             "🏥 Specialist consultation complete! Stress: ${engine.getStress()}%, Happy: ${engine.happiness}%."
+                        }
+                    },
+                    DesiLiveHubAction(
+                        "🩺",
+                        "De-Addiction & Rehab Programme (₹25,000)",
+                        if (DesiWorldSync.isGamblingAddicted(engine.save)) "⚠️ ACTIVE ADDICTION — Tap to cure Gambling Addiction, Stress -25%, Karma +8!"
+                        else "Reset Gambling Risk (${DesiWorldSync.getGamblingAddiction(engine.save)}%) to 0% & boost mental resilience"
+                    ) {
+                        if (engine.money < 25_000) {
+                            DesiSoundFX.alert()
+                            "⚠️ De-addiction rehab programme costs ₹25,000."
+                        } else {
+                            engine.save.edit().putInt("kt_gamble_addiction", 0).apply()
+                            engine.applyDelta(
+                                cashDelta = -25_000,
+                                stressDelta = -25,
+                                happinessDelta = 14,
+                                karmaDelta = 8,
+                                logText = "🩺 Completed De-Addiction & Rehab Programme! Gambling addiction completely cured!",
+                                celebrate = "REHAB COMPLETE!"
+                            )
+                            syncWellnessPrefs(engine)
+                            onShellSync()
+                            "🎉 Clean slate! Gambling addiction cured (0%), Stress -25%, Karma +8!"
                         }
                     },
                     DesiLiveHubAction("🏖️", "Quick Coastal Weekend Break (₹3,000)", "Stress -30%, Happiness +18%") {
