@@ -30,6 +30,10 @@ import com.desilife.app.core.DesiLandlordEmpire
 import com.desilife.app.core.DesiPhilanthropyTrust
 import com.desilife.app.core.DesiSyndicateEmpire
 import com.desilife.app.core.DesiBlackMarket
+import com.desilife.app.core.DesiBusinessFranchise
+import com.desilife.app.core.DesiDrivingAcademy
+import com.desilife.app.core.DesiFamilyStudio
+import com.desilife.app.core.DesiFestivalCalendar
 import com.desilife.app.core.DesiCareerSuite
 import com.desilife.app.core.DesiGoaCasino
 import com.desilife.app.core.DesiPodcastEmpire
@@ -373,7 +377,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v7.0 • LUXURY BENTO REDESIGN & CAREER SUITE", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v7.5 • LIVING BHARAT, HIGHWAY & FESTIVALS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1217,6 +1221,54 @@ class DesiShellController(private val activity: Activity) {
             LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
+        // Compact Live Chapter & Seasonal Festival Banner inside Life Tab
+        val festReady = DesiFestivalCalendar.isFestivalReady(engine)
+        val lifeStage = when {
+            engine.age < 5 -> "🍼 Early Childhood"
+            engine.age <= 14 -> "🏫 School Years"
+            engine.age <= 17 -> "📚 Board & PUC Chapter"
+            engine.age <= 25 -> "🚀 Youth & Career Launch"
+            engine.age <= 55 -> "👑 Prime Empire Building"
+            else -> "🪷 Golden Legacy Years"
+        }
+        val chapterStrip = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = if (light) {
+                DesiTheme.rounded(DesiTheme.FEED_LIGHT_CARD, 14, activity, strokeColor = DesiTheme.FEED_LIGHT_BORDER)
+            } else {
+                DesiPremiumFx.glassCardDrawable(activity, DesiTheme.BG_CARD_ALT, DesiTheme.BG_SURFACE, 14, if (festReady) DesiTheme.BORDER_GOLD else DesiTheme.BORDER_SUBTLE)
+            }
+            setPadding(DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 8), DesiTheme.dp(activity, 10), DesiTheme.dp(activity, 8))
+            isClickable = true
+            setOnClickListener {
+                LiveAnimations.bounceTap(this)
+                DesiFestivalCalendar.openFestivalCelebrationModal(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+
+            val stageText = DesiTheme.label(
+                activity,
+                "$lifeStage  •  Score ${engine.getLifeScore()}",
+                11.5f,
+                if (light) DesiTheme.FEED_LIGHT_TEXT else DesiTheme.TEXT_PRIMARY,
+                bold = true
+            )
+            addView(stageText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+            val festPill = DesiTheme.pill(
+                activity,
+                if (festReady) "🎆 ${DesiFestivalCalendar.getCurrentFestivalBadge(engine)}!" else "${engine.getSeason().emoji} ${engine.getSeason().label}",
+                if (festReady) DesiTheme.GOLD else DesiTheme.BG_CARD,
+                if (festReady) DesiTheme.TEXT_DARK else DesiTheme.GOLD,
+                strokeColor = if (festReady) Color.WHITE else DesiTheme.BORDER_SUBTLE
+            )
+            addView(festPill)
+        }
+        wrapper.addView(chapterStrip, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { setMargins(DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 2), DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 4)) })
+
         val feedColumn = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 4), DesiTheme.dp(activity, 12), DesiTheme.dp(activity, 20))
@@ -1279,16 +1331,36 @@ class DesiShellController(private val activity: Activity) {
                     ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 8)) })
 
                     events.forEachIndexed { eIdx, body ->
-                        val line = DesiTheme.label(
-                            activity,
-                            body,
-                            13.5f,
-                            if (light) DesiTheme.FEED_LIGHT_TEXT else DesiTheme.TEXT_PRIMARY
-                        ).apply {
-                            setLineSpacing(3f, 1.12f)
-                            setPadding(DesiTheme.dp(activity, 2), DesiTheme.dp(activity, 4), DesiTheme.dp(activity, 2), DesiTheme.dp(activity, 4))
+                        val accentBarColor = when {
+                            body.contains("₹") || body.contains("💰") || body.contains("💵") || body.contains("📈") -> DesiTheme.GOLD
+                            body.contains("🚨") || body.contains("⛓️") || body.contains("😬") || body.contains("⚠️") -> DesiTheme.STAT_HEALTH
+                            body.contains("💍") || body.contains("❤️") || body.contains("👶") || body.contains("🐾") -> DesiTheme.STAT_LOOKS
+                            body.contains("🎓") || body.contains("🏛️") || body.contains("🛰️") || body.contains("💼") -> DesiTheme.STAT_SMARTS
+                            else -> DesiTheme.STAT_HAPPY
                         }
-                        addView(line)
+                        val eventRow = LinearLayout(activity).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(0, DesiTheme.dp(activity, 3), 0, DesiTheme.dp(activity, 3))
+
+                            val bar = View(activity).apply {
+                                background = DesiTheme.rounded(accentBarColor, 99, activity)
+                            }
+                            addView(bar, LinearLayout.LayoutParams(DesiTheme.dp(activity, 3), DesiTheme.dp(activity, 18)).apply {
+                                setMargins(0, 0, DesiTheme.dp(activity, 8), 0)
+                            })
+
+                            val line = DesiTheme.label(
+                                activity,
+                                body,
+                                13.5f,
+                                if (light) DesiTheme.FEED_LIGHT_TEXT else DesiTheme.TEXT_PRIMARY
+                            ).apply {
+                                setLineSpacing(3f, 1.12f)
+                            }
+                            addView(line, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                        }
+                        addView(eventRow)
                         if (eIdx < events.lastIndex) {
                             val sep = View(activity).apply {
                                 setBackgroundColor(if (light) DesiTheme.FEED_LIGHT_BORDER else Color.parseColor("#24443B"))
@@ -1533,8 +1605,8 @@ class DesiShellController(private val activity: Activity) {
                         accentColor = DesiTheme.GOLD
                     ) { openNriEmigration() },
                     BentoTileSpec(
-                        "🚀", "Local Business", "Retail shops, franchises & trade ventures",
-                        badge = "TRADE",
+                        "🏪", "Franchise Empire", DesiBusinessFranchise.getSummary(save),
+                        badge = "${DesiBusinessFranchise.getOwnedBrandCount(save)} BRANDS",
                         accentColor = DesiTheme.STAT_HAPPY
                     ) { bridge.openBusiness() },
                     BentoTileSpec(
@@ -1801,8 +1873,8 @@ class DesiShellController(private val activity: Activity) {
                     accentColor = DesiTheme.GOLD
                 ) { DesiRealismManager.openPetsHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                 BentoTileSpec(
-                    "👨‍👩‍👧", "Family Household", "Parents, spouse, children & family home",
-                    badge = "FAMILY",
+                    "👨‍👩‍👧", "Family Household", DesiFamilyStudio.getSummary(save),
+                    badge = "0ms",
                     accentColor = DesiTheme.STAT_SMARTS
                 ) { bridge.openFamily() }
             )
@@ -1990,6 +2062,16 @@ class DesiShellController(private val activity: Activity) {
                         badge = "${DesiTravelAndFestivals.getStampCount(engine)}/8",
                         accentColor = DesiTheme.STAT_SMARTS
                     ) { DesiTravelAndFestivals.openTravelPassport(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🛣️", "Highway Racing", DesiDrivingAcademy.getSummary(save),
+                        badge = "60FPS RTO",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) { DesiDrivingAcademy.openDrivingHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🪔", "Bharat Utsav", "${DesiFestivalCalendar.getCurrentFestivalBadge(engine)} • Live sky lanterns",
+                        badge = if (DesiFestivalCalendar.isFestivalReady(engine)) "🎁 LIVE" else "UTSAV",
+                        accentColor = DesiTheme.SAFFRON
+                    ) { DesiFestivalCalendar.openFestivalCelebrationModal(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🎰", "Bumper Lottery", "State tickets & Diwali ₹1 Crore jackpot",
                         badge = "₹1 CR",
@@ -2590,6 +2672,7 @@ class DesiShellController(private val activity: Activity) {
         val landlordVal = engine.getLandlordPortfolioInr()
         val vaultDeps = engine.getVaultDepositsInr()
         val vaultLoan = engine.getVaultLoanDebtInr()
+        val franchiseVal = engine.getFranchiseValuationInr()
         val personal = engine.save.getInt("houseValue", 0).coerceAtLeast(0).toLong() +
             engine.save.getInt("vehicleValue", 0).coerceAtLeast(0).toLong()
 
@@ -2598,7 +2681,7 @@ class DesiShellController(private val activity: Activity) {
             engine.save.getInt("business_loan", 0).coerceAtLeast(0).toLong() +
             loanPrefs.getLong("outstanding", 0L).coerceAtLeast(0L)
 
-        val totalAssets = cash + bank + vaultDeps + inv + dematVal + landlordVal + props + biz + bullion + startupEq + luxuryVal + museumVal + personal
+        val totalAssets = cash + bank + vaultDeps + inv + dematVal + landlordVal + props + biz + franchiseVal + bullion + startupEq + luxuryVal + museumVal + personal
         val totalDebt = debt + vaultLoan
         val netWorth = totalAssets - totalDebt
         val inr = NumberFormat.getCurrencyInstance(Locale("en", "IN"))
@@ -2616,7 +2699,8 @@ class DesiShellController(private val activity: Activity) {
             append("• Royal Garage, Villas & Jets: ${inr.format(luxuryVal)}\n")
             append("• Private Museum & Rare Relics: ${inr.format(museumVal)}\n")
             append("• Unicorn Startup Equity: ${inr.format(startupEq)}\n")
-            append("• Businesses: ${inr.format(biz)}\n")
+            append("• Retail Franchise Empire: ${inr.format(franchiseVal)}\n")
+            append("• Legacy Businesses: ${inr.format(biz)}\n")
             append("• House & Vehicles: ${inr.format(personal)}\n")
             append("Total Assets: ${inr.format(totalAssets)}\n\n")
             append("LIABILITIES\n")

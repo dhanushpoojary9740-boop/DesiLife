@@ -1988,3 +1988,309 @@ class LiveCibilGaugeView(ctx: Context) : View(ctx) {
         canvas.drawText(tier, cx, cy + r * 0.24f, labelPaint)
     }
 }
+
+
+/**
+ * 60fps Top-Down 3-Lane Indian Coastal Highway Driving & Traffic Dodge Simulator.
+ */
+class LiveRoadDriveView(
+    ctx: Context,
+    private val targetDodges: Int = 12,
+    private val baseSpeed: Float = 11f
+) : View(ctx) {
+
+    private data class Obstacle(var lane: Int, var y: Float, val isAuto: Boolean)
+
+    private var playerLane = 1 // 0, 1, 2
+    private var playerVisualX = -1f
+    private var dashOffset = 0f
+    private var dodgedCount = 0
+    private var spawnCounter = 0
+    private var active = false
+    private val obstacles = mutableListOf<Obstacle>()
+    private var onEndCb: ((Boolean, Int) -> Unit)? = null
+
+    private val shoulderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0C261D") }
+    private val asphaltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1A2224") }
+    private val laneLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(180, 242, 190, 92)
+        strokeWidth = 5f
+    }
+    private val playerCarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DesiTheme.GOLD }
+    private val windshieldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0B2A36") }
+    private val autoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#2ECC71") }
+    private val autoRoofPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F5C438") }
+    private val truckPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#EB5757") }
+    private val hudPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val rect = RectF()
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!active) return
+            val w = width.toFloat().coerceAtLeast(120f)
+            val h = height.toFloat().coerceAtLeast(120f)
+            val roadLeft = w * 0.14f
+            val roadW = w * 0.72f
+            val laneW = roadW / 3f
+
+            val targetX = roadLeft + laneW * playerLane + laneW * 0.5f
+            if (playerVisualX < 0f) playerVisualX = targetX
+            playerVisualX += (targetX - playerVisualX) * 0.34f
+
+            val speed = baseSpeed + (dodgedCount * 0.25f)
+            dashOffset = (dashOffset + speed) % 64f
+
+            spawnCounter++
+            val spawnInterval = (32 - dodgedCount / 3).coerceIn(18, 32)
+            if (spawnCounter >= spawnInterval) {
+                spawnCounter = 0
+                val lane = Random.nextInt(3)
+                obstacles.add(Obstacle(lane, -56f, Random.nextBoolean()))
+            }
+
+            val playerY = h * 0.80f
+            val it = obstacles.iterator()
+            while (it.hasNext()) {
+                val ob = it.next()
+                ob.y += speed
+                val obX = roadLeft + laneW * ob.lane + laneW * 0.5f
+                if (kotlin.math.abs(ob.y - playerY) < 46f && kotlin.math.abs(obX - playerVisualX) < laneW * 0.38f) {
+                    active = false
+                    invalidate()
+                    onEndCb?.invoke(false, dodgedCount)
+                    return
+                }
+                if (ob.y > h + 56f) {
+                    it.remove()
+                    dodgedCount++
+                    if (dodgedCount >= targetDodges) {
+                        active = false
+                        invalidate()
+                        onEndCb?.invoke(true, dodgedCount)
+                        return
+                    }
+                }
+            }
+
+            invalidate()
+            postDelayed(this, 16L)
+        }
+    }
+
+    fun moveLeft() {
+        if (!active) return
+        playerLane = (playerLane - 1).coerceAtLeast(0)
+    }
+
+    fun moveRight() {
+        if (!active) return
+        playerLane = (playerLane + 1).coerceAtMost(2)
+    }
+
+    fun startDrive(onFinished: (Boolean, Int) -> Unit) {
+        onEndCb = onFinished
+        playerLane = 1
+        playerVisualX = -1f
+        dodgedCount = 0
+        spawnCounter = 18
+        obstacles.clear()
+        active = true
+        removeCallbacks(loop)
+        post(loop)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!active || event.actionMasked != MotionEvent.ACTION_DOWN) return super.onTouchEvent(event)
+        val laneIdx = ((event.x / width.coerceAtLeast(1)) * 3f).toInt().coerceIn(0, 2)
+        playerLane = laneIdx
+        return true
+    }
+
+    override fun onDetachedFromWindow() {
+        active = false
+        removeCallbacks(loop)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(100f)
+        val h = height.toFloat().coerceAtLeast(100f)
+        val roadLeft = w * 0.14f
+        val roadW = w * 0.72f
+        val laneW = roadW / 3f
+
+        // Coastal palms shoulder + highway asphalt
+        canvas.drawRoundRect(RectF(0f, 0f, w, h), 22f, 22f, shoulderPaint)
+        canvas.drawRect(roadLeft, 0f, roadLeft + roadW, h, asphaltPaint)
+
+        // Scrolling golden dashed lane dividers
+        var y = -64f + dashOffset
+        while (y < h) {
+            canvas.drawLine(roadLeft + laneW, y, roadLeft + laneW, y + 32f, laneLinePaint)
+            canvas.drawLine(roadLeft + laneW * 2f, y, roadLeft + laneW * 2f, y + 32f, laneLinePaint)
+            y += 64f
+        }
+
+        // Traffic obstacles (Green-Yellow Indian Auto-Rickshaws & Red Highway Trucks)
+        for (ob in obstacles) {
+            val ox = roadLeft + laneW * ob.lane + laneW * 0.5f
+            if (ob.isAuto) {
+                rect.set(ox - 20f, ob.y - 24f, ox + 20f, ob.y + 24f)
+                canvas.drawRoundRect(rect, 12f, 12f, autoPaint)
+                rect.set(ox - 16f, ob.y - 12f, ox + 16f, ob.y + 16f)
+                canvas.drawRoundRect(rect, 8f, 8f, autoRoofPaint)
+            } else {
+                rect.set(ox - 24f, ob.y - 34f, ox + 24f, ob.y + 34f)
+                canvas.drawRoundRect(rect, 10f, 10f, truckPaint)
+                rect.set(ox - 18f, ob.y + 12f, ox + 18f, ob.y + 28f)
+                canvas.drawRoundRect(rect, 6f, 6f, windshieldPaint)
+            }
+        }
+
+        // Player's Golden Sports Car
+        val px = if (playerVisualX < 0f) (roadLeft + laneW * 1.5f) else playerVisualX
+        val py = h * 0.80f
+        rect.set(px - 22f, py - 32f, px + 22f, py + 32f)
+        canvas.drawRoundRect(rect, 14f, 14f, playerCarPaint)
+        rect.set(px - 15f, py - 18f, px + 15f, py - 2f)
+        canvas.drawRoundRect(rect, 6f, 6f, windshieldPaint)
+
+        // HUD Progress Counter
+        hudPaint.textSize = (w * 0.036f).coerceIn(22f, 30f)
+        canvas.drawText("DODGED: $dodgedCount / $targetDodges", roadLeft + 14f, 36f, hudPaint)
+    }
+}
+
+/**
+ * 60fps Indian Festival Sky Canvas — Floating Glowing Saffron Sky Lanterns & Fireworks.
+ */
+class LiveFestivalSkyView(ctx: Context) : View(ctx) {
+
+    private data class Lantern(var x: Float, var y: Float, var speedY: Float, var phase: Float, var size: Float)
+    private data class FireSpark(var x: Float, var y: Float, var vx: Float, var vy: Float, var color: Int, var life: Float)
+
+    private val lanterns = mutableListOf<Lantern>()
+    private val sparks = mutableListOf<FireSpark>()
+    private var tick = 0f
+    private var running = false
+
+    private val skyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val lanternPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sparkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rect = RectF()
+
+    private val fwColors = intArrayOf(
+        Color.parseColor("#FFD166"),
+        Color.parseColor("#FF7F50"),
+        Color.parseColor("#E57CC0"),
+        Color.parseColor("#47F5AE"),
+        Color.parseColor("#7CE0FF")
+    )
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!running) return
+            tick += 0.04f
+            val w = width.toFloat().coerceAtLeast(100f)
+            val h = height.toFloat().coerceAtLeast(100f)
+
+            for (l in lanterns) {
+                l.y -= l.speedY
+                l.x += sin(tick + l.phase) * 0.65f
+                if (l.y < -28f) {
+                    l.y = h + 24f
+                    l.x = Random.nextFloat() * w
+                }
+            }
+
+            if (Random.nextInt(38) == 0 && sparks.size < 45) {
+                val fx = Random.nextFloat() * w * 0.72f + w * 0.14f
+                val fy = Random.nextFloat() * h * 0.45f + h * 0.14f
+                val col = fwColors.random()
+                repeat(16) {
+                    val ang = Random.nextDouble(0.0, Math.PI * 2.0)
+                    val spd = Random.nextFloat() * 4.5f + 1.5f
+                    sparks.add(FireSpark(fx, fy, (cos(ang) * spd).toFloat(), (sin(ang) * spd).toFloat(), col, 1f))
+                }
+            }
+
+            val it = sparks.iterator()
+            while (it.hasNext()) {
+                val s = it.next()
+                s.x += s.vx
+                s.y += s.vy
+                s.vy += 0.08f
+                s.life -= 0.035f
+                if (s.life <= 0f) it.remove()
+            }
+
+            invalidate()
+            postDelayed(this, if (DesiPremiumFx.ultraFxEnabled) 24L else 60L)
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w <= 0 || h <= 0) return
+        lanterns.clear()
+        repeat(12) {
+            lanterns.add(
+                Lantern(
+                    x = Random.nextFloat() * w,
+                    y = Random.nextFloat() * h,
+                    speedY = Random.nextFloat() * 0.9f + 0.45f,
+                    phase = Random.nextFloat() * 6.28f,
+                    size = Random.nextFloat() * 7f + 10f
+                )
+            )
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        running = true
+        removeCallbacks(loop)
+        post(loop)
+    }
+
+    override fun onDetachedFromWindow() {
+        running = false
+        removeCallbacks(loop)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(40f)
+        val h = height.toFloat().coerceAtLeast(40f)
+
+        skyPaint.shader = LinearGradient(
+            0f, 0f, 0f, h,
+            intArrayOf(Color.parseColor("#0D0A1E"), Color.parseColor("#1D1629"), Color.parseColor("#12241F")),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(RectF(0f, 0f, w, h), 20f, 20f, skyPaint)
+
+        for (s in sparks) {
+            sparkPaint.color = s.color
+            sparkPaint.alpha = (s.life.coerceIn(0f, 1f) * 255f).toInt()
+            canvas.drawCircle(s.x, s.y, 3.8f * s.life + 1f, sparkPaint)
+        }
+
+        for (l in lanterns) {
+            glowPaint.color = Color.argb(65, 255, 175, 65)
+            canvas.drawCircle(l.x, l.y, l.size * 1.9f, glowPaint)
+            lanternPaint.color = Color.parseColor("#FFA73B")
+            rect.set(l.x - l.size * 0.55f, l.y - l.size * 0.72f, l.x + l.size * 0.55f, l.y + l.size * 0.72f)
+            canvas.drawRoundRect(rect, 7f, 7f, lanternPaint)
+            lanternPaint.color = Color.parseColor("#FFF4C2")
+            canvas.drawCircle(l.x, l.y + l.size * 0.25f, l.size * 0.26f, lanternPaint)
+        }
+    }
+}
