@@ -1,0 +1,162 @@
+package com.desilife.app.core
+
+import android.app.Activity
+import android.content.Context
+import com.desilife.app.engine.DesiLifeProfile
+import com.desilife.app.ui.DesiDialogChoice
+import com.desilife.app.ui.DesiTheme
+
+object DesiChallengesManager {
+
+    private data class StepCheck(
+        val label: String,
+        val passed: (DesiEngine) -> Boolean
+    )
+
+    private data class DesiChallenge(
+        val id: String,
+        val trophyEmoji: String,
+        val title: String,
+        val rewardCash: Int,
+        val steps: List<StepCheck>
+    )
+
+    private val CHALLENGES = listOf(
+        DesiChallenge(
+            id = "bengaluru_founder",
+            trophyEmoji = "🦄",
+            title = "The Bengaluru Founder Challenge",
+            rewardCash = 5_00_000,
+            steps = listOf(
+                StepCheck("Earn an Undergraduate Degree") { it.degreeCompleted },
+                StepCheck("Train Coding Skill to Level 3+") { DesiRealismManager.getSkillLevel(it.save, "coding") >= 3 },
+                StepCheck("Launch Your Own Indian Startup") { DesiStartupTank.hasStartup(it.save) },
+                StepCheck("Close a Bharat Shark Tank Deal") { it.save.getBoolean("kt_startup_shark_deal", false) },
+                StepCheck("Reach ₹5 Crore+ Net Worth") { it.getNetWorth() >= 5_00_00_000L }
+            )
+        ),
+        DesiChallenge(
+            id = "pan_india_superstar",
+            trophyEmoji = "🎬",
+            title = "The Pan-India Superstar Challenge",
+            rewardCash = 4_00_000,
+            steps = listOf(
+                StepCheck("Reach 75%+ Looks") { it.getLooks() >= 75 },
+                StepCheck("Get Cast in Indian Cinema / OTT") { DesiCinemaStudio.getActorTier(it) >= 1 },
+                StepCheck("Release 3+ Films") { it.save.getInt("kt_cinema_films", 0) >= 3 },
+                StepCheck("Reach 75%+ Fame") { it.getFame() >= 75 },
+                StepCheck("Hold 20g+ of 24K Gold") { it.save.getInt("kt_gold_grams", 0) >= 20 }
+            )
+        ),
+        DesiChallenge(
+            id = "ipl_legend",
+            trophyEmoji = "🏏",
+            title = "The IPL Auction Legend Challenge",
+            rewardCash = 4_50_000,
+            steps = listOf(
+                StepCheck("Join District Cricket Academy") { DesiCricketCareer.getLevel(it) >= 1 },
+                StepCheck("Get Sold in Live IPL Mega Auction") { DesiCricketCareer.getLevel(it) >= 3 },
+                StepCheck("Score 500+ Career Pro Runs") { it.save.getInt("kt_pro_cricket_runs", 0) >= 500 },
+                StepCheck("Reach 50%+ Fame") { it.getFame() >= 50 },
+                StepCheck("Reach ₹2 Crore+ Net Worth") { it.getNetWorth() >= 2_00_00_000L }
+            )
+        ),
+        DesiChallenge(
+            id = "global_desi_nomad",
+            trophyEmoji = "🌍",
+            title = "The Global Desi Nomad Challenge",
+            rewardCash = 3_00_000,
+            steps = listOf(
+                StepCheck("Collect 4+ Travel Passport Stamps") { DesiTravelAndFestivals.getStampCount(it) >= 4 },
+                StepCheck("Relocate Abroad as an NRI") { DesiLifeProfile.isNri(it.save) },
+                StepCheck("Hold 25g+ of 24K Gold") { it.save.getInt("kt_gold_grams", 0) >= 25 },
+                StepCheck("Reach ₹1 Crore+ Net Worth") { it.getNetWorth() >= 1_00_00_000L }
+            )
+        ),
+        DesiChallenge(
+            id = "karma_saint",
+            trophyEmoji = "🪷",
+            title = "The Coastal Karma Saint Challenge",
+            rewardCash = 2_50_000,
+            steps = listOf(
+                StepCheck("Adopt a Loyal Pet Companion") { !(it.save.getString("kt_pet_name", "") ?: "").isEmpty() },
+                StepCheck("Keep a 100% Clean Legal Record") { !it.save.getBoolean("criminal_record", false) },
+                StepCheck("Reach 85%+ Hidden Karma") { it.getKarma() >= 85 },
+                StepCheck("Get Married (Shubh Vivah)") { it.save.getBoolean("family_married", false) },
+                StepCheck("Live to Age 40+") { it.age >= 40 }
+            )
+        ),
+        DesiChallenge(
+            id = "bharatiya_tycoon",
+            trophyEmoji = "👑",
+            title = "The Bharatiya Tycoon Challenge",
+            rewardCash = 10_00_000,
+            steps = listOf(
+                StepCheck("Reach Life Score 700+/1000") { it.getLifeScore() >= 700 },
+                StepCheck("Upgrade to Luxury Villa Housing") { it.save.getInt("kt_lifestyle_tier", 0) >= 3 },
+                StepCheck("Hold 50g+ of 24K Gold") { it.save.getInt("kt_gold_grams", 0) >= 50 },
+                StepCheck("Complete 6+ Bucket List Goals") { DesiRealismManager.getCompletedGoalCount(it) >= 6 }
+            )
+        )
+    )
+
+    fun getPermanentTrophyCount(context: Context): Int {
+        val prefs = context.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+        return CHALLENGES.count { prefs.getBoolean("trophy_${it.id}", false) }
+    }
+
+    fun getClaimableChallengeCount(activity: Activity, engine: DesiEngine): Int {
+        val prefs = activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+        return CHALLENGES.count { ch ->
+            !prefs.getBoolean("trophy_${ch.id}", false) && ch.steps.all { it.passed(engine) }
+        }
+    }
+
+    fun openChallengesHub(activity: Activity, engine: DesiEngine, onDone: () -> Unit) {
+        val perm = activity.getSharedPreferences(DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+        val unlockedCount = getPermanentTrophyCount(activity)
+
+        val choices = CHALLENGES.map { ch ->
+            val unlocked = perm.getBoolean("trophy_${ch.id}", false)
+            val doneSteps = ch.steps.count { it.passed(engine) }
+            val ready = !unlocked && doneSteps == ch.steps.size
+
+            val sub = when {
+                unlocked -> "🏆 TROPHY UNLOCKED PERMANENTLY"
+                ready -> "🎁 ALL STEPS DONE! TAP TO CLAIM ${DesiLifeProfile.formatInr(ch.rewardCash.toLong())}"
+                else -> "Progress: $doneSteps/${ch.steps.size} steps • Reward: ${DesiLifeProfile.formatInr(ch.rewardCash.toLong())}"
+            }
+
+            DesiDialogChoice(ch.trophyEmoji, ch.title, sub) {
+                if (ready) {
+                    perm.edit().putBoolean("trophy_${ch.id}", true).apply()
+                    engine.applyDelta(
+                        cashDelta = ch.rewardCash,
+                        fameDelta = 12,
+                        happinessDelta = 15,
+                        logText = "🏆 CHALLENGE COMPLETED: ${ch.title}! Claimed permanent trophy & ${DesiLifeProfile.formatInr(ch.rewardCash.toLong())}!",
+                        celebrate = "${ch.trophyEmoji} CHALLENGE COMPLETE!"
+                    )
+                    onDone()
+                } else {
+                    val checklist = buildString {
+                        append(if (unlocked) "🏆 PERMANENT TROPHY EARNED!\n\n" else "Complete every step below in one life:\n\n")
+                        ch.steps.forEach { st ->
+                            val ok = st.passed(engine)
+                            append("${if (ok) "✅" else "○"}  ${st.label}\n")
+                        }
+                        append("\nReward: ${DesiLifeProfile.formatInr(ch.rewardCash.toLong())} + Permanent Trophy + Fame")
+                    }
+                    DesiTheme.showInfoSheet(activity, "${ch.trophyEmoji} ${ch.title}", checklist)
+                }
+            }
+        }
+
+        DesiTheme.showChoiceSheet(
+            activity,
+            "🏅 INDIAN CHALLENGES ($unlockedCount/${CHALLENGES.size} TROPHIES)",
+            "BitLife-style multi-step challenges • Trophies stay forever across lives!",
+            choices
+        )
+    }
+}

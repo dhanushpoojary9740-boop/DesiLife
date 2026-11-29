@@ -101,9 +101,11 @@ class DesiEngine(private val activity: Activity) {
     fun getEconomyPhase(): EconomyPhase = DesiEconomyNewsEngine.getPhase(save)
     fun getBullionValueInr(): Long = DesiRealismManager.getBullionValueInr(save)
 
+    fun getStartupEquityInr(): Long = DesiStartupTank.getFounderEquityValueInr(save)
+
     fun getNetWorth(): Long {
         val base = DesiLifeProfile.computeNetWorth(activity, save, money)
-        val total = base + getBullionValueInr()
+        val total = base + getBullionValueInr() + getStartupEquityInr()
         val peak = save.getLong("kt_peak_net_worth", 0L)
         if (total > peak) {
             save.edit().putLong("kt_peak_net_worth", total).apply()
@@ -118,7 +120,8 @@ class DesiEngine(private val activity: Activity) {
         val statScore = ((health + happiness + intelligence + getLooks()) / 4.0 * 4.5).toInt() // up to 450
         val wealthScore = if (getNetWorth() <= 0L) 0 else (ln((getNetWorth() / 1000.0).coerceAtLeast(1.0)) * 22.0).toInt().coerceIn(0, 260)
         val fameKarmaScore = ((getFame() * 1.1) + (getKarma() * 0.8)).toInt().coerceIn(0, 170)
-        val goalSkillScore = (DesiRealismManager.getCompletedGoalCount(this) * 7 + DesiRealismManager.getHighestSkillLevel(save) * 4).coerceIn(0, 120)
+        val trophyBonus = DesiChallengesManager.getPermanentTrophyCount(activity) * 15
+        val goalSkillScore = (DesiRealismManager.getCompletedGoalCount(this) * 7 + DesiRealismManager.getHighestSkillLevel(save) * 4 + trophyBonus).coerceIn(0, 150)
         return (statScore + wealthScore + fameKarmaScore + goalSkillScore).coerceIn(0, 1000)
     }
 
@@ -190,6 +193,9 @@ class DesiEngine(private val activity: Activity) {
     }
 
     fun getActiveRoleTag(): String {
+        if (DesiStartupTank.hasStartup(save) && DesiStartupTank.getValuationLakhs(save) >= 400L) {
+            return "🦄 Founder @ ${DesiStartupTank.getStartupName(save)}"
+        }
         val proCricketLv = DesiCricketCareer.getLevel(this)
         if (proCricketLv >= 3) return "🏏 ${DesiCricketCareer.getLevelTitle(proCricketLv)}"
         val cinemaTier = DesiCinemaStudio.getActorTier(this)
@@ -644,6 +650,7 @@ class DesiEngine(private val activity: Activity) {
 
         DesiCinemaStudio.onAnnualReset(this)
         DesiCricketCareer.onAnnualReset(this)
+        DesiStartupTank.onAnnualUpdate(this)
 
         // Advance Indian Economy Cycle, Season & Bullion Prices
         val econLog = DesiEconomyNewsEngine.advanceYear(this)

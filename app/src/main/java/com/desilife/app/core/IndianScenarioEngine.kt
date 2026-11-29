@@ -248,6 +248,43 @@ object IndianScenarioEngine {
                     "Comfy blanket won today."
                 }
             )
+        ),
+        InteractiveScenario(
+            badge = "🛰️ ISRO YUVIKA",
+            title = "ISRO Student Space Hackathon",
+            prompt = "ISRO announces a national student satellite coding & robotics challenge in Bengaluru!",
+            choices = listOf(
+                ScenarioChoice("Stay up 48 hours and submit a lunar rover prototype", "🚀") { e ->
+                    e.applyDelta(intelDelta = 9, happinessDelta = 9, fameDelta = 4, stressDelta = 5, cashDelta = 15000,
+                        logText = "🛰️ Won a national medal at the ISRO Student Space Hackathon (+₹15,000)!", celebrate = "ISRO MEDALIST!")
+                    "ISRO scientists praised your design! Smarts +9, Fame +4, +₹15,000."
+                },
+                ScenarioChoice("Join as the team presenter & pitch lead", "🎤") { e ->
+                    e.applyDelta(fameDelta = 5, looksDelta = 2, happinessDelta = 7, intelDelta = 3,
+                        logText = "🎤 Delivered a standout pitch at the ISRO Student Hackathon.")
+                    "Judges loved your stage presence! Fame +5, Smarts +3."
+                },
+                ScenarioChoice("Watch the live launch stream from home", "📺") { e ->
+                    e.applyDelta(happinessDelta = 4, intelDelta = 2, logText = "📺 Cheered on an ISRO rocket launch live with family.")
+                    "Pure goosebumps watching the rocket lift off!"
+                }
+            )
+        ),
+        InteractiveScenario(
+            badge = "💃 WEDDING SANGEET",
+            title = "Big Fat Cousin's Sangeet Dance-Off",
+            prompt = "The DJ drops a classic Bollywood banger at your cousin's wedding and everyone drags you onto the stage!",
+            choices = listOf(
+                ScenarioChoice("Go full Bollywood hero/heroine & own the stage!", "🕺") { e ->
+                    e.applyDelta(happinessDelta = 12, looksDelta = 4, fameDelta = 4, stressDelta = -10,
+                        logText = "🕺 Stole the spotlight during a cousin's wedding Sangeet dance-off!", celebrate = "SANGEET STAR!")
+                    "Aunties clapped, cousins cheered, and the reel hit 10k views!"
+                },
+                ScenarioChoice("Quietly slip away to the gulab jamun counter", "🍮") { e ->
+                    e.applyDelta(happinessDelta = 6, stressDelta = -5, logText = "🍮 Enjoyed hot gulab jamun while watching the Sangeet.")
+                    "Zero embarrassment, maximum dessert."
+                }
+            )
         )
     )
 
@@ -330,6 +367,68 @@ object IndianScenarioEngine {
                     "Your wallet survived, though the group chat roasted you for a week."
                 }
             )
+        ),
+        InteractiveScenario(
+            badge = "🚦 BENGALURU TRAFFIC",
+            title = "Stuck at Silk Board Junction",
+            prompt = "Your cab hasn't moved in 45 minutes. You notice a startup angel investor working on a laptop in the car right next to you!",
+            choices = listOf(
+                ScenarioChoice("Roll down the window & give a 30-second elevator pitch!", "🚀") { e ->
+                    val hit = Random.nextInt(100) < 60
+                    if (hit) {
+                        e.applyDelta(cashDelta = 35000, intelDelta = 4, fameDelta = 4, happinessDelta = 10,
+                            logText = "🚦 Pitched an investor mid-traffic at Silk Board and landed a ₹35,000 advisory gig!", celebrate = "PEAK BENGALURU!")
+                        "Peak Bengaluru moment! They loved your grit and hired you for a sprint (+₹35,000)."
+                    } else {
+                        e.applyDelta(happinessDelta = 3, intelDelta = 2, logText = "🚦 Made a funny LinkedIn post about Silk Board traffic.")
+                        "They laughed and exchanged LinkedIn profiles!"
+                    }
+                },
+                ScenarioChoice("Listen to a finance podcast & chill", "🎧") { e ->
+                    e.applyDelta(intelDelta = 4, stressDelta = -6, logText = "🎧 Turned heavy city traffic into a calm podcast learning session.")
+                    "Zero road rage, Smarts +4, Stress -6."
+                }
+            )
+        ),
+        InteractiveScenario(
+            badge = "🌮 STREET FOOD",
+            title = "Legendary Midnight Dosa / Chaat Stall",
+            prompt = "You discover a tiny hidden roadside stall serving the crispiest ghee roast dosa in town.",
+            choices = listOf(
+                ScenarioChoice("Shoot a heartfelt food-vlog reel supporting the uncle", "🎥") { e ->
+                    e.applyDelta(karmaDelta = 12, fameDelta = 6, happinessDelta = 10,
+                        logText = "🎥 Your food-vlog reel made a humble dosa uncle famous overnight!", celebrate = "HEART OF GOLD!")
+                    "Huge queues formed the next day! Karma +12, Fame +6."
+                },
+                ScenarioChoice("Eat two plates in peace & tip ₹500", "🍽️") { e ->
+                    val cost = minOf(e.money, 700)
+                    e.applyDelta(cashDelta = -cost, happinessDelta = 9, karmaDelta = 6, stressDelta = -7,
+                        logText = "🍽️ Enjoyed heavenly midnight ghee roast dosa and left a generous tip.")
+                    "Pure soul food! Happiness +9, Karma +6."
+                }
+            )
+        ),
+        InteractiveScenario(
+            badge = "🏟️ WORLD CUP FINAL",
+            title = "Last-Minute Stadium Ticket Offer",
+            prompt = "A friend has an extra ticket to the India vs Australia World Cup Final tonight for ₹15,000!",
+            choices = listOf(
+                ScenarioChoice("Buy it & paint the tricolour on your cheeks! (₹15,000)", "🇮🇳") { e ->
+                    if (e.money >= 15000) {
+                        e.applyDelta(cashDelta = -15000, happinessDelta = 18, stressDelta = -16, fameDelta = 3,
+                            logText = "🇮🇳 Watched India lift the trophy live from the stadium stands!", celebrate = "BLEED BLUE!")
+                        "Your face flashed on the giant stadium screen! Happiness +18, Stress -16."
+                    } else {
+                        e.applyDelta(happinessDelta = 5, logText = "📺 Watched the thrilling World Cup Final with family at home.")
+                        "Cash was tight, so you roared from the living room sofa!"
+                    }
+                },
+                ScenarioChoice("Host a screening party at home instead", "🎉") { e ->
+                    e.applyDelta(happinessDelta = 10, karmaDelta = 4, stressDelta = -8,
+                        logText = "🎉 Hosted a loud, joyful World Cup watch party at home.")
+                    "Best atmosphere without stadium traffic!"
+                }
+            )
         )
     )
 
@@ -410,6 +509,75 @@ object IndianScenarioEngine {
                     e.applyDelta(healthDelta = -5, stressDelta = 5,
                         logText = "🤷 Skipped annual health checkup due to busy schedule.")
                     "Stress crept up a bit. Health -5."
+                }
+            )
+        ),
+        InteractiveScenario(
+            badge = "📜 ANCESTRAL LAND",
+            title = "Village Ancestral Property Settlement",
+            prompt = "Your extended family gathers at the Taluk office to settle an old ancestral coconut-grove boundary record.",
+            choices = listOf(
+                ScenarioChoice("Verify survey records & settle fairly with everyone", "🤝") { e ->
+                    val share = Random.nextInt(1_20_000, 4_50_000)
+                    e.applyDelta(cashDelta = share, karmaDelta = 12, happinessDelta = 10,
+                        logText = "📜 Settled ancestral land records peacefully and received your fair share (${DesiLifeProfile.formatInr(share.toLong())})!",
+                        celebrate = "PEACEFUL SETTLEMENT!")
+                    "Clean paperwork and family unity! +${DesiLifeProfile.formatInr(share.toLong())}, Karma +12."
+                },
+                ScenarioChoice("Fight aggressively in court for a bigger slice", "⚖️") { e ->
+                    val won = Random.nextInt(100) < 45
+                    if (won) {
+                        val share = Random.nextInt(3_50_000, 9_00_000)
+                        e.applyDelta(cashDelta = share, karmaDelta = -10, stressDelta = 12,
+                            logText = "⚖️ Won a heated ancestral property dispute (+${DesiLifeProfile.formatInr(share.toLong())}).")
+                        "Big payout (+${DesiLifeProfile.formatInr(share.toLong())}), though relatives stopped calling."
+                    } else {
+                        val fee = minOf(e.money, 45_000)
+                        e.applyDelta(cashDelta = -fee, karmaDelta = -8, stressDelta = 14, happinessDelta = -8,
+                            logText = "⚖️ Ancestral land litigation dragged on with ₹45,000 in legal fees.")
+                        "Case adjourned for another year. Stress +14."
+                    }
+                },
+                ScenarioChoice("Gift your share to build a village library", "📚") { e ->
+                    e.applyDelta(karmaDelta = 20, fameDelta = 6, happinessDelta = 14,
+                        logText = "📚 Donated your ancestral land share to build a free community library!", celebrate = "VILLAGE HERO!")
+                    "The whole taluk honoured your generosity! Karma +20, Fame +6."
+                }
+            )
+        ),
+        InteractiveScenario(
+            badge = "💼 APPRAISAL SEASON",
+            title = "Annual Bonus & Hike Negotiation",
+            prompt = "It's March appraisal week! Management offers a modest 7% hike, even though you carried the toughest projects all year.",
+            choices = listOf(
+                ScenarioChoice("Present your numbers calmly & negotiate for a performance bonus", "📊") { e ->
+                    val bonus = Random.nextInt(45_000, 1_80_000)
+                    e.applyDelta(cashDelta = bonus, intelDelta = 3, happinessDelta = 10,
+                        logText = "💼 Negotiated a well-deserved ${DesiLifeProfile.formatInr(bonus.toLong())} performance bonus!", celebrate = "BONUS SECURED!")
+                    "Data never lies! Management approved a ${DesiLifeProfile.formatInr(bonus.toLong())} bonus."
+                },
+                ScenarioChoice("Accept quietly and focus on your side-hustle/startup", "⚡") { e ->
+                    e.applyDelta(intelDelta = 4, stressDelta = -4,
+                        logText = "⚡ Kept stress low at work and channelled energy into building your own future.")
+                    "Smart long-term move! Smarts +4, Stress -4."
+                }
+            )
+        ),
+        InteractiveScenario(
+            badge = "🍛 MIDNIGHT DILEMMA",
+            title = "Late-Night Biryani App Notification",
+            prompt = "It is 11:30 PM. A food delivery app pings you with 'FLAT 50% OFF Hyderabadi Biryani' — right after you swore to eat clean!",
+            choices = listOf(
+                ScenarioChoice("Order the Biryani & enjoy every bite (₹450)", "🍛") { e ->
+                    val cost = minOf(e.money, 450)
+                    e.applyDelta(cashDelta = -cost, happinessDelta = 8, healthDelta = -2, stressDelta = -6,
+                        logText = "🍛 Gave in to a glorious midnight Hyderabadi Biryani craving.")
+                    "Zero regrets! Happiness +8, Stress -6."
+                },
+                ScenarioChoice("Close the app, drink warm water & hit tomorrow's workout", "💪") { e ->
+                    e.applyDelta(healthDelta = 5, looksDelta = 3, happinessDelta = 2,
+                        logText = "💪 Resisted midnight junk food and stayed locked into your fitness goals.")
+                    "Discipline pays off! Health +5, Looks +3."
                 }
             )
         )
