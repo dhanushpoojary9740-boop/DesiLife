@@ -89,6 +89,61 @@ object DesiSocialFeed {
             )
         }
 
+        if (DesiSpaceAgency.getRank(engine.save) >= 1) {
+            posts.add(
+                FeedPost(
+                    "isro", "@ISROFansBharat", "🛰️",
+                    "Goosebumps! @$handleName (${DesiSpaceAgency.getRankTitle(DesiSpaceAgency.getRank(engine.save))}) is making every Indian proud at Sriharikota!",
+                    Random.nextInt(12000, 95000),
+                    "🇮🇳 Reply 'Jai Hind, Jai Vigyan!'"
+                )
+            )
+        }
+
+        if (DesiElectionArena.getOfficeLevel(engine.save) >= 1) {
+            posts.add(
+                FeedPost(
+                    "politics", "@BharatPollsLive", "🏛️",
+                    "Approval Poll: ${DesiElectionArena.getOfficeTitle(engine.save)} @$handleName holds ${DesiElectionArena.getApproval(engine.save)}% public support across India!",
+                    Random.nextInt(8000, 82000),
+                    "🗳️ Share Progress Report Card"
+                )
+            )
+        }
+
+        if (DesiEsportsArena.getTier(engine.save) >= 2) {
+            posts.add(
+                FeedPost(
+                    "esports", "@IndianEsportsGG", "🎮",
+                    "WHAT A CLUTCH! @$handleName just dominated the LAN finals with ${engine.save.getInt("kt_esports_cups", 0)} trophy(s)!",
+                    Random.nextInt(5500, 58000),
+                    "🔥 Drop Sensitivity & Setup Guide"
+                )
+            )
+        }
+
+        if (DesiPhilanthropyTrust.getTotalDonatedInr(engine.save) >= 1_00_000L) {
+            posts.add(
+                FeedPost(
+                    "charity", "@GoodNewsBharat", "🪷",
+                    "Respect! @$handleName's foundation (${DesiPhilanthropyTrust.getNationalHonour(engine.save)}) has donated ${DesiLifeProfile.formatInr(DesiPhilanthropyTrust.getTotalDonatedInr(engine.save))} to Indian causes!",
+                    Random.nextInt(15000, 120000),
+                    "🙏 Urge Youth to Give Back (+Karma)"
+                )
+            )
+        }
+
+        if (DesiPodcastEmpire.hasPodcast(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "podcast", "@PodsOfIndia", "🎙️",
+                    "Everyone on Bengaluru & Mumbai commutes is hooked to @$handleName's podcast '${engine.save.getString("kt_pod_name", "Show")}'!",
+                    Random.nextInt(3800, 44000),
+                    "🎙️ Tease Next Celebrity Guest"
+                )
+            )
+        }
+
         if (nw >= 1_00_00_000L) {
             posts.add(
                 FeedPost(

@@ -175,6 +175,7 @@ object DesiBlackMarket {
                                             .putInt("crime_count", save.getInt("crime_count", 0) + 1)
                                             .putInt("kt_prison_years_left", 2)
                                             .apply()
+                                        DesiWorldSync.onArrestConsequence(save, "SECRET AUCTION STING")
                                         engine.applyDelta(
                                             cashDelta = -fine,
                                             stressDelta = 15,

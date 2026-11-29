@@ -154,14 +154,25 @@ object DesiEconomyNewsEngine {
         // Personalised breaking news when the player makes waves!
         val netWorth = engine.getNetWorth()
         val fame = engine.getFame()
+        val save = engine.save
         when {
+            DesiWorldSync.isJailed(save) ->
+                parts.add("⛓️ BREAKING: ${engine.playerName.uppercase()} SERVING SENTENCE IN CENTRAL JAIL (${DesiWorldSync.getPrisonYearsLeft(save)}Y LEFT)")
+            DesiElectionArena.getOfficeLevel(save) >= 4 ->
+                parts.add("🇮🇳 NATIONAL DESK: ${DesiElectionArena.getOfficeTitle(save).uppercase()} ${engine.playerName.uppercase()} LEADS POLICY REFORMS")
+            DesiSpaceAgency.getRank(save) >= 3 ->
+                parts.add("🛰️ ISRO SRIHARIKOTA: ${engine.playerName.uppercase()} SPEARHEADS BHARAT SPACE MISSIONS")
+            DesiStartupTank.hasStartup(save) && DesiStartupTank.getValuationLakhs(save) >= 10_000L ->
+                parts.add("🦄 UNICORN ALERT: ${DesiStartupTank.getStartupName(save).uppercase()} VALUED AT ${DesiStartupTank.formatValuation(DesiStartupTank.getValuationLakhs(save))}")
             netWorth >= 10_00_00_000L ->
                 parts.add("💎 FORBES INDIA: ${engine.playerName.uppercase()} CROSSES ${DesiLifeProfile.formatInr(netWorth)} NET WORTH!")
+            DesiCricketCareer.getLevel(engine) >= 3 ->
+                parts.add("🏏 IPL BUZZ: ${engine.playerName.uppercase()} SHINES FOR ${DesiCricketCareer.getTeamName(engine).uppercase()}")
             fame >= 65 ->
                 parts.add("🌟 TRENDING ON X: ${engine.playerName.uppercase()} DOMINATES INDIAN SOCIAL FEEDS!")
-            engine.save.getInt("mafia_rank", 0) >= 3 ->
-                parts.add("🚨 UNDERWORLD ALERT: MYSTERIOUS SYNDICATE EXPANDS INFLUENCE IN ${engine.city.uppercase()}")
-            DesiLifeProfile.isNri(engine.save) ->
+            save.getInt("mafia_rank", 0) >= 3 ->
+                parts.add("🚨 UNDERWORLD ALERT: COASTAL SYNDICATE EXPANDS ACROSS ${DesiSyndicateEmpire.getControlledZoneCount(save)}/6 ZONES")
+            DesiLifeProfile.isNri(save) ->
                 parts.add("✈️ GLOBAL DESI: INDIAN DIASPORA REMITTANCES HIT ALL-TIME HIGH")
             else -> {
                 val flavour = listOf(

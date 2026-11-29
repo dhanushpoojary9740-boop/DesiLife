@@ -135,16 +135,29 @@ object DesiLuxuryGarage {
                                         .putBoolean("kt_lux_own_${asset.id}", true)
                                         .putLong("kt_lux_val_${asset.id}", asset.priceInr.toLong())
                                         .apply()
+                                    val hasDl = DesiDrivingAcademy.hasLicense(save)
+                                    val bonusFame = if (asset.category == "Garage" && hasDl) 2 else 0
+                                    if (asset.category == "Estate" && (save.getString("kt_partner_name", "") ?: "").isNotEmpty()) {
+                                        val pb = (save.getInt("kt_partner_bond", 70) + 10).coerceAtMost(100)
+                                        save.edit().putInt("kt_partner_bond", pb).apply()
+                                    }
+                                    if (asset.priceInr >= 4_00_00_000) {
+                                        DesiWorldSync.pushBreakingHeadline(save, "👑 LUXURY WATCH: ${engine.playerName.uppercase()} ACQUIRES ${asset.name.uppercase()}!")
+                                    }
                                     engine.applyDelta(
                                         cashDelta = -asset.priceInr,
                                         looksDelta = asset.looksBonus,
-                                        fameDelta = asset.fameBonus,
+                                        fameDelta = asset.fameBonus + bonusFame,
                                         happinessDelta = 14,
                                         logText = "${asset.emoji} Bought ${asset.name} for ${DesiLifeProfile.formatInr(asset.priceInr.toLong())}!",
                                         celebrate = "${asset.name.uppercase()}!"
                                     )
                                     onShellSync()
-                                    "🎉 Keys handed over! ${asset.name} added to your Royal Collection!"
+                                    if (asset.category == "Garage" && !hasDl) {
+                                        "🎉 Bought ${asset.name}! Tip: Pass the RTO Driving Test in Highway Racing to cruise legally!"
+                                    } else {
+                                        "🎉 Keys handed over! ${asset.name} added to your Royal Collection!"
+                                    }
                                 }
                             }
                         )

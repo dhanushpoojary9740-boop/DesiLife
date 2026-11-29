@@ -117,15 +117,7 @@ class DesiEngine(private val activity: Activity) {
 
     fun getFranchiseValuationInr(): Long = DesiBusinessFranchise.getTotalValuationInr(save)
 
-    fun getNetWorth(): Long {
-        val base = DesiLifeProfile.computeNetWorth(activity, save, money)
-        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr() + getWealthPortfolioInr() + getLandlordPortfolioInr() + getVaultDepositsInr() + getFranchiseValuationInr() - getVaultLoanDebtInr()
-        val peak = save.getLong("kt_peak_net_worth", 0L)
-        if (total > peak) {
-            save.edit().putLong("kt_peak_net_worth", total).apply()
-        }
-        return total
-    }
+    fun getNetWorth(): Long = DesiWorldSync.computeTrueTotalNetWorth(activity, save, money)
 
     /**
      * Dynamic 0–1000 Desi Life Score combining core stats, wealth, fame, skills & bucket-list progress.
@@ -207,6 +199,9 @@ class DesiEngine(private val activity: Activity) {
     }
 
     fun getActiveRoleTag(): String {
+        if (DesiWorldSync.isJailed(save)) {
+            return "⛓️ Central Jail (${DesiWorldSync.getPrisonYearsLeft(save)}y left)"
+        }
         if (DesiElectionArena.getOfficeLevel(save) >= 3) {
             return "🏛️ ${DesiElectionArena.getOfficeTitle(save)}"
         }
@@ -227,7 +222,7 @@ class DesiEngine(private val activity: Activity) {
         if (mafiaRank >= 3) return "♛ ${DesiSyndicateEmpire.getRankTitle(mafiaRank)}"
         val office = save.getString("political_office", "Ordinary Citizen") ?: "Ordinary Citizen"
         if (office != "Ordinary Citizen" && office.isNotBlank()) return "🏛️ $office"
-        val job = save.getString("employment_job", "") ?: ""
+        val job = save.getString("employment_job_name", "") ?: ""
         if (job.isNotBlank()) return "💼 $job"
         val legacyJob = save.getString("job", "") ?: ""
         if (legacyJob.isNotBlank()) return "💼 $legacyJob"
@@ -480,16 +475,23 @@ class DesiEngine(private val activity: Activity) {
         logText: String? = null,
         celebrate: String? = null
     ) {
-        if (cashDelta != 0) {
-            money = (money.toLong() + cashDelta).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        val adj = DesiWorldSync.applyActiveYogaToDeltas(save, cashDelta, intelDelta, fameDelta, stressDelta)
+        val effCash = adj[0]
+        val effIntel = adj[1]
+        val effFame = adj[2]
+        val effStress = adj[3]
+
+        if (effCash != 0) {
+            money = (money.toLong() + effCash).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            if (effCash > 0) DesiWorldSync.recordAnnualIncome(save, effCash.toLong())
         }
         if (healthDelta != 0) health = (health + healthDelta).coerceIn(0, 100)
         if (happinessDelta != 0) happiness = (happiness + happinessDelta).coerceIn(0, 100)
-        if (intelDelta != 0) intelligence = (intelligence + intelDelta).coerceIn(0, 100)
+        if (effIntel != 0) intelligence = (intelligence + effIntel).coerceIn(0, 100)
         if (looksDelta != 0) DesiLifeProfile.adjustStat(save, "kt_looks", looksDelta)
-        if (fameDelta != 0) DesiLifeProfile.adjustStat(save, "kt_fame", fameDelta)
+        if (effFame != 0) DesiLifeProfile.adjustStat(save, "kt_fame", effFame)
         if (karmaDelta != 0) DesiLifeProfile.adjustStat(save, "kt_karma", karmaDelta)
-        if (stressDelta != 0) setStress(getStress() + stressDelta)
+        if (effStress != 0) setStress(getStress() + effStress)
 
         if (!logText.isNullOrBlank()) {
             addLifeEvent(logText)
@@ -498,13 +500,13 @@ class DesiEngine(private val activity: Activity) {
         saveGame()
 
         val delta = StatDelta(
-            cashDelta = cashDelta,
+            cashDelta = effCash,
             healthDelta = healthDelta,
             happinessDelta = happinessDelta,
-            intelDelta = intelDelta,
+            intelDelta = effIntel,
             looksDelta = looksDelta,
-            fameDelta = fameDelta,
-            stressDelta = stressDelta,
+            fameDelta = effFame,
+            stressDelta = effStress,
             karmaDelta = karmaDelta,
             highlightText = celebrate
         )
@@ -528,6 +530,7 @@ class DesiEngine(private val activity: Activity) {
         val dHappy = newHappiness.coerceIn(0, 100) - happiness
         val dIntel = if (newIntelligence != null) newIntelligence.coerceIn(0, 100) - intelligence else 0
 
+        if (dCash > 0) DesiWorldSync.recordAnnualIncome(save, dCash.toLong())
         money = newMoney.coerceAtLeast(0)
         health = newHealth.coerceIn(0, 100)
         happiness = newHappiness.coerceIn(0, 100)
@@ -690,8 +693,21 @@ class DesiEngine(private val activity: Activity) {
         DesiDestinyWheel.onAnnualReset(this)
         DesiSpaceAgency.onAnnualUpdate(this)
         DesiEsportsArena.onAnnualUpdate(this)
+        // Check previous year's ITR compliance before resetting annual income!
+        val prevIncome = DesiWorldSync.getAnnualIncome(save)
+        val filedItr = save.getBoolean("kt_itr_filed_year", false)
+        if (age >= 19 && prevIncome > 15_00_000L && !filedItr) {
+            val noticeFine = minOf(money.toLong(), (DesiBankingVault.computeNewRegimeTaxInr(prevIncome) * 0.25).toLong().coerceAtLeast(15_000L)).toInt()
+            if (noticeFine > 0) money -= noticeFine
+            val cibilNow = (DesiBankingVault.getCibil(save) - 18).coerceAtLeast(300)
+            save.edit().putInt("kt_cibil_score", cibilNow).apply()
+            addLifeEvent("🧾 Income Tax Notice: Missed ITR on ${DesiLifeProfile.formatInr(prevIncome)} income (Late fee: ${DesiLifeProfile.formatInr(noticeFine.toLong())}, CIBIL: $cibilNow).")
+        }
+        DesiWorldSync.resetAnnualIncome(save)
+
         DesiBankingVault.onAnnualUpdate(this)
         DesiSocialCircle.onAnnualReset(this)
+        DesiCareerSuite.applyAnnualCareerPayroll(this)
         DesiCareerSuite.onAnnualReset(this)
         DesiFamilyStudio.onAnnualUpdate(this)
         DesiBusinessFranchise.onAnnualUpdate(this)

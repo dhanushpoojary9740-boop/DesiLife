@@ -99,8 +99,8 @@ object DesiBankingVault {
                     else -> 1_00_000L
                 }
                 val itrDone = save.getBoolean("kt_itr_filed_year", false)
-                val estIncome = (engine.getNetWorth() / 12L).coerceAtLeast(3_00_000L)
-                val estTax = computeNewRegimeTaxInr(estIncome)
+                val actualIncome = DesiWorldSync.getAnnualIncome(save)
+                val estTax = computeNewRegimeTaxInr(actualIncome)
 
                 val list = mutableListOf(
                     DesiLiveHubAction("🎛️", "VIEW LIVE 60FPS CIBIL SPEEDOMETER", "Inspect credit health gauge & unlock ₹50L prime loans") {
@@ -195,9 +195,9 @@ object DesiBankingVault {
                     DesiLiveHubAction(
                         "🧾",
                         "File FY 2026-27 Income Tax Return (New Regime)",
-                        if (itrDone) "✅ ITR Filed for this year! Zero notice risk."
-                        else if (estTax == 0L) "₹0 Tax Due (Under ₹12L New Regime Rebate!) • CIBIL +10, Karma +6"
-                        else "Estimated Tax: ${DesiLifeProfile.formatInr(estTax)} • CIBIL +12, Karma +8"
+                        if (itrDone) "✅ ITR Filed on ${DesiLifeProfile.formatInr(actualIncome)} income! Zero notice risk."
+                        else if (estTax == 0L) "Income: ${DesiLifeProfile.formatInr(actualIncome)} → ₹0 Tax (Under ₹12L Rebate!) • CIBIL +12"
+                        else "Income: ${DesiLifeProfile.formatInr(actualIncome)} → Tax: ${DesiLifeProfile.formatInr(estTax)} • CIBIL +12"
                     ) {
                         if (itrDone) {
                             "✅ Already filed your Income Tax Return this year!"

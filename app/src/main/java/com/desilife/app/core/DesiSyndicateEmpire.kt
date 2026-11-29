@@ -203,6 +203,7 @@ object DesiSyndicateEmpire {
                 .putInt("crime_count", save.getInt("crime_count", 0) + 1)
                 .putInt("kt_prison_years_left", 2)
                 .apply()
+            DesiWorldSync.onArrestConsequence(save, "SYNDICATE RAID")
             engine.applyDelta(
                 cashDelta = -fine,
                 stressDelta = 16,

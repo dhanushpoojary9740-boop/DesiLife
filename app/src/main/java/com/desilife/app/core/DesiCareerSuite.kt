@@ -169,30 +169,34 @@ object DesiCareerSuite {
                                 "${d.dept} — ${d.entryPost}",
                                 "Pay: ${DesiLifeProfile.formatInr(d.monthlyPay.toLong())}/mo • Needs Smarts ${d.minIntel}%+ ${if (eligible) "✓" else "🔒"}"
                             ) {
-                                if (!eligible) {
+                                if (DesiWorldSync.hasCriminalRecord(save)) {
+                                    DesiSoundFX.alert()
+                                    "🚨 Police Verification Failed! Expunge your criminal record at the High Court Hub first."
+                                } else if (!eligible) {
                                     DesiSoundFX.alert()
                                     "⚠️ Requires ${d.minIntel}%+ Smarts (or clear UPSC/KPSC in Competitive Exams)."
                                 } else {
+                                    val pay = (d.monthlyPay * DesiWorldSync.getEducationSalaryMultiplier(engine)).roundToInt()
                                     save.edit()
                                         .putString("department", d.dept)
                                         .putString("company", "")
                                         .putString("job", d.entryPost)
-                                        .putInt("salary", d.monthlyPay)
+                                        .putInt("salary", pay)
                                         .putInt("level", 1)
                                         .putInt("performance", 68)
                                         .putString("location", engine.city.substringBefore(","))
-                                        .putString("status", "Active Government Servant")
+                                        .putString("status", "Active")
                                         .apply()
                                     engine.applyDelta(
-                                        cashDelta = d.monthlyPay,
+                                        cashDelta = pay,
                                         happinessDelta = 12,
                                         fameDelta = 4,
                                         karmaDelta = 5,
-                                        logText = "🏛️ Appointed as ${d.entryPost} in ${d.dept} (${DesiLifeProfile.formatInr(d.monthlyPay.toLong())}/mo)!",
+                                        logText = "🏛️ Appointed as ${d.entryPost} in ${d.dept} (${DesiLifeProfile.formatInr(pay.toLong())}/mo)!",
                                         celebrate = "SARKARI APPOINTMENT!"
                                     )
                                     onShellSync()
-                                    "🎉 Appointment Letter Issued! Welcome to ${d.dept}!"
+                                    "🎉 Appointment Letter Issued at ${DesiLifeProfile.formatInr(pay.toLong())}/mo! Welcome to ${d.dept}!"
                                 }
                             }
                         )
@@ -363,24 +367,25 @@ object DesiCareerSuite {
                                     DesiSoundFX.alert()
                                     "⚠️ Requires ${j.minIntel}%+ Smarts! Study or train Skills first."
                                 } else {
+                                    val pay = (j.monthlySalary * DesiWorldSync.getEducationSalaryMultiplier(engine)).roundToInt()
                                     save.edit()
                                         .putBoolean("employment_employed", true)
                                         .putString("employment_job_name", j.title)
                                         .putString("employment_job_sector", j.sector)
                                         .putString("employment_job_level", "Level 1")
-                                        .putInt("employment_salary", j.monthlySalary)
+                                        .putInt("employment_salary", pay)
                                         .putInt("employment_performance", 65)
                                         .putInt("employment_reputation", 60)
                                         .putInt("employment_unemployment_years", 0)
                                         .apply()
                                     engine.applyDelta(
-                                        cashDelta = j.monthlySalary,
+                                        cashDelta = pay,
                                         happinessDelta = 10,
-                                        logText = "💼 Hired as ${j.title} (${j.sector}) at ${DesiLifeProfile.formatInr(j.monthlySalary.toLong())}/month!",
+                                        logText = "💼 Hired as ${j.title} (${j.sector}) at ${DesiLifeProfile.formatInr(pay.toLong())}/month!",
                                         celebrate = "YOU'RE HIRED!"
                                     )
                                     onShellSync()
-                                    "🎉 Offer Accepted! First month salary ${DesiLifeProfile.formatInr(j.monthlySalary.toLong())} credited!"
+                                    "🎉 Offer Accepted! First month salary ${DesiLifeProfile.formatInr(pay.toLong())} credited!"
                                 }
                             }
                         )
@@ -543,19 +548,21 @@ object DesiCareerSuite {
                                     DesiSoundFX.alert()
                                     "⚠️ Requires ${c.minIntel}%+ Smarts to crack the interview rounds."
                                 } else {
-                                    val joiningBonus = (c.annualCtcInr * 0.15).roundToInt()
+                                    val adjCtc = (c.annualCtcInr * DesiWorldSync.getEducationSalaryMultiplier(engine)).roundToInt()
+                                    val joiningBonus = (adjCtc * 0.15).roundToInt()
                                     save.edit()
                                         .putString("company", c.company)
                                         .putString("department", "")
                                         .putString("job", c.role)
-                                        .putInt("salary", c.annualCtcInr)
+                                        .putInt("salary", adjCtc)
                                         .putInt("performance", 72)
+                                        .putString("status", "Active")
                                         .apply()
                                     engine.applyDelta(
                                         cashDelta = joiningBonus,
                                         happinessDelta = 12,
                                         fameDelta = 3,
-                                        logText = "🏢 Cracked interview at ${c.company} as ${c.role} (${DesiLifeProfile.formatInr(c.annualCtcInr.toLong())} CTC, Joining Bonus: ${DesiLifeProfile.formatInr(joiningBonus.toLong())})!",
+                                        logText = "🏢 Cracked interview at ${c.company} as ${c.role} (${DesiLifeProfile.formatInr(adjCtc.toLong())} CTC, Joining Bonus: ${DesiLifeProfile.formatInr(joiningBonus.toLong())})!",
                                         celebrate = "MNC OFFER CRACKED!"
                                     )
                                     onShellSync()
@@ -704,7 +711,10 @@ object DesiCareerSuite {
                             "${ex.name} ${if (cleared) "(CLEARED ✓)" else ""}",
                             "Cutoff: ${ex.cutoff}% • Direct Post: ${ex.rewardRole} (${DesiLifeProfile.formatInr(ex.rewardPay.toLong())}/mo)"
                         ) {
-                            if (cleared) {
+                            if (DesiWorldSync.hasCriminalRecord(save)) {
+                                DesiSoundFX.alert()
+                                "🚨 Background Verification Blocked! Clear your criminal record at the High Court Hub first."
+                            } else if (cleared) {
                                 "✅ You already cracked ${ex.name}!"
                             } else if (engine.money < ex.fee) {
                                 DesiSoundFX.alert()
@@ -753,6 +763,48 @@ object DesiCareerSuite {
             },
             onClose = { onShellSync() }
         )
+    }
+
+    /**
+     * Unified, accurate annual payroll & experience progression for Public Service,
+     * Private Corporate MNCs & Salaried Employment — tracks real annual income for ITR & boosts CIBIL!
+     */
+    fun applyAnnualCareerPayroll(engine: DesiEngine) {
+        if (engine.age < 18 || DesiWorldSync.isJailed(engine.save)) return
+        val save = engine.save
+        val dept = save.getString("department", "") ?: ""
+        val comp = save.getString("company", "") ?: ""
+        val job = save.getString("job", "") ?: ""
+
+        if (dept.isNotEmpty() && job.isNotEmpty()) {
+            val monthly = save.getInt("salary", 0).coerceAtLeast(0)
+            val annual = (monthly.toLong() * 12L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            if (annual > 0) {
+                engine.money = (engine.money.toLong() + annual).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                DesiWorldSync.recordAnnualIncome(save, annual.toLong())
+                save.edit()
+                    .putInt("experience", save.getInt("experience", 0) + 1)
+                    .putInt("kt_cibil_score", (DesiBankingVault.getCibil(save) + 4).coerceAtMost(900))
+                    .apply()
+                engine.addLifeEvent("🏛️ Annual Sarkari salary ($job, $dept): +${DesiLifeProfile.formatInr(annual.toLong())}.")
+            }
+        } else if (comp.isNotEmpty() && job.isNotEmpty()) {
+            val annualCtc = save.getInt("salary", 0).coerceAtLeast(0)
+            if (annualCtc > 0) {
+                engine.money = (engine.money.toLong() + annualCtc).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                DesiWorldSync.recordAnnualIncome(save, annualCtc.toLong())
+                save.edit()
+                    .putInt("experience", save.getInt("experience", 0) + 1)
+                    .putInt("kt_cibil_score", (DesiBankingVault.getCibil(save) + 4).coerceAtMost(900))
+                    .apply()
+                engine.addLifeEvent("🏢 Annual Corporate CTC ($job @ $comp): +${DesiLifeProfile.formatInr(annualCtc.toLong())}.")
+            }
+        }
+
+        val empJob = save.getString("employment_job_name", "") ?: ""
+        if (empJob.isNotEmpty()) {
+            save.edit().putInt("employment_experience", save.getInt("employment_experience", 0) + 1).apply()
+        }
     }
 
     fun onAnnualReset(engine: DesiEngine) {

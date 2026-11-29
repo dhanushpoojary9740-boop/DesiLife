@@ -109,7 +109,10 @@ object DesiSpaceAgency {
                             "Needs Smarts 70%+ or College Degree (Coding talent gives bonus!)"
                         ) {
                             val qualified = engine.intelligence >= 70 || engine.degreeCompleted || engine.getTalent() == SpecialTalent.CODING
-                            if (!qualified) {
+                            if (DesiWorldSync.hasCriminalRecord(save)) {
+                                DesiSoundFX.alert()
+                                "🚨 ISRO National Security Clearance Denied! Clear your criminal record at the High Court Hub first."
+                            } else if (!qualified) {
                                 DesiSoundFX.alert()
                                 "⚠️ Boost Intelligence to 70%+ or complete a college degree to clear ISRO ICRB!"
                             } else {
@@ -217,8 +220,9 @@ object DesiSpaceAgency {
         val successChance = (
             mission.successBasePct +
                 ((engine.intelligence - 70) / 3) +
-                if (engine.getTalent() == SpecialTalent.CODING) 8 else 0
-            ).coerceIn(55, 98)
+                (if (engine.getTalent() == SpecialTalent.CODING) 8 else 0) +
+                (if (DesiAstrologyHub.getActiveBuff(save) == "VIDYA") 10 else 0)
+            ).coerceIn(55, 99)
         val missionSuccess = Random.nextInt(100) < successChance
 
         val dialog = Dialog(activity)
@@ -286,6 +290,7 @@ object DesiSpaceAgency {
                 dialog.dismiss()
                 if (missionSuccess) {
                     save.edit().putInt("kt_isro_launches", save.getInt("kt_isro_launches", 0) + 1).apply()
+                    DesiWorldSync.pushBreakingHeadline(save, "🛰️ HISTORIC ISRO LAUNCH: ${engine.playerName.uppercase()} COMMANDED ${mission.name.uppercase()} TO ORBIT!")
                     engine.applyDelta(
                         cashDelta = mission.grantInr,
                         fameDelta = mission.fameReward,
