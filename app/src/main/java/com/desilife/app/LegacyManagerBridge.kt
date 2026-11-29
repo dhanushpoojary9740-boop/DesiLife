@@ -116,38 +116,9 @@ class LegacyManagerBridge(
         }
         govtExams.applyAnnualUpdate()
 
-        val department = save.getString("department", "") ?: ""
-        val company = save.getString("company", "") ?: ""
-
-        if (department.isNotEmpty() && company.isEmpty()) {
-            val publicService = PublicServiceManager(
-                activity, save, engine.age, engine.money, engine.health, engine.happiness
-            ) { newMoney, newHealth, newHappiness, description ->
-                engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            }
-            publicService.applyAnnualUpdate()
-        } else if (company.isNotEmpty() && department.isEmpty()) {
-            val privateCareer = PrivateCareerManager(
-                activity, save, engine.age, engine.money, engine.health, engine.happiness
-            ) { newMoney, newHealth, newHappiness, description ->
-                engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-            }
-            privateCareer.applyAnnualUpdate()
-        }
-
-        val employment = EmploymentManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-        }
-        employment.applyAnnualEmploymentUpdate()
-
-        val political = PoliticalManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
-        }
-        political.applyAnnualUpdate()
+        // Public Service, Private MNC, Salaried Employment & Elections are now paid
+        // cleanly once per year by DesiCareerSuite.applyAnnualCareerPayroll() & DesiElectionArena.onAnnualUpdate()
+        // so there are zero status mismatches or double-credits!
 
         val career = CareerManager(
             activity,
