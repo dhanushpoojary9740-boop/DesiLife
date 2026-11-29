@@ -1,0 +1,30 @@
+DESILIFE KOTLIN UPGRADE PACK (v1.5.0)
+=====================================
+
+Drop and replace these files directly inside your DesiLife repository root (DesiLife-main/):
+
+1. REPLACE these 3 existing files:
+   - build.gradle
+   - app/build.gradle
+   - app/src/main/java/com/desilife/app/MainActivity.java
+
+2. ADD this new Kotlin folder (6 files):
+   - app/src/main/java/com/desilife/app/engine/DesiLifeProfile.kt
+   - app/src/main/java/com/desilife/app/engine/SaveSlotManager.kt
+   - app/src/main/java/com/desilife/app/engine/FameCreatorManager.kt
+   - app/src/main/java/com/desilife/app/engine/LegacyRibbonManager.kt
+   - app/src/main/java/com/desilife/app/engine/NriEmigrationManager.kt
+   - app/src/main/java/com/desilife/app/engine/MatrimonyDramaManager.kt
+
+3. DO NOT touch settings.gradle, .github/workflows/android.yml, or your other 30 Java managers —
+   everything is wired for 100% Java-Kotlin interop and matches your existing GitHub Actions release signing workflow.
+
+WHAT'S INCLUDED:
+- Kotlin 2.0.21 + AGP 8.7.3 + Gson 2.11.0 configured for Java 17 / SDK 35
+- Special Talents (Cricket, Acting, Coding, Crime, Politics) + Hidden Stats (Karma, Looks, Fame, Peak Net Worth)
+- 5-Slot Save/Load System backing up all 8 SharedPreferences files cleanly
+- Fame & Creator Studio (Instagram, YouTube, X, Viral Reels, ₹ Brand Deals, Live Tours, Passive AdSense)
+- NRI & Emigration System (USA, UK, Canada, UAE, Australia, Singapore, Germany, PR/Citizenship, Remittances)
+- Romance & Indian Matrimony System (Dating Apps vs. Arranged Rishta, Kundali, 3 Wedding Tiers, Partner Drama, Syncs with FamilyManager)
+- Mortality Check, 13 Indian Life Ribbons, Permanent Hall of Fame & "Continue as Child" Multi-Generation Lineage
+- Bug fixes in MainActivity.java: readable stat labels on dark cards, fixed literal \n strings, fixed child age spacing
