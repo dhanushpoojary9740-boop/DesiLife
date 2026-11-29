@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -19,6 +20,14 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         shell = new DesiShellController(this);
         shell.onCreate();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (shell != null && ev != null && ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            shell.onScreenTouch(ev.getRawX(), ev.getRawY());
+        }
+        return super.dispatchTouchEvent(ev);
     }
 
     public void setShellContentView(View view) {
@@ -59,8 +68,6 @@ public class MainActivity extends Activity {
 
     @Override
     public void recreate() {
-        // Legacy Java managers call activity.recreate() on "BACK TO LIFE".
-        // Return immediately to the live Kotlin shell in 0ms with zero flicker or reload delay!
         if (shell != null) {
             runOnUiThread(() -> shell.returnToShell());
             return;
@@ -100,7 +107,6 @@ public class MainActivity extends Activity {
         super.onBackPressed();
     }
 
-    // Preserved for legacy Java managers (AssetsManager, FamilyManager, SocialManager)
     public void showDashboard() {
         if (shell != null) {
             runOnUiThread(() -> shell.returnToShell());
