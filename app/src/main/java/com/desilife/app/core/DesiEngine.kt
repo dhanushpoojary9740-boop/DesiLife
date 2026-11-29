@@ -105,9 +105,11 @@ class DesiEngine(private val activity: Activity) {
 
     fun getLuxuryCollectionInr(): Long = DesiLuxuryGarage.getTotalLuxuryValueInr(save)
 
+    fun getMuseumCollectionInr(): Long = DesiBlackMarket.getMuseumValueInr(save)
+
     fun getNetWorth(): Long {
         val base = DesiLifeProfile.computeNetWorth(activity, save, money)
-        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr()
+        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr()
         val peak = save.getLong("kt_peak_net_worth", 0L)
         if (total > peak) {
             save.edit().putLong("kt_peak_net_worth", total).apply()
@@ -195,6 +197,9 @@ class DesiEngine(private val activity: Activity) {
     }
 
     fun getActiveRoleTag(): String {
+        if (DesiElectionArena.getOfficeLevel(save) >= 3) {
+            return "🏛️ ${DesiElectionArena.getOfficeTitle(save)}"
+        }
         if (DesiStartupTank.hasStartup(save) && DesiStartupTank.getValuationLakhs(save) >= 400L) {
             return "🦄 Founder @ ${DesiStartupTank.getStartupName(save)}"
         }
@@ -656,6 +661,17 @@ class DesiEngine(private val activity: Activity) {
         DesiStartupTank.onAnnualUpdate(this)
         DesiLuxuryGarage.onAnnualUpdate(this)
         DesiSocialFeed.onAnnualReset(this)
+        DesiElectionArena.onAnnualUpdate(this)
+        DesiBlackMarket.onAnnualUpdate(this)
+        val jailLeft = save.getInt("kt_prison_years_left", 0)
+        if (jailLeft > 0) {
+            val nextY = (jailLeft - 1).coerceAtLeast(0)
+            save.edit()
+                .putInt("kt_prison_years_left", nextY)
+                .putInt("jail_years", save.getInt("jail_years", 0) + 1)
+                .apply()
+            addLifeEvent(if (nextY == 0) "⛓️ Completed your Central Jail sentence and walked free!" else "⛓️ Served 1 year in Central Jail ($nextY year(s) left).")
+        }
 
         // Advance Indian Economy Cycle, Season & Bullion Prices
         val econLog = DesiEconomyNewsEngine.advanceYear(this)
