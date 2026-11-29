@@ -38,19 +38,80 @@ data class DesiLiveHubAction(
     val onExecute: () -> String
 )
 
+
+enum class DesiPalette(
+    val title: String,
+    val emoji: String,
+    val bgDeep: String,
+    val bgSurface: String,
+    val bgCard: String,
+    val bgCardAlt: String,
+    val borderSubtle: String,
+    val borderGold: String,
+    val gold: String,
+    val saffron: String
+) {
+    ROYAL_PEACOCK(
+        "Royal Peacock Gold", "🦚",
+        "#081311", "#10231F", "#16302A", "#1B3B34", "#2A5247", "#D9A443", "#F2BE5C", "#F39C38"
+    ),
+    MUMBAI_NEON(
+        "Mumbai Midnight Neon", "🌃",
+        "#090B1A", "#121633", "#181E42", "#202857", "#34417A", "#68B5FF", "#7CE0FF", "#A97BFF"
+    ),
+    JAIPUR_CRIMSON(
+        "Jaipur Royal Crimson", "🏰",
+        "#17090D", "#261018", "#341620", "#421D2A", "#632C3F", "#E6AF4B", "#FFD073", "#FF7F50"
+    ),
+    CYBER_EMERALD(
+        "Bengaluru Cyber Obsidian", "💻",
+        "#060C0A", "#0C1814", "#12241E", "#183028", "#234D3F", "#30E39B", "#47F5AE", "#1EC98B"
+    );
+
+    companion object {
+        fun fromName(name: String?): DesiPalette =
+            entries.firstOrNull { it.name == name } ?: ROYAL_PEACOCK
+    }
+}
+
 object DesiTheme {
 
-    // Royal Desi Peacock & Saffron Gold Palette
-    val BG_DEEP = Color.parseColor("#081311")
-    val BG_SURFACE = Color.parseColor("#10231F")
-    val BG_CARD = Color.parseColor("#16302A")
-    val BG_CARD_ALT = Color.parseColor("#1B3B34")
-    val BORDER_SUBTLE = Color.parseColor("#2A5247")
-    val BORDER_GOLD = Color.parseColor("#D9A443")
+    var activePalette: DesiPalette = DesiPalette.ROYAL_PEACOCK
+        private set
 
-    val GOLD = Color.parseColor("#F2BE5C")
-    val GOLD_DARK = Color.parseColor("#C98924")
-    val SAFFRON = Color.parseColor("#F39C38")
+    // Live Swappable Luxury Palette (defaults to Royal Desi Peacock & Saffron Gold)
+    var BG_DEEP = Color.parseColor("#081311")
+    var BG_SURFACE = Color.parseColor("#10231F")
+    var BG_CARD = Color.parseColor("#16302A")
+    var BG_CARD_ALT = Color.parseColor("#1B3B34")
+    var BORDER_SUBTLE = Color.parseColor("#2A5247")
+    var BORDER_GOLD = Color.parseColor("#D9A443")
+
+    var GOLD = Color.parseColor("#F2BE5C")
+    var GOLD_DARK = Color.parseColor("#C98924")
+    var SAFFRON = Color.parseColor("#F39C38")
+
+    fun applyPalette(palette: DesiPalette, ctx: Context? = null) {
+        activePalette = palette
+        BG_DEEP = Color.parseColor(palette.bgDeep)
+        BG_SURFACE = Color.parseColor(palette.bgSurface)
+        BG_CARD = Color.parseColor(palette.bgCard)
+        BG_CARD_ALT = Color.parseColor(palette.bgCardAlt)
+        BORDER_SUBTLE = Color.parseColor(palette.borderSubtle)
+        BORDER_GOLD = Color.parseColor(palette.borderGold)
+        GOLD = Color.parseColor(palette.gold)
+        SAFFRON = Color.parseColor(palette.saffron)
+        ctx?.getSharedPreferences(com.desilife.app.engine.DesiLifeProfile.PERMANENT_PREFS, Context.MODE_PRIVATE)
+            ?.edit()?.putString("ui_palette", palette.name)?.apply()
+    }
+
+    fun loadSavedPalette(ctx: Context) {
+        val saved = ctx.getSharedPreferences(
+            com.desilife.app.engine.DesiLifeProfile.PERMANENT_PREFS,
+            Context.MODE_PRIVATE
+        ).getString("ui_palette", DesiPalette.ROYAL_PEACOCK.name)
+        applyPalette(DesiPalette.fromName(saved), null)
+    }
     val TEXT_PRIMARY = Color.parseColor("#F5F8F6")
     val TEXT_SECONDARY = Color.parseColor("#A7BEB6")
     val TEXT_DARK = Color.parseColor("#142822")

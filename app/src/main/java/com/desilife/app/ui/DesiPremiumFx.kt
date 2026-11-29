@@ -710,3 +710,230 @@ class CoinFountainOverlay(ctx: Context) : View(ctx) {
         }
     }
 }
+
+
+/**
+ * Cinema-Grade Animated Portrait Avatar with Rotating Prestige Aura Halo,
+ * Vitality Pulse Ring & Orbiting Stardust Sparkles for High-Fame / Rich Characters.
+ */
+class LiveAvatarPortraitView(ctx: Context) : View(ctx) {
+
+    private var emojiText: String = "👨🏽"
+    private var auraColor: Int = DesiTheme.GOLD
+    private var prestigeTier: Int = 1 // 1=Bronze, 2=Emerald, 3=Gold, 4=Cosmic Diamond
+    private var phase = 0f
+    private var running = false
+
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.6f
+    }
+    private val orbitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.4f
+        pathEffect = DashPathEffect(floatArrayOf(10f, 8f), 0f)
+    }
+    private val sparkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
+    private val emojiPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+    }
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!running) return
+            phase = (phase + 0.035f) % 6.28318f
+            invalidate()
+            postDelayed(this, if (DesiPremiumFx.ultraFxEnabled) 28L else 75L)
+        }
+    }
+
+    init {
+        isClickable = true
+        isFocusable = true
+    }
+
+    fun updatePortrait(emoji: String, lifeScore: Int, health: Int, stress: Int, fame: Int) {
+        emojiText = emoji
+        prestigeTier = when {
+            lifeScore >= 820 || fame >= 75 -> 4
+            lifeScore >= 620 || fame >= 45 -> 3
+            lifeScore >= 420 -> 2
+            else -> 1
+        }
+        auraColor = when {
+            health < 25 -> DesiTheme.STAT_HEALTH
+            stress >= 82 -> DesiTheme.SAFFRON
+            prestigeTier == 4 -> Color.parseColor("#7CE0FF")
+            prestigeTier == 3 -> DesiTheme.GOLD
+            prestigeTier == 2 -> DesiTheme.STAT_HAPPY
+            else -> DesiTheme.BORDER_GOLD
+        }
+        invalidate()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        running = true
+        removeCallbacks(loop)
+        post(loop)
+    }
+
+    override fun onDetachedFromWindow() {
+        running = false
+        removeCallbacks(loop)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val size = minOf(width, height).toFloat().coerceAtLeast(24f)
+        val cx = width * 0.5f
+        val cy = height * 0.5f
+        val coreR = size * 0.39f
+
+        // Rotating prestige outer orbit
+        if (DesiPremiumFx.ultraFxEnabled && prestigeTier >= 2) {
+            orbitPaint.color = Color.argb(175, Color.red(auraColor), Color.green(auraColor), Color.blue(auraColor))
+            canvas.save()
+            canvas.rotate(phase * 36f, cx, cy)
+            canvas.drawCircle(cx, cy, coreR + size * 0.075f, orbitPaint)
+            canvas.restore()
+        }
+
+        // Core portrait disc
+        val breath = if (DesiPremiumFx.ultraFxEnabled) (1f + sin(phase * 2f) * 0.03f) else 1f
+        canvas.save()
+        canvas.scale(breath, breath, cx, cy)
+
+        bgPaint.shader = RadialGradient(
+            cx - coreR * 0.2f, cy - coreR * 0.2f, coreR * 1.3f,
+            intArrayOf(DesiTheme.BG_CARD_ALT, DesiTheme.BG_SURFACE),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, coreR, bgPaint)
+
+        ringPaint.color = auraColor
+        canvas.drawCircle(cx, cy, coreR, ringPaint)
+
+        emojiPaint.textSize = coreR * 1.18f
+        canvas.drawText(emojiText, cx, cy + coreR * 0.42f, emojiPaint)
+        canvas.restore()
+
+        // Orbiting superstar sparkles for Gold / Cosmic tier
+        if (DesiPremiumFx.ultraFxEnabled && prestigeTier >= 3) {
+            val sparkCount = if (prestigeTier == 4) 3 else 2
+            for (i in 0 until sparkCount) {
+                val ang = phase * 1.6f + i * (6.28318f / sparkCount)
+                val sx = cx + cos(ang) * (coreR + size * 0.08f)
+                val sy = cy + sin(ang) * (coreR + size * 0.08f)
+                sparkPaint.color = if (i % 2 == 0) Color.WHITE else DesiTheme.GOLD
+                canvas.drawCircle(sx, sy, 3.2f, sparkPaint)
+            }
+        }
+    }
+}
+
+/**
+ * 60fps Reverse-Clock Vortex Animation Overlay played when using the Desi Time Machine!
+ */
+class TimeWarpOverlay(ctx: Context) : View(ctx) {
+
+    private var progress = 0f
+    private var active = false
+    private var targetAgeLabel = ""
+
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 4.5f
+    }
+    private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        color = Color.WHITE
+    }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+
+    private val step = object : Runnable {
+        override fun run() {
+            if (!active) return
+            progress += 0.032f
+            if (progress >= 1f) {
+                active = false
+                progress = 0f
+                visibility = GONE
+            } else {
+                invalidate()
+                postDelayed(this, 16L)
+            }
+        }
+    }
+
+    init {
+        visibility = GONE
+        isClickable = false
+        isFocusable = false
+    }
+
+    fun triggerWarp(rewoundToAge: Int) {
+        targetAgeLabel = "⏳ REWOUND TO AGE $rewoundToAge"
+        progress = 0f
+        active = true
+        visibility = VISIBLE
+        removeCallbacks(step)
+        post(step)
+    }
+
+    override fun onDetachedFromWindow() {
+        active = false
+        removeCallbacks(step)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (!active) return
+        val w = width.toFloat().coerceAtLeast(10f)
+        val h = height.toFloat().coerceAtLeast(10f)
+        val cx = w * 0.5f
+        val cy = h * 0.46f
+        val fade = if (progress < 0.75f) 1f else (1f - (progress - 0.75f) / 0.25f)
+
+        bgPaint.color = Color.argb((fade * 175f).toInt(), 8, 16, 28)
+        canvas.drawRect(0f, 0f, w, h, bgPaint)
+
+        // Collapsing golden time-vortex rings
+        for (i in 0..3) {
+            val rp = ((1f - progress) + i * 0.25f) % 1f
+            val r = rp * minOf(w, h) * 0.46f
+            ringPaint.color = Color.argb((fade * (1f - rp) * 230f).toInt(), 242, 190, 92)
+            canvas.drawCircle(cx, cy, r, ringPaint)
+        }
+
+        // Rapid counter-clockwise spinning clock hands
+        val clockR = minOf(w, h) * 0.16f
+        ringPaint.color = Color.argb((fade * 255f).toInt(), 242, 190, 92)
+        canvas.drawCircle(cx, cy, clockR, ringPaint)
+
+        val minAngle = Math.toRadians((-progress * 1080.0) - 90.0)
+        val hrAngle = Math.toRadians((-progress * 270.0) - 90.0)
+        handPaint.alpha = (fade * 255f).toInt()
+        handPaint.strokeWidth = 6f
+        canvas.drawLine(cx, cy, cx + (cos(minAngle) * clockR * 0.76f).toFloat(), cy + (sin(minAngle) * clockR * 0.76f).toFloat(), handPaint)
+        handPaint.strokeWidth = 9f
+        canvas.drawLine(cx, cy, cx + (cos(hrAngle) * clockR * 0.48f).toFloat(), cy + (sin(hrAngle) * clockR * 0.48f).toFloat(), handPaint)
+
+        textPaint.alpha = (fade * 255f).toInt()
+        textPaint.textSize = (w * 0.055f).coerceIn(32f, 54f)
+        canvas.drawText(targetAgeLabel, cx, cy + clockR + 72f, textPaint)
+    }
+}

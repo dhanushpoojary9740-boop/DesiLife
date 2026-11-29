@@ -28,7 +28,10 @@ import com.desilife.app.core.DesiEconomyNewsEngine
 import com.desilife.app.core.DesiTravelAndFestivals
 import com.desilife.app.core.DesiEngine
 import com.desilife.app.core.DesiExtrasManager
+import com.desilife.app.core.DesiLuxuryGarage
 import com.desilife.app.core.DesiRealismManager
+import com.desilife.app.core.DesiSocialFeed
+import com.desilife.app.core.DesiTimeMachine
 import com.desilife.app.core.IndianScenarioEngine
 import com.desilife.app.core.StatDelta
 import com.desilife.app.engine.DesiLifeProfile
@@ -61,6 +64,7 @@ class DesiShellController(private val activity: Activity) {
     private var deltaOverlay: FloatingDeltaOverlay? = null
     private var coinFountainOverlay: CoinFountainOverlay? = null
     private var touchSparkOverlay: TouchSparkOverlay? = null
+    private var timeWarpOverlay: TimeWarpOverlay? = null
     private var ecgView: LiveEcgHeartbeatView? = null
     private var livingOrbView: LivingAgeOrbView? = null
     private var slidingTabIndicator: View? = null
@@ -71,7 +75,7 @@ class DesiShellController(private val activity: Activity) {
     private var tabViewport: FrameLayout? = null
     private var cashValueView: TextView? = null
     private var netWorthSubView: TextView? = null
-    private var avatarView: TextView? = null
+    private var avatarView: LiveAvatarPortraitView? = null
     private var nameView: TextView? = null
     private var roleSubView: TextView? = null
     private var ageOrbSubtitle: TextView? = null
@@ -90,6 +94,7 @@ class DesiShellController(private val activity: Activity) {
     private var lastDisplayedCash: Int = -1
 
     fun onCreate() {
+        DesiTheme.loadSavedPalette(activity)
         configureSystemBars()
 
         bridge = LegacyManagerBridge(
@@ -350,7 +355,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v4.0 • REALISTIC LIVE CINEMA ENGINE", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v4.5 • ROYAL GARAGE, DESIGRAM & TIME MACHINE", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -650,7 +655,15 @@ class DesiShellController(private val activity: Activity) {
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
 
-        // Layer 7: Global Stardust Touch Ripple Overlay
+        // Layer 7: 60fps Reverse-Clock Time Machine Vortex Overlay
+        val warp = TimeWarpOverlay(activity)
+        timeWarpOverlay = warp
+        rootFrame.addView(warp, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+
+        // Layer 8: Global Stardust Touch Ripple Overlay
         val touchSparks = TouchSparkOverlay(activity)
         touchSparkOverlay = touchSparks
         rootFrame.addView(touchSparks, FrameLayout.LayoutParams(
@@ -681,17 +694,16 @@ class DesiShellController(private val activity: Activity) {
             }
             addView(menuBtn, LinearLayout.LayoutParams(DesiTheme.dp(activity, 36), DesiTheme.dp(activity, 36)))
 
-            val avatar = DesiTheme.label(activity, engine.getMoodEmoji(), 23f, Color.WHITE, gravity = Gravity.CENTER).apply {
-                background = DesiTheme.circle(DesiTheme.BG_CARD_ALT, DesiTheme.BG_CARD, activity, strokeColor = DesiTheme.GOLD, strokeDp = 1)
-                isClickable = true
+            val avatar = LiveAvatarPortraitView(activity).apply {
+                updatePortrait(engine.getMoodEmoji(), engine.getLifeScore(), engine.health, engine.getStress(), engine.getFame())
                 setOnClickListener {
                     LiveAnimations.bounceTap(this)
                     showFullStatsSheet()
                 }
             }
             avatarView = avatar
-            addView(avatar, LinearLayout.LayoutParams(DesiTheme.dp(activity, 40), DesiTheme.dp(activity, 40)).apply {
-                setMargins(DesiTheme.dp(activity, 8), 0, DesiTheme.dp(activity, 8), 0)
+            addView(avatar, LinearLayout.LayoutParams(DesiTheme.dp(activity, 46), DesiTheme.dp(activity, 46)).apply {
+                setMargins(DesiTheme.dp(activity, 6), 0, DesiTheme.dp(activity, 6), 0)
             })
 
             val infoCol = LinearLayout(activity).apply {
@@ -980,7 +992,7 @@ class DesiShellController(private val activity: Activity) {
         ecgView?.updateVitals(engine.health, engine.getStress())
         newsTickerView?.setHeadline(DesiEconomyNewsEngine.getCurrentTicker(engine))
 
-        avatarView?.text = engine.getMoodEmoji()
+        avatarView?.updatePortrait(engine.getMoodEmoji(), engine.getLifeScore(), engine.health, engine.getStress(), engine.getFame())
         nameView?.text = "${engine.playerName} (${engine.getFormattedAge()})"
         roleSubView?.text = "${engine.getActiveRoleTag()}  •  ${DesiLifeProfile.getLocationBadge(engine.save, engine.city)}"
 
@@ -1113,8 +1125,16 @@ class DesiShellController(private val activity: Activity) {
             DesiTravelAndFestivals.openTravelPassport(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         if (engine.age >= 13) {
-            addShortcut("📱 Creator") { openFameStudio() }
+            addShortcut("📱 DesiGram") {
+                DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
         }
+        if (engine.age >= 18) {
+            addShortcut("🏎️ Garage") {
+                DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
+        addShortcut("⏳ Rewind") { openTimeMachine() }
 
         val hScroll = HorizontalScrollView(activity).apply {
             isHorizontalScrollBarEnabled = false
@@ -1278,7 +1298,10 @@ class DesiShellController(private val activity: Activity) {
             DesiStartupTank.openStartupTankHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addDirectoryItem(col, 11, "🚀", "Traditional Business Empire", "Manage retail, shops & local businesses") { bridge.openBusiness() }
-        addDirectoryItem(col, 11, "🎬", "Fame & Creator Studio", "Instagram, YouTube, brand deals & tours") { openFameStudio() }
+        addDirectoryItem(col, 11, "📱", "DesiGram & X Live Social Feed", "Trending Indian posts, clapbacks, Live Q&A & Blue Tick") {
+            DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 12, "🎬", "Fame & Creator Studio", "Instagram, YouTube, brand deals & tours") { openFameStudio() }
         addDirectoryItem(col, 12, "✈️", "NRI & Global Migration", "Work visas, PR abroad & remittances") { openNriEmigration() }
         addDirectoryItem(col, 13, "🏏", "Local Cricket Club Cups", "Gully tennis-ball tournaments & quick trials") {
             DesiExtrasManager.openCricketClub(activity, engine) { refreshShellUI(rebuildTab = true) }
@@ -1577,8 +1600,11 @@ class DesiShellController(private val activity: Activity) {
             DesiMiniGames.openFlashTradeMiniGame(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
 
-        addSectionHeader(col, "WEALTH, BULLION & LIFESTYLE", "Grow your ₹ Crorepati empire")
-        addDirectoryItem(col, 3, "🪙", "24K Gold & Silver Bullion Locker", "Live value: ${DesiLifeProfile.formatInr(engine.getBullionValueInr())} • Gold ₹${DesiEconomyNewsEngine.getGoldPricePer10g(engine.save)}/10g") {
+        addSectionHeader(col, "ROYAL GARAGE, BULLION & LIFESTYLE", "Supercars, Mansions, Private Jets & Gold")
+        addDirectoryItem(col, 3, "🏎️", "Royal Garage, Mansions & Private Jets", DesiLuxuryGarage.getSummary(engine.save)) {
+            DesiLuxuryGarage.openShowroomHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 4, "🪙", "24K Gold & Silver Bullion Locker", "Live value: ${DesiLifeProfile.formatInr(engine.getBullionValueInr())} • Gold ₹${DesiEconomyNewsEngine.getGoldPricePer10g(engine.save)}/10g") {
             DesiRealismManager.openBullionLocker(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addDirectoryItem(col, 4, "🏡", "Lifestyle & Housing Tier", DesiRealismManager.getLifestyleTierName(engine.save)) {
@@ -1615,8 +1641,14 @@ class DesiShellController(private val activity: Activity) {
         addDirectoryItem(col, 17, "🚨", "Crime & Justice", "Risky choices, police & legal consequences") { bridge.openCrime() }
         addDirectoryItem(col, 18, "♛", "Mafia Empire", "Join a syndicate, build territories & dominate") { bridge.openMafiaEmpire() }
 
-        addSectionHeader(col, "GAME SYSTEM", "Multi-slot saves & Life Score")
-        addDirectoryItem(col, 19, "💾", "Save / Load Slots (5 Lives)", "Switch between up to 5 saved lives anytime") {
+        addSectionHeader(col, "TIME MACHINE, THEMES & SAVES", "Rewind time, customize UI palette & manage slots")
+        addDirectoryItem(col, 19, "⏳", "Desi Time Machine (Undo Last 3 Years)", "Warp backward to undo crashes, exams or bad deals!") {
+            openTimeMachine()
+        }
+        addDirectoryItem(col, 20, "🎨", "Royal Theme Studio (${DesiTheme.activePalette.title})", "Switch between 4 live luxury Indian UI palettes") {
+            openThemeSwitcherSheet()
+        }
+        addDirectoryItem(col, 21, "💾", "Save / Load Slots (5 Lives)", "Switch between up to 5 saved lives anytime") {
             engine.saveGame()
             SaveSlotManager.openSlotsDialog(activity) {
                 bridge.resetCachedManagers()
@@ -1659,6 +1691,9 @@ class DesiShellController(private val activity: Activity) {
     // =========================================================================
 
     private fun triggerAgeUp(monthsToAdvance: Int) {
+        if (monthsToAdvance >= 12 || engine.ageMonths == 11) {
+            DesiTimeMachine.captureSnapshot(activity, engine)
+        }
         val prevCash = engine.money
         val prevAge = engine.age
         var birthdayReached = false
@@ -1841,6 +1876,12 @@ class DesiShellController(private val activity: Activity) {
             "🇮🇳 DESILIFE MENU",
             "${engine.playerName} • ${engine.getLifeRankTitle()} (${engine.getLifeScore()}/1000)",
             listOf(
+                DesiDialogChoice("⏳", "Desi Time Machine (Rewind)", "Jump back up to 3 years with reverse-clock warp!") {
+                    openTimeMachine()
+                },
+                DesiDialogChoice("🎨", "Royal UI Theme (${DesiTheme.activePalette.title})", "4 live luxury Indian palettes — updates instantly") {
+                    openThemeSwitcherSheet()
+                },
                 DesiDialogChoice("🏅", "Indian Challenges & Trophies", "Permanent multi-step BitLife challenges") {
                     DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) }
                 },
@@ -1987,6 +2028,39 @@ class DesiShellController(private val activity: Activity) {
     }
 
 
+
+    private fun openTimeMachine() {
+        DesiTimeMachine.openTimeMachineHub(activity, engine) { rewoundAge ->
+            bridge.resetCachedManagers()
+            engine.loadGame()
+            lastDisplayedCash = engine.money
+            activeTab = Tab.LIFE
+            refreshShellUI(rebuildTab = true)
+            timeWarpOverlay?.triggerWarp(rewoundAge)
+            LiveAnimations.hapticCelebrate(timeWarpOverlay)
+            DesiSoundFX.celebrate()
+            showBanner("⏳ Time Warped Back to Age $rewoundAge!", DesiTheme.GOLD)
+        }
+    }
+
+    private fun openThemeSwitcherSheet() {
+        val choices = DesiPalette.entries.map { pal ->
+            val activeTag = if (pal == DesiTheme.activePalette) " ✓ ACTIVE" else ""
+            DesiDialogChoice(pal.emoji, "${pal.title}$activeTag", "Tap to apply this luxury palette live") {
+                DesiTheme.applyPalette(pal, activity)
+                configureSystemBars()
+                openShell(activeTab)
+                showBanner("${pal.emoji} Applied ${pal.title} Theme!", DesiTheme.GOLD)
+            }
+        }
+        DesiTheme.showChoiceSheet(
+            activity,
+            "🎨 ROYAL UI THEME STUDIO",
+            "Instantly transform DesiLife's glass, gold accents & system bars",
+            choices
+        )
+    }
+
     private fun showDynastyTreeSheet() {
         val hof = LegacyRibbonManager.getHallOfFame(activity)
         val ancestor = if (hof.isNotEmpty()) {
@@ -2075,6 +2149,7 @@ class DesiShellController(private val activity: Activity) {
 
         val bullion = engine.getBullionValueInr()
         val startupEq = engine.getStartupEquityInr()
+        val luxuryVal = engine.getLuxuryCollectionInr()
         val personal = engine.save.getInt("houseValue", 0).coerceAtLeast(0).toLong() +
             engine.save.getInt("vehicleValue", 0).coerceAtLeast(0).toLong()
 
@@ -2083,7 +2158,7 @@ class DesiShellController(private val activity: Activity) {
             engine.save.getInt("business_loan", 0).coerceAtLeast(0).toLong() +
             loanPrefs.getLong("outstanding", 0L).coerceAtLeast(0L)
 
-        val totalAssets = cash + bank + inv + props + biz + bullion + startupEq + personal
+        val totalAssets = cash + bank + inv + props + biz + bullion + startupEq + luxuryVal + personal
         val netWorth = totalAssets - debt
         val inr = NumberFormat.getCurrencyInstance(Locale("en", "IN"))
 
@@ -2094,6 +2169,7 @@ class DesiShellController(private val activity: Activity) {
             append("• Investments & Stocks: ${inr.format(inv)}\n")
             append("• 24K Gold & Silver Locker: ${inr.format(bullion)}\n")
             append("• Properties: ${inr.format(props)}\n")
+            append("• Royal Garage, Villas & Jets: ${inr.format(luxuryVal)}\n")
             append("• Unicorn Startup Equity: ${inr.format(startupEq)}\n")
             append("• Businesses: ${inr.format(biz)}\n")
             append("• House & Vehicles: ${inr.format(personal)}\n")
