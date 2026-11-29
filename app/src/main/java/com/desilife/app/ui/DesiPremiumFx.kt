@@ -1055,3 +1055,257 @@ class LiveElectionRaceView(
         canvas.drawText(roundLabel, w * 0.5f, h * 0.96f, roundPaint)
     }
 }
+
+
+/**
+ * 60fps Luxury Goa Floating Casino Roulette Wheel with 12 Red/Black/Gold Pockets,
+ * Brass Bevel Rim & Counter-Orbiting Ivory Ball Physics.
+ */
+class LiveRouletteWheelView(ctx: Context) : View(ctx) {
+
+    private var wheelAngle = 0f
+    private var ballAngle = 0f
+    private var ballRadiusFrac = 0.42f
+    private var spinning = false
+
+    private val brassRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 10f
+        color = DesiTheme.GOLD
+    }
+    private val pocketPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.5f
+        color = Color.parseColor("#FFE4A3")
+    }
+    private val hubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val ballPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
+    private val ballGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.argb(120, 255, 240, 185)
+    }
+    private val numPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val wheelRect = RectF()
+    private var spinAnimator: ValueAnimator? = null
+
+    fun spinToPocket(targetPocket: Int, onLanded: () -> Unit) {
+        spinAnimator?.cancel()
+        spinning = true
+        val safePocket = targetPocket.coerceIn(0, 11)
+        val pocketCenterDeg = safePocket * 30f + 15f
+        val startWheel = wheelAngle % 360f
+        val endWheel = startWheel + 720f + Random.nextInt(40, 180)
+        // Compute final ball angle so the ball lands squarely inside targetPocket after wheel stops
+        val finalBallWorld = (endWheel + pocketCenterDeg) % 360f
+        val startBall = finalBallWorld + 1440f
+
+        spinAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 2600L
+            interpolator = android.view.animation.DecelerateInterpolator(2.6f)
+            addUpdateListener { anim ->
+                val f = anim.animatedValue as Float
+                wheelAngle = startWheel + (endWheel - startWheel) * f
+                ballAngle = startBall + (finalBallWorld - startBall) * f
+                ballRadiusFrac = 0.43f - (0.11f * f)
+                invalidate()
+                if (f >= 1f && spinning) {
+                    spinning = false
+                    onLanded()
+                }
+            }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        spinAnimator?.cancel()
+        spinning = false
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val size = minOf(width, height).toFloat().coerceAtLeast(60f)
+        val cx = width * 0.5f
+        val cy = height * 0.5f
+        val outerR = size * 0.44f
+        val innerR = size * 0.17f
+        wheelRect.set(cx - outerR, cy - outerR, cx + outerR, cy + outerR)
+        numPaint.textSize = (size * 0.062f).coerceIn(18f, 28f)
+
+        canvas.save()
+        canvas.rotate(wheelAngle, cx, cy)
+        for (i in 0 until 12) {
+            pocketPaint.color = when {
+                i == 0 -> Color.parseColor("#D99B26")
+                i % 2 == 1 -> Color.parseColor("#B71C1C")
+                else -> Color.parseColor("#111B19")
+            }
+            val startDeg = i * 30f
+            canvas.drawArc(wheelRect, startDeg, 30f, true, pocketPaint)
+            canvas.drawArc(wheelRect, startDeg, 30f, true, dividerPaint)
+
+            val midRad = Math.toRadians((startDeg + 15f).toDouble())
+            val tx = cx + (cos(midRad) * (outerR * 0.77f)).toFloat()
+            val ty = cy + (sin(midRad) * (outerR * 0.77f)).toFloat() + numPaint.textSize * 0.35f
+            canvas.drawText(i.toString(), tx, ty, numPaint)
+        }
+        canvas.restore()
+
+        // Outer luxury brass bevel rim
+        canvas.drawCircle(cx, cy, outerR, brassRimPaint)
+
+        // Center golden spinner turret
+        hubPaint.shader = RadialGradient(
+            cx - innerR * 0.25f, cy - innerR * 0.25f, innerR * 1.4f,
+            intArrayOf(Color.parseColor("#FFF0B8"), DesiTheme.GOLD, Color.parseColor("#9C6310")),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, innerR, hubPaint)
+        canvas.drawCircle(cx, cy, innerR, dividerPaint)
+
+        // Orbiting ivory roulette ball
+        val bRad = Math.toRadians(ballAngle.toDouble())
+        val bx = cx + (cos(bRad) * (size * ballRadiusFrac)).toFloat()
+        val by = cy + (sin(bRad) * (size * ballRadiusFrac)).toFloat()
+        canvas.drawCircle(bx, by, 13f, ballGlowPaint)
+        canvas.drawCircle(bx, by, 7.5f, ballPaint)
+    }
+}
+
+/**
+ * 60fps Rotating Vedic Kundali & Sacred Chakra Birth-Chart Wheel.
+ */
+class LiveKundaliWheelView(ctx: Context) : View(ctx) {
+
+    private var rashiShort = "SIMHA"
+    private var nakshatraShort = "ROHINI"
+    private var karmaVal = 60
+    private var angle = 0f
+    private var running = false
+
+    private val outerRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.5f
+        color = DesiTheme.GOLD
+    }
+    private val spokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f
+        color = Color.argb(135, 242, 190, 92)
+    }
+    private val auraFill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#FFF2C2")
+        style = Paint.Style.FILL
+    }
+    private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.TEXT_PRIMARY
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private val diamondPath = Path()
+
+    private val loop = object : Runnable {
+        override fun run() {
+            if (!running) return
+            angle = (angle + 0.55f) % 360f
+            invalidate()
+            postDelayed(this, if (DesiPremiumFx.ultraFxEnabled) 28L else 70L)
+        }
+    }
+
+    fun setChart(rashi: String, nakshatra: String, karma: Int) {
+        rashiShort = rashi.substringAfter(" ").substringBefore(" ").uppercase()
+        nakshatraShort = nakshatra.uppercase()
+        karmaVal = karma.coerceIn(0, 100)
+        invalidate()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        running = true
+        removeCallbacks(loop)
+        post(loop)
+    }
+
+    override fun onDetachedFromWindow() {
+        running = false
+        removeCallbacks(loop)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val size = minOf(width, height).toFloat().coerceAtLeast(60f)
+        val cx = width * 0.5f
+        val cy = height * 0.5f
+        val outerR = size * 0.44f
+        val innerR = size * 0.25f
+
+        auraFill.shader = RadialGradient(
+            cx, cy, outerR * 1.1f,
+            intArrayOf(Color.argb(75, 242, 190, 92), Color.argb(28, 46, 204, 113), Color.TRANSPARENT),
+            null,
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, outerR * 1.05f, auraFill)
+
+        // Rotating 12-house Vedic zodiac ring & planetary stars
+        canvas.save()
+        canvas.rotate(angle, cx, cy)
+        canvas.drawCircle(cx, cy, outerR, outerRingPaint)
+        for (i in 0 until 12) {
+            val rad = Math.toRadians((i * 30.0))
+            val x1 = cx + (cos(rad) * innerR).toFloat()
+            val y1 = cy + (sin(rad) * innerR).toFloat()
+            val x2 = cx + (cos(rad) * outerR).toFloat()
+            val y2 = cy + (sin(rad) * outerR).toFloat()
+            canvas.drawLine(x1, y1, x2, y2, spokePaint)
+
+            if (i % 2 == 0) {
+                val sx = cx + (cos(rad + 0.26) * (outerR * 0.80f)).toFloat()
+                val sy = cy + (sin(rad + 0.26) * (outerR * 0.80f)).toFloat()
+                canvas.drawCircle(sx, sy, 4.2f, starPaint)
+            }
+        }
+        canvas.restore()
+
+        // Counter-rotating inner North-Indian Kundali diamond chakra
+        canvas.save()
+        canvas.rotate(-angle * 0.6f, cx, cy)
+        diamondPath.reset()
+        diamondPath.moveTo(cx, cy - innerR * 1.15f)
+        diamondPath.lineTo(cx + innerR * 1.15f, cy)
+        diamondPath.lineTo(cx, cy + innerR * 1.15f)
+        diamondPath.lineTo(cx - innerR * 1.15f, cy)
+        diamondPath.close()
+        canvas.drawPath(diamondPath, outerRingPaint)
+        canvas.restore()
+
+        // Center Rashi & Karma badge
+        titlePaint.textSize = (size * 0.088f).coerceIn(22f, 34f)
+        subPaint.textSize = (size * 0.058f).coerceIn(16f, 24f)
+        canvas.drawText(rashiShort, cx, cy + 2f, titlePaint)
+        canvas.drawText("★ $nakshatraShort", cx, cy + subPaint.textSize * 1.35f, subPaint)
+        canvas.drawText("KARMA $karmaVal%", cx, cy - titlePaint.textSize * 0.95f, subPaint)
+    }
+}

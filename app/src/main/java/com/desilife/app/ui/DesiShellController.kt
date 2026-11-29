@@ -20,7 +20,11 @@ import android.widget.Spinner
 import android.widget.TextView
 import com.desilife.app.LegacyManagerBridge
 import com.desilife.app.MainActivity
+import com.desilife.app.core.DesiAstrologyHub
 import com.desilife.app.core.DesiBlackMarket
+import com.desilife.app.core.DesiGoaCasino
+import com.desilife.app.core.DesiPodcastEmpire
+import com.desilife.app.core.DesiWealthTerminal
 import com.desilife.app.core.DesiChallengesManager
 import com.desilife.app.core.DesiElectionArena
 import com.desilife.app.core.DesiPrisonArena
@@ -358,7 +362,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v5.0 • ELECTIONS, BLACK MARKET & JAIL BREAK", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v5.5 • GOA CASINO, DALAL TERMINAL & KUNDALI", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1143,9 +1147,23 @@ class DesiShellController(private val activity: Activity) {
             }
         }
         if (engine.age >= 18) {
+            addShortcut("📊 Demat") {
+                DesiWealthTerminal.openWealthTerminal(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            addShortcut("🎲 Goa Casino") {
+                DesiGoaCasino.openCasinoHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
             addShortcut("🕶️ Bazaar") {
                 DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
+        }
+        if (engine.age >= 15) {
+            addShortcut("🎙️ Podcast") {
+                DesiPodcastEmpire.openPodcastStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
+        addShortcut("🔮 Kundali") {
+            DesiAstrologyHub.openAstrologyStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addShortcut("⏳ Rewind") { openTimeMachine() }
 
@@ -1317,7 +1335,10 @@ class DesiShellController(private val activity: Activity) {
         addDirectoryItem(col, 11, "📱", "DesiGram & X Live Social Feed", "Trending Indian posts, clapbacks, Live Q&A & Blue Tick") {
             DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
-        addDirectoryItem(col, 12, "🎬", "Fame & Creator Studio", "Instagram, YouTube, brand deals & tours") { openFameStudio() }
+        addDirectoryItem(col, 12, "🎙️", "Desi Podcast & Media Network", DesiPodcastEmpire.getSummary(engine.save)) {
+            DesiPodcastEmpire.openPodcastStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 13, "🎬", "Fame & Creator Studio", "Instagram, YouTube, brand deals & tours") { openFameStudio() }
         addDirectoryItem(col, 12, "✈️", "NRI & Global Migration", "Work visas, PR abroad & remittances") { openNriEmigration() }
         addDirectoryItem(col, 13, "🏏", "Local Cricket Club Cups", "Gully tennis-ball tournaments & quick trials") {
             DesiExtrasManager.openCricketClub(activity, engine) { refreshShellUI(rebuildTab = true) }
@@ -1630,14 +1651,23 @@ class DesiShellController(private val activity: Activity) {
             DesiRealismManager.openLifestyleHousingHub(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addDirectoryItem(col, 5, "🏦", "Finance, Banking & Loans", "Savings, FDs, CIBIL score, taxes & insurance") { bridge.openFinance() }
-        addDirectoryItem(col, 6, "📉", "Indian Stock Market", "Invest in equities & grow wealth") { bridge.openStockMarket() }
+        addDirectoryItem(col, 6, "📊", "Dalal Street Wealth Terminal (0ms)", DesiWealthTerminal.getSummary(engine.save)) {
+            DesiWealthTerminal.openWealthTerminal(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 7, "📉", "Classic Stock Market Legacy Panel", "Traditional equity trading panel") { bridge.openStockMarket() }
         addDirectoryItem(col, 7, "🏠", "Real Estate & Property", "Buy homes, land & earn rental income") { bridge.openProperty() }
         addDirectoryItem(col, 8, "💰", "Personal Assets & Luxury", "Luxury goods & owned assets") { bridge.openAssets() }
         addDirectoryItem(col, 9, "🚗", "Vehicles & Driving", "Bikes, cars & driving licences") { bridge.openVehicle() }
         addDirectoryItem(col, 10, "🧾", "Net Worth Balance Sheet", "Detailed Indian ₹ assets & liabilities") { showNetWorthSheet() }
 
         addSectionHeader(col, "MIND, BODY & DESI SPECIALS", "Boost stats, play cricket & test your luck")
-        addDirectoryItem(col, 11, "🗺️", "Bharat & World Travel Passport", "Stamps collected: ${DesiTravelAndFestivals.getStampCount(engine)}/8 • Goa, Ladakh, Varanasi & Europe") {
+        addDirectoryItem(col, 10, "🎲", "Mandovi Floating Casino (Goa)", "LIVE 60fps Roulette Wheel, VIP Teen Patti & Mahalaxmi Derby") {
+            DesiGoaCasino.openCasinoHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 11, "🔮", "Vedic Kundali & Annual Horoscope", "${DesiAstrologyHub.getRashi(engine.save)} • ${DesiAstrologyHub.getBuffDisplayName(DesiAstrologyHub.getActiveBuff(engine.save))}") {
+            DesiAstrologyHub.openAstrologyStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        addDirectoryItem(col, 12, "🗺️", "Bharat & World Travel Passport", "Stamps collected: ${DesiTravelAndFestivals.getStampCount(engine)}/8 • Goa, Ladakh, Varanasi & Europe") {
             DesiTravelAndFestivals.openTravelPassport(activity, engine) { refreshShellUI(rebuildTab = true) }
         }
         addDirectoryItem(col, 12, "🧘", "Mind, Body & Self-Care", "Gym, Yoga, Library, Salon, Temple & Movies") {
@@ -2173,6 +2203,7 @@ class DesiShellController(private val activity: Activity) {
         val startupEq = engine.getStartupEquityInr()
         val luxuryVal = engine.getLuxuryCollectionInr()
         val museumVal = engine.getMuseumCollectionInr()
+        val dematVal = engine.getWealthPortfolioInr()
         val personal = engine.save.getInt("houseValue", 0).coerceAtLeast(0).toLong() +
             engine.save.getInt("vehicleValue", 0).coerceAtLeast(0).toLong()
 
@@ -2181,7 +2212,7 @@ class DesiShellController(private val activity: Activity) {
             engine.save.getInt("business_loan", 0).coerceAtLeast(0).toLong() +
             loanPrefs.getLong("outstanding", 0L).coerceAtLeast(0L)
 
-        val totalAssets = cash + bank + inv + props + biz + bullion + startupEq + luxuryVal + museumVal + personal
+        val totalAssets = cash + bank + inv + dematVal + props + biz + bullion + startupEq + luxuryVal + museumVal + personal
         val netWorth = totalAssets - debt
         val inr = NumberFormat.getCurrencyInstance(Locale("en", "IN"))
 
@@ -2189,7 +2220,8 @@ class DesiShellController(private val activity: Activity) {
             append("ASSETS\n")
             append("• Cash on Hand: ${inr.format(cash)}\n")
             append("• Bank Balances & FDs: ${inr.format(bank)}\n")
-            append("• Investments & Stocks: ${inr.format(inv)}\n")
+            append("• Dalal Street Terminal Portfolio: ${inr.format(dematVal)}\n")
+            append("• Legacy Investments & Stocks: ${inr.format(inv)}\n")
             append("• 24K Gold & Silver Locker: ${inr.format(bullion)}\n")
             append("• Properties: ${inr.format(props)}\n")
             append("• Royal Garage, Villas & Jets: ${inr.format(luxuryVal)}\n")
