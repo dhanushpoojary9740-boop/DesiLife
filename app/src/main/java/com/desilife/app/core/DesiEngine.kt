@@ -103,9 +103,11 @@ class DesiEngine(private val activity: Activity) {
 
     fun getStartupEquityInr(): Long = DesiStartupTank.getFounderEquityValueInr(save)
 
+    fun getLuxuryCollectionInr(): Long = DesiLuxuryGarage.getTotalLuxuryValueInr(save)
+
     fun getNetWorth(): Long {
         val base = DesiLifeProfile.computeNetWorth(activity, save, money)
-        val total = base + getBullionValueInr() + getStartupEquityInr()
+        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr()
         val peak = save.getLong("kt_peak_net_worth", 0L)
         if (total > peak) {
             save.edit().putLong("kt_peak_net_worth", total).apply()
@@ -230,6 +232,7 @@ class DesiEngine(private val activity: Activity) {
         chosenFamily: String,
         chosenTalent: SpecialTalent
     ) {
+        DesiTimeMachine.clearHistory(activity)
         resetAllGamePrefs()
 
         playerName = name
@@ -651,6 +654,8 @@ class DesiEngine(private val activity: Activity) {
         DesiCinemaStudio.onAnnualReset(this)
         DesiCricketCareer.onAnnualReset(this)
         DesiStartupTank.onAnnualUpdate(this)
+        DesiLuxuryGarage.onAnnualUpdate(this)
+        DesiSocialFeed.onAnnualReset(this)
 
         // Advance Indian Economy Cycle, Season & Bullion Prices
         val econLog = DesiEconomyNewsEngine.advanceYear(this)

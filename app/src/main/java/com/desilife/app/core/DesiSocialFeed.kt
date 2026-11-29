@@ -1,0 +1,256 @@
+package com.desilife.app.core
+
+import android.app.Activity
+import com.desilife.app.engine.DesiLifeProfile
+import com.desilife.app.ui.DesiLiveHubAction
+import com.desilife.app.ui.DesiLiveStatPill
+import com.desilife.app.ui.DesiSoundFX
+import com.desilife.app.ui.DesiTheme
+import kotlin.math.roundToLong
+import kotlin.random.Random
+
+object DesiSocialFeed {
+
+    private data class FeedPost(
+        val id: String,
+        val handle: String,
+        val emoji: String,
+        val body: String,
+        val likes: Int,
+        val actionLabel: String,
+        val isHater: Boolean = false
+    )
+
+    private fun getTotalFollowers(engine: DesiEngine): Long {
+        val save = engine.save
+        return listOf("Instagram", "YouTube", "X").sumOf {
+            save.getLong("kt_followers_$it", 0L).coerceAtLeast(0L)
+        }
+    }
+
+    private fun addFollowers(engine: DesiEngine, delta: Long) {
+        val save = engine.save
+        val cur = save.getLong("kt_followers_Instagram", 0L).coerceAtLeast(0L)
+        save.edit().putLong("kt_followers_Instagram", (cur + delta).coerceAtLeast(0L)).apply()
+    }
+
+    private fun buildDynamicPosts(engine: DesiEngine): List<FeedPost> {
+        val posts = mutableListOf<FeedPost>()
+        val name = engine.playerName
+        val handleName = name.lowercase().replace(" ", "_")
+        val nw = engine.getNetWorth()
+        val fame = engine.getFame()
+
+        if (DesiStartupTank.hasStartup(engine.save)) {
+            val stName = DesiStartupTank.getStartupName(engine.save)
+            val valStr = DesiStartupTank.formatValuation(DesiStartupTank.getValuationLakhs(engine.save))
+            posts.add(
+                FeedPost(
+                    "startup", "@StartupBharat", "🦄",
+                    "BREAKING: @$handleName's startup '$stName' hits $valStr valuation! Bengaluru VCs are calling it the next big disruptor.",
+                    Random.nextInt(4200, 48000),
+                    "🔥 Quote-Tweet & Hype ($stName)"
+                )
+            )
+        }
+
+        if (DesiCinemaStudio.getActorTier(engine) >= 1) {
+            val bestTitle = engine.save.getString("kt_cinema_best_title", "their debut") ?: "their debut"
+            posts.add(
+                FeedPost(
+                    "cinema", "@DesiBoxOfficeLive", "🎬",
+                    "Fans outside theatres are pouring milk on cutouts of @$handleName after '$bestTitle'! Pure mass hysteria!",
+                    Random.nextInt(9500, 95000),
+                    "❤️ Thank Fans & Drop BTS Reel"
+                )
+            )
+        }
+
+        if (DesiCricketCareer.getLevel(engine) >= 2) {
+            val team = DesiCricketCareer.getTeamName(engine)
+            posts.add(
+                FeedPost(
+                    "cricket", "@CricketAddaIN", "🏏",
+                    "What a clutch player! @$handleName is carrying $team in pressure overs this season. National selectors watching closely!",
+                    Random.nextInt(6000, 62000),
+                    "🏏 Reply 'Ee Sala Cup Namde!'"
+                )
+            )
+        }
+
+        if (DesiLuxuryGarage.getOwnedCount(engine.save) > 0) {
+            posts.add(
+                FeedPost(
+                    "luxury", "@PaparazziMumbai", "🏎️",
+                    "SPOTTED! @$handleName pulling up in luxury style worth ${DesiLifeProfile.formatInr(DesiLuxuryGarage.getTotalLuxuryValueInr(engine.save))}! Absolute royal aura!",
+                    Random.nextInt(3200, 38000),
+                    "📸 Repost to DesiGram Story"
+                )
+            )
+        }
+
+        if (nw >= 1_00_00_000L) {
+            posts.add(
+                FeedPost(
+                    "wealth", "@DalalStreetPulse", "💎",
+                    "Wealth Watch: @$handleName quietly built a ${DesiLifeProfile.formatInr(nw)} net worth in ${engine.city.substringBefore(",")}. Drop your investing secret!",
+                    Random.nextInt(2500, 29000),
+                    "📊 Share Finance Thread (+Smarts & Fame)"
+                )
+            )
+        }
+
+        // Always include a spicy Indian troll / rival post for fun BitLife-style clapbacks!
+        posts.add(
+            FeedPost(
+                "hater", "@RoastMaster_IN", "🌶️",
+                "Unpopular opinion: @$handleName is totally overrated! Anybody could get lucky with ${engine.getTalent().displayName} talent 😂",
+                Random.nextInt(120, 1400),
+                "🔥 Deliver Savage Desi Clapback",
+                isHater = true
+            )
+        )
+
+        posts.add(
+            FeedPost(
+                "local", "@Namma${engine.city.substringBefore(",").replace(" ", "")}", "🇮🇳",
+                "Shoutout to our local star @$handleName (Age ${engine.age}) making ${engine.city.substringBefore(",")} proud today! Keep shining!",
+                Random.nextInt(400, 5200 + fame * 120),
+                "🙏 Send Heartfelt Gratitude (+Karma)"
+            )
+        )
+
+        return posts
+    }
+
+    fun openLiveSocialFeed(activity: Activity, engine: DesiEngine, onShellSync: () -> Unit) {
+        if (engine.age < 13) {
+            DesiTheme.showInfoSheet(activity, "📱 DesiGram & X Live Feed", "Indian social feeds unlock at age 13!")
+            return
+        }
+
+        val posts = buildDynamicPosts(engine)
+        val interactedIds = mutableSetOf<String>()
+
+        DesiTheme.showLiveActionHub(
+            activity = activity,
+            title = "📱 DESIGRAM & X — LIVE FEED",
+            subtitleProvider = {
+                val handle = "@${engine.playerName.lowercase().replace(" ", "_")}"
+                val verified = if (getTotalFollowers(engine) >= 100_000L || engine.save.getBoolean("kt_blue_tick_bought", false)) " ✓" else ""
+                "$handle$verified • Trending Across India Right Now"
+            },
+            statsProvider = {
+                val fol = getTotalFollowers(engine)
+                val folText = when {
+                    fol >= 10_00_000L -> String.format("%.1fM", fol / 1_000_000.0)
+                    fol >= 1_000L -> String.format("%.1fK", fol / 1_000.0)
+                    else -> "$fol"
+                }
+                listOf(
+                    DesiLiveStatPill("👥 Followers", folText, DesiTheme.STAT_SMARTS),
+                    DesiLiveStatPill("🌟 Fame", "${engine.getFame()}%", DesiTheme.GOLD),
+                    DesiLiveStatPill("🪷 Karma", "${engine.getKarma()}%", DesiTheme.STAT_HAPPY)
+                )
+            },
+            actionsProvider = {
+                val list = mutableListOf<DesiLiveHubAction>()
+
+                // Top Live Action: Go Live Stream
+                list.add(
+                    DesiLiveHubAction("📡", "GO LIVE WITH INDIAN FANS (Q&A Stream)", "Earn SuperChat ₹ tips, Followers & Fame instantly!") {
+                        val livesUsed = engine.save.getInt("kt_social_lives_year", 0)
+                        if (livesUsed >= 3) {
+                            DesiSoundFX.alert()
+                            "⏳ Already streamed 3 times this year. Age up to refresh audience hype!"
+                        } else {
+                            engine.save.edit().putInt("kt_social_lives_year", livesUsed + 1).apply()
+                            val gainFol = (250L + (getTotalFollowers(engine) * 0.06).roundToLong() + engine.getFame() * 180L)
+                            val superChats = (1_500 + engine.getFame() * 450 + Random.nextInt(500, 6500))
+                            addFollowers(engine, gainFol)
+                            engine.applyDelta(
+                                cashDelta = superChats,
+                                fameDelta = Random.nextInt(2, 6),
+                                happinessDelta = 6,
+                                logText = "📡 Hosted a live DesiGram/YouTube Q&A stream (+$gainFol followers, +${DesiLifeProfile.formatInr(superChats.toLong())} SuperChats)!"
+                            )
+                            onShellSync()
+                            "📡 LIVE STREAM POPPED OFF! +$gainFol followers & +${DesiLifeProfile.formatInr(superChats.toLong())} SuperChats!"
+                        }
+                    }
+                )
+
+                // Verified Blue Tick option if not yet verified
+                val alreadyVerified = getTotalFollowers(engine) >= 100_000L || engine.save.getBoolean("kt_blue_tick_bought", false)
+                if (!alreadyVerified) {
+                    list.add(
+                        DesiLiveHubAction("☑️", "Get Blue Tick Verification (₹10,000)", "Instant Verified badge + Fame +5% + Looks +2%") {
+                            if (engine.money < 10_000) {
+                                DesiSoundFX.alert()
+                                "⚠️ Blue Tick PR verification requires ₹10,000."
+                            } else {
+                                engine.save.edit().putBoolean("kt_blue_tick_bought", true).apply()
+                                engine.applyDelta(
+                                    cashDelta = -10_000,
+                                    fameDelta = 5,
+                                    looksDelta = 2,
+                                    happinessDelta = 6,
+                                    logText = "☑️ Verified your official DesiGram & X handle with a Blue Tick!",
+                                    celebrate = "VERIFIED ✓"
+                                )
+                                onShellSync()
+                                "☑️ Official Blue Tick unlocked! Fame +5%!"
+                            }
+                        }
+                    )
+                }
+
+                // Dynamic Interactive Timeline Posts
+                posts.forEach { post ->
+                    val done = interactedIds.contains(post.id)
+                    val titleLine = "${post.handle}  •  ❤️ ${post.likes + if (done) 1240 else 0}"
+                    val subLine = "\"${post.body}\"\n→ ${if (done) "✅ Replied!" else post.actionLabel}"
+                    list.add(
+                        DesiLiveHubAction(post.emoji, titleLine, subLine) {
+                            if (done) {
+                                "Already interacted with ${post.handle}'s post!"
+                            } else {
+                                interactedIds.add(post.id)
+                                val folGain = Random.nextLong(180L, 1800L) + engine.getFame() * 45L
+                                addFollowers(engine, folGain)
+                                if (post.isHater) {
+                                    engine.applyDelta(
+                                        fameDelta = 4,
+                                        happinessDelta = 7,
+                                        karmaDelta = -2,
+                                        logText = "🌶️ Your savage clapback to ${post.handle} trended #1 on X (+$folGain followers)!",
+                                        celebrate = "TRENDING #1!"
+                                    )
+                                    onShellSync()
+                                    "🔥 RATIO'D ${post.handle}! +$folGain followers & +4 Fame!"
+                                } else {
+                                    engine.applyDelta(
+                                        fameDelta = 2,
+                                        happinessDelta = 4,
+                                        karmaDelta = if (post.id == "local") 6 else 2,
+                                        intelDelta = if (post.id == "wealth") 2 else 0,
+                                        logText = "📱 Interacted with ${post.handle}'s trending post (+$folGain followers)."
+                                    )
+                                    onShellSync()
+                                    "✨ Reply went viral on ${post.handle}'s thread! +$folGain followers!"
+                                }
+                            }
+                        }
+                    )
+                }
+
+                list
+            },
+            onClose = { onShellSync() }
+        )
+    }
+
+    fun onAnnualReset(engine: DesiEngine) {
+        engine.save.edit().putInt("kt_social_lives_year", 0).apply()
+    }
+}
