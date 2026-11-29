@@ -6,7 +6,11 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -647,6 +651,7 @@ object LiveAnimations {
 
     fun bounceTap(view: View) {
         hapticTick(view)
+        DesiSoundFX.tap()
         view.animate().cancel()
         view.animate()
             .scaleX(0.93f)
@@ -717,5 +722,192 @@ object LiveAnimations {
             }
             start()
         }
+    }
+}
+
+
+/**
+ * Animated Glowing Emerald & Gold Net Worth Sparkline Graph (Custom Canvas).
+ */
+class WealthSparklineView(ctx: Context) : View(ctx) {
+
+    private var points: List<Long> = emptyList()
+    private var revealProgress = 1f
+
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#24443B")
+        strokeWidth = 1.5f
+    }
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = DesiTheme.GOLD
+        style = Paint.Style.STROKE
+        strokeWidth = 5f
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        style = Paint.Style.FILL
+    }
+    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(90, 242, 190, 92)
+        style = Paint.Style.FILL
+    }
+    private val linePath = Path()
+    private val fillPath = Path()
+
+    fun setHistory(data: List<Long>) {
+        points = if (data.size == 1) listOf(data.first(), data.first()) else data
+        ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 850L
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                revealProgress = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat().coerceAtLeast(10f)
+        val h = height.toFloat().coerceAtLeast(10f)
+        val padX = 18f
+        val padY = 18f
+
+        // Subtle horizontal guide lines
+        for (i in 0..2) {
+            val gy = padY + (h - padY * 2f) * (i / 2f)
+            canvas.drawLine(padX, gy, w - padX, gy, gridPaint)
+        }
+
+        if (points.size < 2) return
+
+        val minVal = points.minOrNull() ?: 0L
+        val maxVal = points.maxOrNull() ?: 1L
+        val span = (maxVal - minVal).coerceAtLeast(1L).toFloat()
+
+        val countToDraw = ((points.size - 1) * revealProgress).toInt().coerceIn(1, points.size - 1)
+        val stepX = (w - padX * 2f) / (points.size - 1).coerceAtLeast(1)
+
+        linePath.reset()
+        fillPath.reset()
+
+        var lastX = padX
+        var lastY = h - padY
+        for (i in 0..countToDraw) {
+            val x = padX + i * stepX
+            val norm = (points[i] - minVal).toFloat() / span
+            val y = (h - padY) - norm * (h - padY * 2f)
+            if (i == 0) {
+                linePath.moveTo(x, y)
+                fillPath.moveTo(x, h - padY)
+                fillPath.lineTo(x, y)
+            } else {
+                linePath.lineTo(x, y)
+                fillPath.lineTo(x, y)
+            }
+            lastX = x
+            lastY = y
+        }
+        fillPath.lineTo(lastX, h - padY)
+        fillPath.close()
+
+        fillPaint.shader = LinearGradient(
+            0f, padY, 0f, h - padY,
+            Color.argb(115, 242, 190, 92),
+            Color.argb(10, 46, 204, 113),
+            Shader.TileMode.CLAMP
+        )
+
+        canvas.drawPath(fillPath, fillPaint)
+        canvas.drawPath(linePath, linePaint)
+        canvas.drawCircle(lastX, lastY, 13f, haloPaint)
+        canvas.drawCircle(lastX, lastY, 6f, dotPaint)
+    }
+}
+
+/**
+ * Celebratory Golden Ripple + Floating "AGE XX" Milestone Splash Overlay on every birthday.
+ */
+class AgeUpFlashOverlay(ctx: Context) : FrameLayout(ctx) {
+
+    init {
+        isClickable = false
+        isFocusable = false
+    }
+
+    fun flashAge(age: Int, seasonEmoji: String) {
+        removeAllViews()
+        val badge = DesiTheme.label(
+            context,
+            "$seasonEmoji  AGE $age",
+            26f,
+            DesiTheme.GOLD,
+            bold = true,
+            gravity = Gravity.CENTER
+        ).apply {
+            background = DesiTheme.rounded(Color.parseColor("#E610231F"), 99, context, strokeColor = DesiTheme.GOLD, strokeDp = 2)
+            setPadding(DesiTheme.dp(context, 24), DesiTheme.dp(context, 12), DesiTheme.dp(context, 24), DesiTheme.dp(context, 12))
+            elevation = DesiTheme.dp(context, 14).toFloat()
+        }
+
+        val params = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER)
+        addView(badge, params)
+
+        badge.alpha = 0f
+        badge.scaleX = 0.65f
+        badge.scaleY = 0.65f
+
+        val fadeIn = ObjectAnimator.ofFloat(badge, View.ALPHA, 0f, 1f).setDuration(190L)
+        val sx = ObjectAnimator.ofFloat(badge, View.SCALE_X, 0.65f, 1.06f, 1f).setDuration(300L)
+        val sy = ObjectAnimator.ofFloat(badge, View.SCALE_Y, 0.65f, 1.06f, 1f).setDuration(300L)
+        val drift = ObjectAnimator.ofFloat(badge, View.TRANSLATION_Y, 0f, -DesiTheme.dp(context, 46).toFloat()).apply {
+            startDelay = 320L
+            duration = 560L
+        }
+        val fadeOut = ObjectAnimator.ofFloat(badge, View.ALPHA, 1f, 0f).apply {
+            startDelay = 480L
+            duration = 380L
+        }
+
+        AnimatorSet().apply {
+            playTogether(fadeIn, sx, sy, drift, fadeOut)
+            start()
+        }
+        postDelayed({ removeView(badge) }, 920L)
+    }
+}
+
+/**
+ * Zero-asset procedural tactile Sound FX using Android's ToneGenerator (100% crash-safe & toggleable).
+ */
+object DesiSoundFX {
+    @Volatile
+    var enabled: Boolean = true
+    private var toneGen: ToneGenerator? = null
+
+    private fun play(toneType: Int, durationMs: Int) {
+        if (!enabled) return
+        runCatching {
+            if (toneGen == null) {
+                toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 42)
+            }
+            toneGen?.startTone(toneType, durationMs)
+        }
+    }
+
+    fun tap() = play(ToneGenerator.TONE_PROP_BEEP, 35)
+    fun coin() = play(ToneGenerator.TONE_PROP_ACK, 85)
+    fun celebrate() = play(ToneGenerator.TONE_PROP_BEEP2, 160)
+    fun alert() = play(ToneGenerator.TONE_PROP_NACK, 110)
+
+    fun release() {
+        runCatching { toneGen?.release() }
+        toneGen = null
     }
 }
