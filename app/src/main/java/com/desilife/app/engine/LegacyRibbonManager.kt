@@ -10,6 +10,7 @@ import com.google.gson.reflect.TypeToken
 import com.desilife.app.core.DesiPhilanthropyTrust
 import com.desilife.app.core.DesiSpaceAgency
 import com.desilife.app.core.DesiStartupTank
+import com.desilife.app.core.DesiWorldSync
 import kotlin.random.Random
 
 object LegacyRibbonManager {
@@ -259,15 +260,28 @@ object LegacyRibbonManager {
                     .setCancelable(false)
                     .setItems(labels) { _, idx ->
                         val heir = children[idx]
+                        val keepsHeirlooms = when (willMode) {
+                            "CHARITY" -> false
+                            "SOLE_HEIR" -> chosenHeir == heir.name
+                            else -> true
+                        }
+                        val heirlooms = if (keepsHeirlooms) DesiWorldSync.captureHeirloomBundle(save) else null
+
                         val inheritedLong = when (willMode) {
                             "CHARITY" -> 0L
                             "SOLE_HEIR" -> if (chosenHeir == heir.name) netWorth.coerceAtLeast(0L) else 0L
                             else -> (netWorth.coerceAtLeast(0L) / children.size)
                         }
-                        val inheritedCash = inheritedLong.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+                        // Subtract physical heirloom value from liquid cash share so net worth isn't doubled!
+                        val liquidLong = (inheritedLong - (heirlooms?.estimatedValueInr ?: 0L)).coerceAtLeast(0L)
+                        val cashCap = 1_50_00_00_000L // Up to ₹150 Cr liquid cash; remainder swept to heir's 7.2% FD!
+                        val inheritedCash = minOf(liquidLong, cashCap).toInt()
+                        val overflowFd = (liquidLong - inheritedCash.toLong()).coerceAtLeast(0L)
+
                         val childIntel = ((intelligence * 0.5) + Random.nextInt(25, 55)).toInt().coerceIn(25, 100)
                         val childTalent = if (Random.nextInt(100) < 40) talent else SpecialTalent.entries.random()
 
+                        DesiWorldSync.stageInheritance(heirlooms, overflowFd)
                         callbacks.onResetAllGamePrefs()
                         callbacks.onStartNextGeneration(
                             childName = heir.name,
