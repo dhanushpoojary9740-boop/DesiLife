@@ -115,9 +115,11 @@ class DesiEngine(private val activity: Activity) {
 
     fun getVaultLoanDebtInr(): Long = DesiBankingVault.getLoanOutstanding(save)
 
+    fun getFranchiseValuationInr(): Long = DesiBusinessFranchise.getTotalValuationInr(save)
+
     fun getNetWorth(): Long {
         val base = DesiLifeProfile.computeNetWorth(activity, save, money)
-        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr() + getWealthPortfolioInr() + getLandlordPortfolioInr() + getVaultDepositsInr() - getVaultLoanDebtInr()
+        val total = base + getBullionValueInr() + getStartupEquityInr() + getLuxuryCollectionInr() + getMuseumCollectionInr() + getWealthPortfolioInr() + getLandlordPortfolioInr() + getVaultDepositsInr() + getFranchiseValuationInr() - getVaultLoanDebtInr()
         val peak = save.getLong("kt_peak_net_worth", 0L)
         if (total > peak) {
             save.edit().putLong("kt_peak_net_worth", total).apply()
@@ -691,6 +693,9 @@ class DesiEngine(private val activity: Activity) {
         DesiBankingVault.onAnnualUpdate(this)
         DesiSocialCircle.onAnnualReset(this)
         DesiCareerSuite.onAnnualReset(this)
+        DesiFamilyStudio.onAnnualUpdate(this)
+        DesiBusinessFranchise.onAnnualUpdate(this)
+        DesiDrivingAcademy.onAnnualReset(this)
         val jailLeft = save.getInt("kt_prison_years_left", 0)
         if (jailLeft > 0) {
             val nextY = (jailLeft - 1).coerceAtLeast(0)
