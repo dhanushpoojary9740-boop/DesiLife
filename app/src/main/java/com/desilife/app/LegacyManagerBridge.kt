@@ -3,7 +3,10 @@ package com.desilife.app
 import android.app.Activity
 import android.content.SharedPreferences
 import com.desilife.app.core.DesiEngine
+import com.desilife.app.core.DesiBusinessFranchise
 import com.desilife.app.core.DesiCareerSuite
+import com.desilife.app.core.DesiDrivingAcademy
+import com.desilife.app.core.DesiFamilyStudio
 import com.desilife.app.core.DesiElectionArena
 import com.desilife.app.core.DesiWellnessStudio
 
@@ -274,14 +277,9 @@ class LegacyManagerBridge(
     }
 
     fun openFamily() {
-        onLeavingShell()
-        val fm = FamilyManager(
-            activity, save, engine.money, engine.age, engine.happiness
-        ) { newMoney, newHappiness ->
-            engine.applyExternalDelta(newMoney, engine.health, newHappiness, null, "👨‍👩‍👧 Made a family decision.")
-            onReturnToShell()
+        DesiFamilyStudio.openFamilyHouseholdHub(activity, engine) {
+            onRefreshShell()
         }
-        fm.open()
     }
 
     fun openHealth() {
@@ -319,14 +317,9 @@ class LegacyManagerBridge(
     }
 
     fun openVehicle() {
-        onLeavingShell()
-        val vm = VehicleManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
+        DesiDrivingAcademy.openDrivingHub(activity, engine) {
             onRefreshShell()
         }
-        vm.open()
     }
 
     fun openProperty() {
@@ -350,23 +343,9 @@ class LegacyManagerBridge(
     }
 
     fun openBusiness() {
-        onLeavingShell()
-        val bm = BusinessManager(
-            activity, save, engine.age, engine.money, engine.health, engine.happiness
-        ) { newMoney, newHealth, newHappiness, description ->
-            engine.applyExternalDelta(newMoney, newHealth, newHappiness, null, description)
+        DesiBusinessFranchise.openFranchiseEmpireHub(activity, engine) {
             onRefreshShell()
         }
-        bm.setFinancialEventListener { category, amount, details, cashMovement ->
-            if (cashMovement) {
-                engine.money = (engine.money.toLong() + amount)
-                    .coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-                engine.recordFinancialTransaction(category, amount, engine.money.toLong())
-            } else {
-                engine.recordFinancialAssetEvent(category, amount, details)
-            }
-        }
-        bm.open()
     }
 
     fun openStockMarket() {
