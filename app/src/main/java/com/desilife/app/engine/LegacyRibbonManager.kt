@@ -7,6 +7,9 @@ import android.content.SharedPreferences
 import android.widget.Toast
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.desilife.app.core.DesiPhilanthropyTrust
+import com.desilife.app.core.DesiSpaceAgency
+import com.desilife.app.core.DesiStartupTank
 import kotlin.random.Random
 
 object LegacyRibbonManager {
@@ -166,7 +169,15 @@ object LegacyRibbonManager {
         val fame = DesiLifeProfile.getFame(save)
         val karma = DesiLifeProfile.getKarma(save)
         val mafiaRank = save.getInt("mafia_rank", 0)
+        val polLevel = save.getInt("kt_pol_level", 0)
         val electionWins = save.getInt("political_election_wins", 0)
+        val isroRank = DesiSpaceAgency.getRank(save)
+        val startupValL = DesiStartupTank.getValuationLakhs(save)
+        val cinemaTier = save.getInt("kt_cinema_tier", 0)
+        val cinemaBoCr = save.getLong("kt_cinema_total_bo_cr", 0L)
+        val cricketLv = save.getInt("kt_pro_cricket_lv", 0)
+        val esportsTier = save.getInt("kt_esports_tier", 0)
+        val donated = DesiPhilanthropyTrust.getTotalDonatedInr(save)
         val crimeCount = save.getInt("crime_count", 0)
         val jailYears = save.getInt("jail_years", 0)
         val bizCount = save.getInt("business_count", 0)
@@ -175,14 +186,20 @@ object LegacyRibbonManager {
         val isNri = DesiLifeProfile.isNri(save)
 
         return when {
-            mafiaRank >= 4 -> "♛ Underworld Don" to "Built a syndicate empire from the shadows."
-            electionWins >= 2 -> "🏛️ Kingmaker" to "Won multiple elections and shaped Indian politics."
-            peak >= 100_00_00_000L -> "💎 Arabpati" to "Crossed ₹100 Crore in peak net worth."
-            bizCount >= 2 && peak >= 10_00_00_000L -> "🚀 Unicorn Founder" to "Scaled businesses into generational wealth."
+            polLevel >= 5 -> "🇮🇳 Prime Minister" to "Led Bharat from the highest office in the land."
+            donated >= 5_00_00_000L -> "🇮🇳 Bharat Ratna Icon" to "Transformed millions of lives through selfless philanthropy."
+            isroRank >= 3 -> "🛰️ ISRO Space Legend" to "Carried the Tricolour beyond Earth's horizon."
+            startupValL >= 10_000L || (bizCount >= 2 && peak >= 10_00_00_000L) -> "🦄 Unicorn Founder" to "Built a ₹100 Cr+ Indian startup empire."
+            mafiaRank >= 4 -> "♛ Underworld Don" to "Ruled the coastal syndicate from the shadows."
+            cricketLv >= 3 -> "🏏 Cricket Legend" to "Dazzled stadiums from IPL Mega Auctions to Team India."
+            cinemaTier >= 3 || cinemaBoCr >= 250L -> "🎬 Pan-India Superstar" to "Commanded the Indian box office with iconic blockbusters."
+            esportsTier >= 3 -> "🎮 Esports Champion" to "Conquered national & global gaming LAN arenas."
+            electionWins >= 2 || polLevel >= 3 -> "🏛️ Kingmaker" to "Shaped Indian governance across multiple election wins."
+            peak >= 100_00_00_000L -> "💎 Arabpati" to "Crossed ₹100 Crore in peak unified net worth."
             fame >= 80 -> "🌟 Superstar" to "Became a household name across India."
-            isNri && peak >= 5_00_00_000L -> "✈️ NRI Dream" to "Built a prosperous life overseas."
-            hasGovtDept && crimeCount == 0 -> "🇮🇳 Sarkari Legend" to "Served the public with an unblemished record."
-            jailYears >= 8 || crimeCount >= 10 -> "⛓️ Notorious" to "Lived dangerously outside the law."
+            isNri && peak >= 5_00_00_000L -> "✈️ NRI Dream" to "Built a prosperous global life overseas."
+            hasGovtDept && crimeCount == 0 -> "🏛️ Sarkari Legend" to "Served the public with an unblemished record."
+            jailYears >= 6 || crimeCount >= 8 -> "⛓️ Notorious" to "Lived dangerously outside the law."
             hasMaster && save.getInt("intelligence", 0) >= 85 -> "🎓 Scholar" to "Pursued deep academic mastery."
             karma >= 88 && crimeCount == 0 -> "🪷 Karmic Saint" to "Lived with rare kindness and integrity."
             age >= 95 -> "⏳ Geriatric" to "Outlived almost everyone of your era."

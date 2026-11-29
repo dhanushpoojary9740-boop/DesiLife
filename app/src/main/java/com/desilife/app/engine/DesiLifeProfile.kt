@@ -2,6 +2,12 @@ package com.desilife.app.engine
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.desilife.app.core.DesiAstrologyHub
+import com.desilife.app.core.DesiBankingVault
+import com.desilife.app.core.DesiCareerSuite
+import com.desilife.app.core.DesiDrivingAcademy
+import com.desilife.app.core.DesiPhilanthropyTrust
+import com.desilife.app.core.DesiWorldSync
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.random.Random
@@ -105,47 +111,7 @@ object DesiLifeProfile {
 
     @JvmStatic
     fun computeNetWorth(context: Context, save: SharedPreferences, cash: Int): Long {
-        var assets = cash.coerceAtLeast(0).toLong()
-
-        val bankPrefs = context.getSharedPreferences("desilife_bank_data", Context.MODE_PRIVATE)
-        assets += bankPrefs.getLong("savings", 0L).coerceAtLeast(0L)
-        assets += bankPrefs.getLong("current", 0L).coerceAtLeast(0L)
-        assets += bankPrefs.getLong("fd_principal", 0L).coerceAtLeast(0L)
-        assets += bankPrefs.getLong("rd_balance", 0L).coerceAtLeast(0L)
-
-        val invPrefs = context.getSharedPreferences("desilife_investment_data", Context.MODE_PRIVATE)
-        val invCount = invPrefs.getInt("investment_count", 0)
-        for (i in 0 until invCount) {
-            assets += invPrefs.getLong("investment_value_$i", 0L).coerceAtLeast(0L)
-        }
-
-        val propCount = save.getInt("property_count", 0)
-        for (i in 0 until propCount) {
-            assets += save.getInt("property_${i}_value", 0).coerceAtLeast(0).toLong()
-        }
-
-        val bizCount = save.getInt("business_count", 0)
-        for (i in 0 until bizCount) {
-            val fields = (save.getString("business_$i", "") ?: "").split("|")
-            if (fields.size > 6) {
-                assets += (fields[6].toLongOrNull() ?: 0L).coerceAtLeast(0L)
-            }
-        }
-
-        assets += save.getInt("houseValue", 0).coerceAtLeast(0).toLong()
-        assets += save.getInt("vehicleValue", 0).coerceAtLeast(0).toLong()
-
-        val loanPrefs = context.getSharedPreferences("desilife_loan_data", Context.MODE_PRIVATE)
-        val debt = save.getInt("loanDebt", 0).coerceAtLeast(0).toLong() +
-            save.getInt("business_loan", 0).coerceAtLeast(0).toLong() +
-            loanPrefs.getLong("outstanding", 0L).coerceAtLeast(0L)
-
-        val netWorth = assets - debt
-        val peak = save.getLong("kt_peak_net_worth", 0L)
-        if (netWorth > peak) {
-            save.edit().putLong("kt_peak_net_worth", netWorth).apply()
-        }
-        return netWorth
+        return DesiWorldSync.computeTrueTotalNetWorth(context, save, cash)
     }
 
     @JvmStatic
@@ -184,7 +150,14 @@ object DesiLifeProfile {
             append("Cash on Hand: ${formatInr(money.toLong())}\n")
             append("Current Net Worth: ${formatInr(netWorth)}\n")
             append("Peak Net Worth: ${formatInr(peak)}\n")
+            append("This Year's Taxable Income: ${formatInr(DesiWorldSync.getAnnualIncome(save))}\n")
+            append("CIBIL Credit Score: ${DesiBankingVault.getCibil(save)} / 900\n")
+            append("Primary Role: ${DesiCareerSuite.getPrimaryOccupationTitle(save)}\n")
             append("Education: ${educationStatus ?: "Not enrolled"}\n")
+            append("Vedic Rashi: ${DesiAstrologyHub.getRashi(save)} (${DesiAstrologyHub.getBuffDisplayName(DesiAstrologyHub.getActiveBuff(save))})\n")
+            append("RTO Driving License: ${if (DesiDrivingAcademy.hasLicense(save)) "Active ✓" else "Not Earned"}\n")
+            append("National Honour: ${DesiPhilanthropyTrust.getNationalHonour(save)}\n")
+            append("Legal Status: ${if (DesiWorldSync.isJailed(save)) "⛓️ Central Jail (${DesiWorldSync.getPrisonYearsLeft(save)}y left)" else if (DesiWorldSync.hasCriminalRecord(save)) "⚠️ Criminal Record Active" else "Clean Citizen ✓"}\n")
             append("Recorded Life Events: $eventCount")
         }
     }
