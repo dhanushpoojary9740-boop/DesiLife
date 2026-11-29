@@ -9,6 +9,14 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import com.desilife.app.engine.AnnualTickResult;
+import com.desilife.app.engine.DesiLifeProfile;
+import com.desilife.app.engine.FameCreatorManager;
+import com.desilife.app.engine.LegacyRibbonManager;
+import com.desilife.app.engine.MatrimonyDramaManager;
+import com.desilife.app.engine.NriEmigrationManager;
+import com.desilife.app.engine.SaveSlotManager;
+import com.desilife.app.engine.SpecialTalent;
 
 public class MainActivity extends Activity {
 
@@ -299,13 +307,13 @@ public class MainActivity extends Activity {
                 + " | Balance: ₹" + balance;
 
         String old = save.getString("transaction_history", "");
-        String updated = old.isEmpty() ? entry : old + "\\n" + entry;
-        String[] entries = updated.split("\\n");
+        String updated = old.isEmpty() ? entry : old + "\n" + entry;
+        String[] entries = updated.split("\n");
 
         if (entries.length > 500) {
             StringBuilder trimmed = new StringBuilder();
             for (int i = entries.length - 500; i < entries.length; i++) {
-                if (trimmed.length() > 0) trimmed.append("\\n");
+                if (trimmed.length() > 0) trimmed.append("\n");
                 trimmed.append(entries[i]);
             }
             updated = trimmed.toString();
@@ -329,13 +337,13 @@ public class MainActivity extends Activity {
                 + " | " + details;
 
         String old = save.getString("asset_history", "");
-        String updated = old.isEmpty() ? entry : old + "\\n" + entry;
-        String[] entries = updated.split("\\n");
+        String updated = old.isEmpty() ? entry : old + "\n" + entry;
+        String[] entries = updated.split("\n");
 
         if (entries.length > 300) {
             StringBuilder trimmed = new StringBuilder();
             for (int i = entries.length - 300; i < entries.length; i++) {
-                if (trimmed.length() > 0) trimmed.append("\\n");
+                if (trimmed.length() > 0) trimmed.append("\n");
                 trimmed.append(entries[i]);
             }
             updated = trimmed.toString();
@@ -389,8 +397,11 @@ public class MainActivity extends Activity {
     void showDashboardMenu() {
         String[] options = {
             "Continue Game",
+            "💾 Save / Load Slots (5 Lives)",
+            "📜 Last Will & Legacy",
+            "🏆 Ribbons & Hall of Fame",
             "Start New Life",
-            "Save Game",
+            "Quick Save Game",
             "Life Statistics",
             "Net Worth Dashboard",
             "Main Menu"
@@ -405,6 +416,20 @@ public class MainActivity extends Activity {
                     showDashboard();
 
                 } else if (which == 1) {
+                    saveGame();
+                    SaveSlotManager.openSlotsDialog(this, () -> {
+                        financeManager = null;
+                        loadGame();
+                        showDashboard();
+                    });
+
+                } else if (which == 2) {
+                    LegacyRibbonManager.openLegacyHub(this, save);
+
+                } else if (which == 3) {
+                    LegacyRibbonManager.showHallOfFameDialog(this);
+
+                } else if (which == 4) {
 
                     new android.app.AlertDialog.Builder(this)
                         .setTitle("Start a New Life?")
@@ -416,14 +441,14 @@ public class MainActivity extends Activity {
                             (d,w) -> showCreate())
                         .show();
 
-                } else if (which == 2) {
+                } else if (which == 5) {
                     saveGame();
                     message("Your life has been saved!");
 
-                } else if (which == 3) {
+                } else if (which == 6) {
                     showLifeStatistics();
 
-                } else if (which == 4) {
+                } else if (which == 7) {
                     showNetWorthDashboard();
 
                 } else {
@@ -530,15 +555,18 @@ public class MainActivity extends Activity {
         int eventCount = history.isEmpty()
             ? 0 : history.split("\n").length;
 
-        String stats =
-            "Name: " + playerName +
-            "\nAge: " + age +
-            "\nHealth: " + health + "%" +
-            "\nHappiness: " + happiness + "%" +
-            "\nIntelligence: " + intelligence + "%" +
-            "\nBank balance: ₹" + money +
-            "\nEducation: " + educationStatus +
-            "\nRecorded life events: " + eventCount;
+        String stats = DesiLifeProfile.buildDetailedStatsSummary(
+            this,
+            save,
+            playerName,
+            getFormattedAge(),
+            health,
+            happiness,
+            intelligence,
+            money,
+            educationStatus,
+            eventCount
+        );
 
         message(stats);
     }
@@ -640,9 +668,21 @@ public class MainActivity extends Activity {
             }
         });
 
+        addButton("💾 SAVE / LOAD SLOTS (5 LIVES)", () -> {
+            SaveSlotManager.openSlotsDialog(this, () -> {
+                financeManager = null;
+                loadGame();
+                showDashboard();
+            });
+        });
+
+        addButton("🏆 RIBBONS & HALL OF FAME", () -> {
+            LegacyRibbonManager.showHallOfFameDialog(this);
+        });
+
         addDivider();
         addText("AN INDIAN LIFE SIMULATION",12,gold);
-        addText("Version 1.4",12,muted);
+        addText("Version 1.5 • Kotlin Engine",12,muted);
     }
 
     void showCreate() {
@@ -698,6 +738,11 @@ public class MainActivity extends Activity {
             new String[]{"Poor", "Middle Class", "Rich"}
         );
 
+        addCreateLabel("SPECIAL TALENT");
+        Spinner talentSpinner = addCreateSpinner(
+            SpecialTalent.displayLabels()
+        );
+
         addDivider();
         addText("Your choices shape your journey. You can build your future from here.",
             14, muted);
@@ -745,9 +790,18 @@ public class MainActivity extends Activity {
             resetNewLifeData();
             financeManager = null;
 
+            SpecialTalent chosenTalent = SpecialTalent.fromIndex(
+                talentSpinner.getSelectedItemPosition()
+            );
+            DesiLifeProfile.initNewLifeProfile(save, chosenTalent, 1);
+            if (chosenTalent == SpecialTalent.CODING) {
+                intelligence = Math.min(100, intelligence + 12);
+            }
+
             addLifeEvent(
                 "A new life began in " + city +
-                ". Family background: " + family + "."
+                ". Family background: " + family +
+                ". Talent: " + chosenTalent.getDisplayName() + "."
             );
 
             saveGame();
@@ -1088,7 +1142,8 @@ public class MainActivity extends Activity {
         TextView player = dashboardText(playerName == null ? "Player" : playerName,
                 19, Color.WHITE, true);
         player.setGravity(Gravity.LEFT);
-        TextView details = dashboardText(getFormattedAge() + "  •  " + gender + "  •  " + city,
+        TextView details = dashboardText(
+                getFormattedAge() + "  •  " + gender + "  •  " + DesiLifeProfile.getLocationBadge(save, city),
                 11, Color.rgb(192, 207, 198), false);
         details.setGravity(Gravity.LEFT);
         profileInfo.addView(player);
@@ -1141,6 +1196,10 @@ public class MainActivity extends Activity {
         addDashboardStat(statsCard, "Intelligence", "🧠", intelligence, Color.rgb(90, 153, 220));
         addDashboardStat(statsCard, "Stress", "🌿", save.getInt("mental_stress", 20),
                 Color.rgb(222, 167, 83));
+        addDashboardStat(statsCard, "Looks", "✨", DesiLifeProfile.getLooks(save),
+                Color.rgb(219, 134, 185));
+        addDashboardStat(statsCard, "Fame", "🌟", DesiLifeProfile.getFame(save),
+                Color.rgb(239, 202, 126));
         LinearLayout.LayoutParams statsParams = new LinearLayout.LayoutParams(-1, -2);
         statsParams.setMargins(0, 0, 0, 12);
         root.addView(statsCard, statsParams);
@@ -1180,6 +1239,13 @@ public class MainActivity extends Activity {
                 "⚖️", "Crime & Justice", "Legal choices and consequences", () -> openCrime());
         addPremiumSectionRow("🎯", "Activities", "Hobbies and life activities", () -> openActivities(),
                 "🌟", "Life Statistics", "Your overall life progress", () -> showLifeStatistics());
+
+        addPremiumSectionHeading("FAME, ROMANCE & GLOBAL LIFE", "Creator stardom, NRI migration, Rishta & legacy");
+        addPremiumSectionRow("🎬", "Fame & Creator", "Instagram, YouTube, tours & deals", () -> openFameStudio(),
+                "✈️", "NRI & Emigration", "Visas, abroad life & remittances", () -> openNriEmigration());
+        addPremiumSectionRow("💍", "Romance & Rishta", "Dating apps, weddings & drama", () -> openMatrimonyDrama(),
+                "📜", "Will & Hall of Fame", "Heirs, Ribbons & multi-gen legacy", () -> openWillAndLegacy());
+
         addPremiumSectionHeading("UNDERWORLD & INFLUENCE", "A fictional rise-through-the-ranks storyline");
         addPremiumSectionRow("♛", "Mafia Empire", "Join a gang, build influence and rise to the top",
                 () -> openMafiaEmpire(),
@@ -1320,7 +1386,7 @@ public class MainActivity extends Activity {
 
         TextView title = dashboardText(
             label+" "+emoji,13,
-            Color.rgb(17,82,130),true
+            Color.rgb(235,240,236),true
         );
 
         title.setGravity(Gravity.LEFT);
@@ -1354,7 +1420,7 @@ public class MainActivity extends Activity {
             new LinearLayout.LayoutParams(0,15,1));
 
         TextView percent = dashboardText(
-            value+"%",13,Color.rgb(17,82,130),true
+            value+"%",13,Color.rgb(235,240,236),true
         );
 
         row.addView(percent,
@@ -2184,7 +2250,7 @@ public class MainActivity extends Activity {
 
                         updatedChild =
                             updatedChild.substring(0,ageStart).trim()+
-                            "(Age "+childAge+")";
+                            " (Age "+childAge+")";
 
                     } catch (Exception ignored) {
                     }
@@ -2440,18 +2506,149 @@ public class MainActivity extends Activity {
         }
 
         processAutomaticEducationExams();
+
+        AnnualTickResult fameTick = FameCreatorManager.applyAnnualFameUpdate(save, money);
+        money = fameTick.newMoney;
+        if (fameTick.logMessage != null) {
+            addLifeEvent(fameTick.logMessage);
+        }
+
+        AnnualTickResult nriTick = NriEmigrationManager.applyAnnualNriUpdate(save, money);
+        money = nriTick.newMoney;
+        if (nriTick.logMessage != null) {
+            addLifeEvent(nriTick.logMessage);
+        }
+
+        AnnualTickResult romanceTick = MatrimonyDramaManager.applyAnnualRomanceUpdate(save, money);
+        money = romanceTick.newMoney;
+        if (romanceTick.logMessage != null) {
+            addLifeEvent(romanceTick.logMessage);
+        }
+
+        DesiLifeProfile.computeNetWorth(this, save, money);
         saveGame();
     }
 
     void showBirthdayDialog() {
         showDashboard();
 
+        String causeOfDeath = LegacyRibbonManager.checkMortality(age, health);
+        if (causeOfDeath != null) {
+            LegacyRibbonManager.showDeathAndLegacyScreen(
+                this,
+                save,
+                playerName == null ? "Player" : playerName,
+                age,
+                money,
+                intelligence,
+                causeOfDeath,
+                new LegacyRibbonManager.LegacyCallbacks() {
+                    @Override
+                    public void onResetAllGamePrefs() {
+                        resetNewLifeData();
+                    }
+
+                    @Override
+                    public void onStartNextGeneration(
+                        String childName,
+                        int childAge,
+                        int inheritedCash,
+                        int newIntelligence,
+                        int nextGeneration,
+                        SpecialTalent inheritedTalent,
+                        String parentName
+                    ) {
+                        playerName = childName;
+                        age = childAge;
+                        ageMonths = 0;
+                        money = inheritedCash;
+                        health = 90;
+                        happiness = 65;
+                        intelligence = newIntelligence;
+                        examMarks = 0;
+
+                        schoolType = childAge >= 6 ? "Private School" : "";
+                        pucStream = childAge >= 16 ? "Science" : "";
+                        degreeCourse = "";
+                        masterCourse = "";
+                        sslcAttempted = childAge >= 16;
+                        sslcPassed = childAge >= 16;
+                        pucAttempted = childAge >= 18;
+                        pucPassed = childAge >= 18;
+                        degreeCompleted = false;
+                        masterCompleted = false;
+                        educationStatus = childAge >= 18 ? "PUC Passed" : "Continuing education";
+
+                        DesiLifeProfile.initNewLifeProfile(save, inheritedTalent, nextGeneration);
+                        addLifeEvent(
+                            "Generation #" + nextGeneration + " began! Inherited "
+                            + DesiLifeProfile.formatInr(inheritedCash)
+                            + " from " + parentName + "."
+                        );
+                        saveGame();
+                        showDashboard();
+                    }
+
+                    @Override
+                    public void onStartFreshLife() {
+                        showCreate();
+                    }
+                }
+            );
+            return;
+        }
+
         new android.app.AlertDialog.Builder(this)
             .setTitle("🎂 Happy Birthday!")
             .setMessage("You are now " + getFormattedAge()
-                    + " old.\\n\\nAnother year of your life has been completed.")
+                    + " old.\n\nAnother year of your life has been completed.")
             .setPositiveButton("Continue", (d, w) -> runAnnualHealthCheck())
             .show();
+    }
+
+    // KOTLIN ENGINE FEATURE LAUNCHERS
+
+    void openFameStudio() {
+        FameCreatorManager.openCreatorStudio(
+            this, save, age, money, happiness,
+            (newMoney, newHappiness, eventText) -> {
+                money = Math.max(0, newMoney);
+                happiness = Math.max(0, Math.min(100, newHappiness));
+                addLifeEvent(eventText);
+                saveGame();
+                showDashboard();
+            }
+        );
+    }
+
+    void openNriEmigration() {
+        NriEmigrationManager.openNriHub(
+            this, save, age, money, intelligence, happiness, degreeCompleted,
+            (newMoney, newHappiness, eventText) -> {
+                money = Math.max(0, newMoney);
+                happiness = Math.max(0, Math.min(100, newHappiness));
+                addLifeEvent(eventText);
+                saveGame();
+                showDashboard();
+            }
+        );
+    }
+
+    void openMatrimonyDrama() {
+        MatrimonyDramaManager.openRomanceHub(
+            this, save, age, gender == null ? "Male" : gender, money, happiness,
+            (newMoney, newHappiness, eventText) -> {
+                money = Math.max(0, newMoney);
+                happiness = Math.max(0, Math.min(100, newHappiness));
+                addLifeEvent(eventText);
+                saveGame();
+                showDashboard();
+            }
+        );
+    }
+
+    void openWillAndLegacy() {
+        LegacyRibbonManager.openLegacyHub(this, save);
     }
 
     // HEALTH & WELLNESS SYSTEM
