@@ -166,6 +166,39 @@ object DesiSocialFeed {
             )
         }
 
+        if (DesiMusicProducer.hasLabel(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "music", "@DesiBeatsLive", "🎧",
+                    "Every café & gym in India is blasting @$handleName's beats from ${DesiMusicProducer.getLabelName(engine.save)} (${DesiMusicProducer.getPlatinumPlaques(engine.save)} Platinum)!",
+                    Random.nextInt(12000, 110000),
+                    "🎵 Drop Behind-the-Beats Breakdown"
+                )
+            )
+        }
+
+        if (DesiOutdoorsHub.getSummitsCount(engine.save) >= 1) {
+            posts.add(
+                FeedPost(
+                    "outdoors", "@HimalayanTrailsIN", "🏔️",
+                    "Pure wanderlust! @$handleName just shared sunrise summit photos after conquering ${DesiOutdoorsHub.getSummitsCount(engine.save)} Indian peak(s)!",
+                    Random.nextInt(6000, 68000),
+                    "⛺ Share Trekking Gear Checklist"
+                )
+            )
+        }
+
+        if (DesiCyberOps.getTotalOps(engine.save) >= 1) {
+            posts.add(
+                FeedPost(
+                    "cyber", "@CyberBharatSec", "💻",
+                    "Zero-day wizard! Tech Twitter is buzzing about @$handleName's legendary firewall & bug-bounty skills!",
+                    Random.nextInt(7000, 74000),
+                    "🛡️ Drop Free UPI Cyber-Safety Thread"
+                )
+            )
+        }
+
         if (DesiPodcastEmpire.hasPodcast(engine.save)) {
             posts.add(
                 FeedPost(

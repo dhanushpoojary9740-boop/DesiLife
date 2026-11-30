@@ -30,6 +30,9 @@ enum class PlayerLifeRole(val badge: String) {
     FILM_DIRECTOR("🎬 DIRECTOR'S CHAIR"),
     WILDLIFE_WARDEN("🐅 WILDLIFE SANCTUARY"),
     YOGA_GURU("✨ HIMALAYAN ASHRAM"),
+    MUSIC_PRODUCER("🎧 RECORD LABEL"),
+    OUTDOOR_EXPLORER("🏔️ WILD TRAILS"),
+    CYBER_OPERATOR("💻 CYBER GRID"),
     UNEMPLOYED_SEEKER("🔍 JOB HUNT & HUSTLE"),
     EVERYDAY_INDIA("🇮🇳 EVERYDAY BHARAT")
 }
@@ -44,7 +47,7 @@ object DesiProceduralScenarios {
     /**
      * Exact mathematically computed combinatorial scenario space across all 22 role generators.
      */
-    const val TOTAL_SCENARIO_COMBINATIONS: Int = 46_800
+    const val TOTAL_SCENARIO_COMBINATIONS: Int = 58_400
 
     private fun cityShort(engine: DesiEngine): String =
         engine.city.substringBefore(",").ifBlank { "India" }
@@ -81,6 +84,9 @@ object DesiProceduralScenarios {
             PlayerLifeRole.FILM_DIRECTOR -> genFilmDirector(engine)
             PlayerLifeRole.WILDLIFE_WARDEN -> genWildlifeWarden(engine)
             PlayerLifeRole.YOGA_GURU -> genYogaGuru(engine)
+            PlayerLifeRole.MUSIC_PRODUCER -> genMusicProducer(engine)
+            PlayerLifeRole.OUTDOOR_EXPLORER -> genOutdoorExplorer(engine)
+            PlayerLifeRole.CYBER_OPERATOR -> genCyberOperator(engine)
             PlayerLifeRole.UNEMPLOYED_SEEKER -> genUnemployedSeeker(engine)
             PlayerLifeRole.EVERYDAY_INDIA -> genEverydayIndia(engine)
         }
@@ -1565,5 +1571,131 @@ object DesiProceduralScenarios {
                 )
             )
         }
+    }
+
+    // =========================================================================
+    // 27. MUSIC PRODUCER & RECORD LABEL (NUMEROUS PROCEDURAL SCENARIOS)
+    // =========================================================================
+    private fun genMusicProducer(engine: DesiEngine): GeneratedScenario {
+        val label = DesiMusicProducer.getLabelName(engine.save).ifBlank { "your studio" }
+        val (vIdx, venue) = pickTwist(DesiScenarioBanks.MUSIC_VENUES)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.MUSIC_EVENTS)
+
+        return GeneratedScenario(
+            "mus_${vIdx}_${eIdx}",
+            InteractiveScenario(
+                badge = "🎧 STUDIO SESSION ($label)",
+                title = "Beat Drop at $venue",
+                prompt = "Late at night in $venue, $ev!",
+                choices = listOf(
+                    ScenarioChoice("Lock into the console & cook up a generational hook!", "🔥") { e ->
+                        val pay = Random.nextInt(80_000, 3_60_000)
+                        val nr = (DesiMusicProducer.getSkillRep(e.save) + 7).coerceAtMost(100)
+                        e.save.edit().putInt("kt_mus_rep", nr).apply()
+                        e.applyDelta(cashDelta = pay, fameDelta = 7, happinessDelta = 10,
+                            logText = "🎧 Cooked up a chart-smashing beat at $venue (+${DesiLifeProfile.formatInr(pay.toLong())}, Rep: $nr%)!", celebrate = "CHART SMASH!")
+                        "Speakers rattling across India! +${DesiLifeProfile.formatInr(pay.toLong())}, Rep $nr%."
+                    },
+                    ScenarioChoice("Clear rights cleanly & credit every indie musician fairly", "🤝") { e ->
+                        val nr = (DesiMusicProducer.getSkillRep(e.save) + 5).coerceAtMost(100)
+                        e.save.edit().putInt("kt_mus_rep", nr).apply()
+                        e.applyDelta(karmaDelta = 11, fameDelta = 5, happinessDelta = 8,
+                            logText = "🤝 Won huge industry respect by crediting musicians fairly at $label.")
+                        "Artists lined up to sign with $label! Karma +11, Rep $nr%."
+                    },
+                    ScenarioChoice("Host an impromptu free acoustic jam with fans", "🎸") { e ->
+                        e.applyDelta(happinessDelta = 11, stressDelta = -12, fameDelta = 4,
+                            logText = "🎸 Hosted a magical midnight acoustic jam at $venue.")
+                        "Pure musical therapy! Happy +11, Stress -12."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 28. BHARAT OUTDOORS, TREKKING & COASTAL FISHING (NUMEROUS SCENARIOS)
+    // =========================================================================
+    private fun genOutdoorExplorer(engine: DesiEngine): GeneratedScenario {
+        val (sIdx, spot) = pickTwist(DesiScenarioBanks.OUTDOOR_SPOTS)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.OUTDOOR_EVENTS)
+
+        return GeneratedScenario(
+            "out_${sIdx}_${eIdx}",
+            InteractiveScenario(
+                badge = "🏔️ WILD TRAILS",
+                title = "Adventure at $spot",
+                prompt = "Out exploring $spot, you experience $ev!",
+                choices = listOf(
+                    ScenarioChoice("Step up like a seasoned explorer & lead the way!", "🧭") { e ->
+                        val reward = Random.nextInt(4_000, 18_000)
+                        e.applyDelta(cashDelta = reward, healthDelta = 6, karmaDelta = 10, happinessDelta = 11, stressDelta = -10,
+                            logText = "🏔️ Handled $ev like a pro explorer at $spot!", celebrate = "TRAIL HERO!")
+                        "Fellow trekkers hailed your grit! Health +6, Karma +10, Stress -10."
+                    },
+                    ScenarioChoice("Clean up the trail & pack out every scrap of litter", "🌿") { e ->
+                        e.applyDelta(karmaDelta = 14, healthDelta = 4, happinessDelta = 9, stressDelta = -12,
+                            logText = "🌿 Left $spot cleaner than you found it during your expedition.")
+                        "Forest rangers thanked you warmly! Karma +14, Stress -12."
+                    },
+                    ScenarioChoice("Brew hot Maggi & masala chai on a camp stove & enjoy the view", "☕") { e ->
+                        e.applyDelta(happinessDelta = 12, stressDelta = -16, healthDelta = 3,
+                            logText = "☕ Enjoyed steaming mountain chai & scenic peace at $spot.")
+                        "Unbeatable outdoor bliss! Happy +12, Stress -16."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 29. DESI CYBER GRID (BUG BOUNTY & HACKING SCENARIOS)
+    // =========================================================================
+    private fun genCyberOperator(engine: DesiEngine): GeneratedScenario {
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.CYBER_EVENTS)
+        val city = cityShort(engine)
+
+        return GeneratedScenario(
+            "cyb_${eIdx}",
+            InteractiveScenario(
+                badge = "💻 CYBER GRID ($city)",
+                title = "Encrypted Terminal Ping",
+                prompt = "At 2:30 AM on your monitor in $city: $ev!",
+                choices = listOf(
+                    ScenarioChoice("Report responsibly & claim an official White-Hat bounty", "🛡️") { e ->
+                        val bounty = Random.nextInt(45_000, 2_20_000)
+                        e.applyDelta(cashDelta = bounty, intelDelta = 5, karmaDelta = 10, fameDelta = 4, happinessDelta = 8,
+                            logText = "🛡️ Responsible disclosure earned a ${DesiLifeProfile.formatInr(bounty.toLong())} cybersecurity bounty!", celebrate = "WHITE-HAT HERO!")
+                        "Security Hall-of-Fame listing! +${DesiLifeProfile.formatInr(bounty.toLong())}, Smarts +5, Karma +10."
+                    },
+                    ScenarioChoice("Warn your family & hometown groups with a quick safety guide", "📱") { e ->
+                        e.applyDelta(karmaDelta = 12, intelDelta = 3, happinessDelta = 7, stressDelta = -6,
+                            logText = "📱 Saved relatives & neighbours from online scams with a clear cyber-safety alert.")
+                        "Everyone thanked you for saving their UPI accounts! Karma +12."
+                    },
+                    ScenarioChoice("Exploit the dark-web auction anonymously (High Trace Risk!)", "💀") { e ->
+                        val codingLv = DesiRealismManager.getSkillLevel(e.save, "coding")
+                        val caught = Random.nextInt(100) < (44 - codingLv * 3).coerceIn(14, 48)
+                        if (caught) {
+                            val fine = minOf(e.money, 1_00_000)
+                            e.save.edit()
+                                .putBoolean("criminal_record", true)
+                                .putInt("crime_count", e.save.getInt("crime_count", 0) + 1)
+                                .putInt("kt_prison_years_left", 2)
+                                .apply()
+                            DesiWorldSync.onArrestConsequence(e.save, "DARK-WEB EXPLOIT TRACE")
+                            e.applyDelta(cashDelta = -fine, karmaDelta = -16, stressDelta = 18, happinessDelta = -14,
+                                logText = "🚨 CYBER CELL RAID! Traced during a dark-web auction — 2-yr Central Jail & fine!")
+                            "🚨 Cyber Police knocked at dawn! 2-year sentence & CIBIL crash."
+                        } else {
+                            val score = Random.nextInt(1_80_000, 6_50_000)
+                            e.applyDelta(cashDelta = score, intelDelta = 3, karmaDelta = -14,
+                                logText = "💀 Sold a zero-day anonymously via encrypted channels (+${DesiLifeProfile.formatInr(score.toLong())}).")
+                            "Vanished without a log entry! +${DesiLifeProfile.formatInr(score.toLong())} (Karma -14)."
+                        }
+                    }
+                )
+            )
+        )
     }
 }

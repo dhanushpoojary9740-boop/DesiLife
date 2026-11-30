@@ -124,6 +124,10 @@ class DesiEngine(private val activity: Activity) {
 
     fun getYogaAshramValuationInr(): Long = DesiYogaAshram.getAshramValuationInr(save)
 
+    fun getMusicLabelValuationInr(): Long = DesiMusicProducer.getLabelValuationInr(save)
+
+    fun getOutdoorGearValuationInr(): Long = DesiOutdoorsHub.getGearValuationInr(save)
+
     fun getNetWorth(): Long = DesiWorldSync.computeTrueTotalNetWorth(activity, save, money)
 
     /**
@@ -232,6 +236,12 @@ class DesiEngine(private val activity: Activity) {
         }
         if (DesiYogaAshram.getDisciples(save) >= 1_000L) {
             return "✨ Guru @ ${DesiYogaAshram.getAshramName(save)}"
+        }
+        if (DesiMusicProducer.getPlatinumPlaques(save) >= 1) {
+            return "🎧 Platinum Producer"
+        }
+        if (DesiCyberOps.getWhiteHatBounties(save) >= 3) {
+            return "💻 White-Hat Security Ace"
         }
         val cinemaTier = DesiCinemaStudio.getActorTier(this)
         if (cinemaTier >= 2) return "🎬 ${DesiCinemaStudio.getActorTierTitle(cinemaTier)}"
@@ -760,6 +770,9 @@ class DesiEngine(private val activity: Activity) {
         DesiFilmProductionStudio.onAnnualUpdate(this)
         DesiWildlifeSanctuary.onAnnualUpdate(this)
         DesiYogaAshram.onAnnualUpdate(this)
+        DesiMusicProducer.onAnnualUpdate(this)
+        DesiOutdoorsHub.onAnnualReset(this)
+        DesiCyberOps.onAnnualReset(this)
         val empireNetGain = (money.toLong() - cashBeforeEmpires).coerceAtLeast(0L)
         if (empireNetGain > 0L) {
             DesiWorldSync.recordAnnualIncome(save, empireNetGain)

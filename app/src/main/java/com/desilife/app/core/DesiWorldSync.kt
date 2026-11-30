@@ -69,6 +69,8 @@ object DesiWorldSync {
         assets += DesiFilmProductionStudio.getStudioValuationInr(save)
         assets += DesiWildlifeSanctuary.getReserveValuationInr(save)
         assets += DesiYogaAshram.getAshramValuationInr(save)
+        assets += DesiMusicProducer.getLabelValuationInr(save)
+        assets += DesiOutdoorsHub.getGearValuationInr(save)
 
         // All Liabilities (Legacy + Modern Banking Vault Loans)
         val loanPrefs = context.getSharedPreferences("desilife_loan_data", Context.MODE_PRIVATE)

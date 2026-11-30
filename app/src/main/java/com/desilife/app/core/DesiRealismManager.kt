@@ -412,6 +412,15 @@ object DesiRealismManager {
         },
         BucketGoal("ashram_guru", "✨", "Guide 2,500+ Himalayan Ashram Seekers", 1_50_000, "+₹1.5L & +15 Karma") {
             DesiYogaAshram.getDisciples(it.save) >= 2_500L
+        },
+        BucketGoal("platinum_record", "💿", "Earn a Certified Platinum Music Plaque", 1_75_000, "+₹1.75L & +10 Fame") {
+            DesiMusicProducer.getPlatinumPlaques(it.save) >= 1
+        },
+        BucketGoal("himalayan_trekker", "🏔️", "Summit 3+ Iconic Indian Mountain Peaks", 1_25_000, "+₹1.25L & +10 Health") {
+            DesiOutdoorsHub.getSummitsCount(it.save) >= 3
+        },
+        BucketGoal("cyber_bounty", "💻", "Patch 2+ Critical Zero-Day Bug Bounties", 1_50_000, "+₹1.5L & +8 Smarts") {
+            DesiCyberOps.getWhiteHatBounties(it.save) >= 2
         }
     )
 

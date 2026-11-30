@@ -333,4 +333,44 @@ object DesiScenarioBanks {
         "a viral podcast clip misquoting your meditation talk out of context",
         "a rare blooming Brahma Kamal herb spotted near the upper mountain trail"
     )
+
+    // Music Producer & Record Label Banks
+    val MUSIC_VENUES = listOf(
+        "a late-night Mumbai Bandra recording studio", "a packed Bengaluru Indiranagar indie club",
+        "the Goa Sunburn sunset mainstage", "a Chandigarh vocal booth",
+        "a Chennai Carnatic-fusion acoustic hall", "a rooftop acoustic session in Pune"
+    )
+    val MUSIC_EVENTS = listOf(
+        "an underground Punjabi rapper sending you a fire 16-bar vocal stem at 2 AM",
+        "a rival record label claiming your chart-topping chorus sampled their old flute hook",
+        "your unreleased single leaking on Instagram Reels and sparking 800,000 dance videos",
+        "a top Bollywood director urgently needing a mass interval theme within 48 hours",
+        "your main mixing console overheating right before mastering the album",
+        "Spotify India offering to feature your face on a Times Square & Mumbai billboard"
+    )
+
+    // Bharat Outdoors, Trekking & Coastal Fishing Banks
+    val OUTDOOR_SPOTS = listOf(
+        "the misty Kudremukh ridge", "the snow-dusted Kedarkantha basecamp",
+        "the backwaters near Karwar & Udupi", "a hidden Coorg waterfall trail",
+        "the rocky Dharamshala cedar forest", "the golden sandbars of the Cauvery river"
+    )
+    val OUTDOOR_EVENTS = listOf(
+        "a sudden mountain fog rolling in while a lost solo trekker calls out for help",
+        "a massive 25kg silver kingfish snapping furiously at your coastal fishing line",
+        "a troupe of cheeky mountain monkeys raiding your trail snack backpack",
+        "a breathtaking double rainbow arcing over your campsite right after a monsoon shower",
+        "fellow campers asking you to lead an acoustic bonfire sing-along under the Milky Way",
+        "finding an untouched trail littered with plastic bottles left behind by reckless tourists"
+    )
+
+    // Desi Cyber Grid (White-Hat & Black-Hat) Banks
+    val CYBER_EVENTS = listOf(
+        "spotting a critical authentication flaw on a major Indian e-commerce checkout API",
+        "receiving an anonymous encrypted Telegram message inviting you into a high-stakes bug hunt",
+        "noticing a suspicious phishing link circulating inside your hometown family WhatsApp groups",
+        "a Bengaluru fintech CTO urgently hiring ethical hackers for a 24-hour red-team sprint",
+        "detecting a foreign botnet probing your personal server logs at 3:15 AM",
+        "an underground dark-web forum bidding ₹6 Lakh for an unpatched zero-day exploit"
+    )
 }

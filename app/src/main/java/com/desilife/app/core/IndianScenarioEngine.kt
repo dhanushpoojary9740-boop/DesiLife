@@ -79,6 +79,9 @@ object IndianScenarioEngine {
             if (DesiFighterMode.hasJoined(save)) roles.add(PlayerLifeRole.PRO_FIGHTER)
             if (DesiCinemaStudio.getActorTier(engine) > 0) roles.add(PlayerLifeRole.CINEMA_STAR)
             if (engine.getFame() >= 20 || DesiPodcastEmpire.hasPodcast(save)) roles.add(PlayerLifeRole.CREATOR_MEDIA)
+            if (DesiMusicProducer.hasLabel(save)) roles.add(PlayerLifeRole.MUSIC_PRODUCER)
+            if (DesiOutdoorsHub.hasOutdoorActivity(save)) roles.add(PlayerLifeRole.OUTDOOR_EXPLORER)
+            if (DesiCyberOps.getTotalOps(save) > 0) roles.add(PlayerLifeRole.CYBER_OPERATOR)
             return roles
         }
 
@@ -143,6 +146,17 @@ object IndianScenarioEngine {
         if (DesiYogaAshram.hasAshram(save)) {
             activeRoles.add(PlayerLifeRole.YOGA_GURU)
             activeRoles.add(PlayerLifeRole.YOGA_GURU)
+        }
+        if (DesiMusicProducer.hasLabel(save)) {
+            activeRoles.add(PlayerLifeRole.MUSIC_PRODUCER)
+            activeRoles.add(PlayerLifeRole.MUSIC_PRODUCER)
+        }
+        if (DesiOutdoorsHub.hasOutdoorActivity(save)) {
+            activeRoles.add(PlayerLifeRole.OUTDOOR_EXPLORER)
+        }
+        if (DesiCyberOps.getTotalOps(save) > 0) {
+            activeRoles.add(PlayerLifeRole.CYBER_OPERATOR)
+            activeRoles.add(PlayerLifeRole.CYBER_OPERATOR)
         }
         if (DesiFighterMode.hasJoined(save)) {
             activeRoles.add(PlayerLifeRole.PRO_FIGHTER)

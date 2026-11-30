@@ -181,6 +181,42 @@ object DesiChallengesManager {
                 StepCheck("Maintain 75%+ Spiritual Dharma") { DesiYogaAshram.getPurity(it.save) >= 75 },
                 StepCheck("Keep Stress Under 25%") { it.getStress() <= 25 }
             )
+        ),
+        DesiChallenge(
+            id = "platinum_beatmaker",
+            trophyEmoji = "🎧",
+            title = "The Platinum Desi Beatmaker Challenge",
+            rewardCash = 8_50_000,
+            steps = listOf(
+                StepCheck("Launch Your Own Indian Record Label") { DesiMusicProducer.hasLabel(it.save) },
+                StepCheck("Drop 3+ Singles / Albums") { DesiMusicProducer.getTracksDropped(it.save) >= 3 },
+                StepCheck("Earn 2+ Certified Platinum Plaques") { DesiMusicProducer.getPlatinumPlaques(it.save) >= 2 },
+                StepCheck("Reach 60%+ Fame") { it.getFame() >= 60 }
+            )
+        ),
+        DesiChallenge(
+            id = "himalayan_summiteer",
+            trophyEmoji = "🏔️",
+            title = "The Himalayan Summit Explorer Challenge",
+            rewardCash = 7_50_000,
+            steps = listOf(
+                StepCheck("Summit 4+ Iconic Indian Peaks") { DesiOutdoorsHub.getSummitsCount(it.save) >= 4 },
+                StepCheck("Land 3+ Coastal / River Fish Catches") { DesiOutdoorsHub.getTrophyFishCount(it.save) >= 3 },
+                StepCheck("Buy Custom Overland Expedition Caravan") { it.save.getBoolean("kt_out_caravan", false) },
+                StepCheck("Maintain 80%+ Physical Health") { it.health >= 80 }
+            )
+        ),
+        DesiChallenge(
+            id = "zeroday_cyber_legend",
+            trophyEmoji = "💻",
+            title = "The Zero-Day Cyber Legend Challenge",
+            rewardCash = 9_50_000,
+            steps = listOf(
+                StepCheck("Train Coding Skill to Level 5+") { DesiRealismManager.getSkillLevel(it.save, "coding") >= 5 },
+                StepCheck("Complete 4+ Bug Bounties or Cyber Ops") { DesiCyberOps.getTotalOps(it.save) >= 4 },
+                StepCheck("Reach 85%+ Intelligence") { it.intelligence >= 85 },
+                StepCheck("Keep a 100% Clean Legal Record") { !it.save.getBoolean("criminal_record", false) }
+            )
         )
     )
 

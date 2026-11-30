@@ -172,6 +172,12 @@ object DesiEconomyNewsEngine {
                 parts.add("🐅 CONSERVATION WATCH: ${DesiWildlifeSanctuary.getReserveName(save).uppercase()} HAILED AS INDIA'S MODEL ECO-RESERVE!")
             DesiYogaAshram.getDisciples(save) >= 2_500L ->
                 parts.add("✨ WELLNESS WAVE: ${DesiYogaAshram.getAshramName(save).uppercase()} ATTRACTS GLOBAL SEEKERS!")
+            DesiMusicProducer.getPlatinumPlaques(save) >= 1 ->
+                parts.add("🎧 MUSIC CHARTS: ${DesiMusicProducer.getLabelName(save).uppercase()} TOPS SPOTIFY INDIA WITH ${DesiMusicProducer.getPlatinumPlaques(save)} PLATINUM HIT(S)!")
+            DesiOutdoorsHub.getSummitsCount(save) >= 3 ->
+                parts.add("🏔️ ADVENTURE INDIA: ${engine.playerName.uppercase()} CONQUERS ${DesiOutdoorsHub.getSummitsCount(save)} ICONIC INDIAN PEAKS!")
+            DesiCyberOps.getWhiteHatBounties(save) >= 2 ->
+                parts.add("💻 CYBER SECURITY: ${engine.playerName.uppercase()} PATCHES CRITICAL BANKING ZERO-DAYS ACROSS BHARAT!")
             DesiCricketCareer.getLevel(engine) >= 3 ->
                 parts.add("🏏 IPL BUZZ: ${engine.playerName.uppercase()} SHINES FOR ${DesiCricketCareer.getTeamName(engine).uppercase()}")
             fame >= 65 ->
