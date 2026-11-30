@@ -41,9 +41,9 @@ object DesiGodMode {
                         openCustomIdentityEditor(activity, engine, onShellSync)
                         "✏️ Opening Custom Hometown & Name Editor..."
                     },
-                    DesiLiveHubAction("🌟", "Switch Special Talent (${engine.getTalent().displayName})", "Swap anytime between Cricket, Coding, Acting, Politics, Trading or Crime") {
+                    DesiLiveHubAction("🌟", "Switch Special Talent (${engine.getTalent().displayName})", "Swap anytime between Cricket, Coding, Acting, Politics, Crime or Balanced") {
                         val choices = SpecialTalent.entries.map { t ->
-                            DesiDialogChoice("✨", t.displayName, t.bonusHint) {
+                            DesiDialogChoice("✨", t.displayName, t.bonusSummary) {
                                 save.edit().putString("kt_talent", t.name).apply()
                                 engine.addLifeEvent("⚡ God Mode: Awakened ${t.displayName} special talent!")
                                 onShellSync()
