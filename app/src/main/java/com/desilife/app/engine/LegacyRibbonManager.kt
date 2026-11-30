@@ -22,6 +22,8 @@ import com.desilife.app.core.DesiCivicMovements
 import com.desilife.app.core.DesiHospitalSurgeon
 import com.desilife.app.core.DesiMysticAcademy
 import com.desilife.app.core.DesiRhythmConcert
+import com.desilife.app.core.DesiCruiseCaptain
+import com.desilife.app.core.DesiNightLord
 import com.desilife.app.core.DesiRoyalDynasty
 import com.desilife.app.core.DesiProSportsLeagues
 import com.desilife.app.core.DesiUnderworldJobs
@@ -211,6 +213,8 @@ object LegacyRibbonManager {
         val royalTier = if (DesiRoyalDynasty.hasRoyalTitle(save)) DesiRoyalDynasty.getRoyalTier(save) else 0
         val livesSaved = DesiHospitalSurgeon.getLivesSaved(save)
         val concertsPlayed = DesiRhythmConcert.getConcertsPlayed(save)
+        val nlRank = if (DesiNightLord.isNightLord(save)) DesiNightLord.getRank(save) else 0
+        val seaVoyages = DesiCruiseCaptain.getVoyagesCount(save)
         val cricketLv = save.getInt("kt_pro_cricket_lv", 0)
         val esportsTier = save.getInt("kt_esports_tier", 0)
         val donated = DesiPhilanthropyTrust.getTotalDonatedInr(save)
@@ -242,6 +246,8 @@ object LegacyRibbonManager {
             royalTier >= 2 -> "👑 Royal Maharaja" to "Upheld India's princely heritage, restored palaces & served the people."
             livesSaved >= 8 -> "🩺 Lifesaving Surgeon" to "Saved countless lives in the Emergency Room with steady hands."
             concertsPlayed >= 5 -> "🪘 Ustad Virtuoso" to "Enchanted audiences from classical Sabhas to global concert halls."
+            nlRank >= 5 -> "🧛 Yaksha Night-Lord" to "Commanded immortal shadow powers & eclipsed every rival hunter."
+            seaVoyages >= 5 -> "🚢 Ocean Sovereign" to "Captained India's grandest luxury liners across the Arabian Sea."
             mysticRank >= 5 -> "🔮 Himalayan Arch-Mystic" to "Mastered ancient Siddha Rasayanas, Mantra Duels & astral wisdom."
             leagueCups >= 2 -> "🏅 Multi-Sport Champion" to "Lifted national franchise trophies across Indian sports arenas."
             civicReforms >= 2 -> "🇮🇳 People's Reformer" to "Led grassroots citizen movements that reshaped India."
