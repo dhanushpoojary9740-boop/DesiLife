@@ -254,6 +254,28 @@ object DesiSocialFeed {
             )
         }
 
+        if (DesiRoyalDynasty.hasRoyalTitle(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "royalty", "@RoyalIndiaHeritage", "👑",
+                    "Majestic! ${DesiRoyalDynasty.getRoyalTitle(engine.save, engine.gender)} (@$handleName) opened the restored palace galleries to visitors today!",
+                    Random.nextInt(16000, 145000),
+                    "🏰 Share Royal Heritage Story (+Fame)"
+                )
+            )
+        }
+
+        if (DesiHospitalSurgeon.getLivesSaved(engine.save) >= 1) {
+            posts.add(
+                FeedPost(
+                    "surgeon", "@MedHeroesIndia", "🩺",
+                    "Real-life superhero! @$handleName (${DesiHospitalSurgeon.getMedicalRankTitle(engine.save)}) has saved ${DesiHospitalSurgeon.getLivesSaved(engine.save)} critical life(s) in the ER!",
+                    Random.nextInt(14000, 130000),
+                    "❤️ Share Free First-Aid Awareness Tip (+Karma)"
+                )
+            )
+        }
+
         if (DesiPodcastEmpire.hasPodcast(engine.save)) {
             posts.add(
                 FeedPost(

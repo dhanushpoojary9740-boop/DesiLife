@@ -551,4 +551,49 @@ object DesiScenarioBanks {
         "school principals across 40 districts adopting your movement's civic pledge",
         "a famous Indian actor endorsing your grassroots mission for free"
     )
+
+    // Indian Princely Houses & Heritage Palaces Banks
+    val ROYAL_HALLS = listOf(
+        "the Durbar Hall of Amba Vilas Palace", "the Chandra Mahal mirror courtyard",
+        "the Lake Pichola sunset marble terrace", "the Qila Mubarak royal armoury gallery",
+        "the heritage royal polo grounds", "the palace museum jewel vault"
+    )
+    val ROYAL_EVENTS = listOf(
+        "a foreign royal delegation arriving for an official heritage banquet",
+        "artisans uncovering a sealed 200-year-old sandalwood chest in the palace archives",
+        "local townsfolk gathering outside the palace gates requesting flood-relief patronage",
+        "a luxury international film crew offering ₹12 Lakh to shoot a song in your courtyard",
+        "a distant cousin disputing a ceremonial heirloom sword in the family trust",
+        "the Dasara / Royal Heritage procession drawing 100,000 cheering spectators"
+    )
+
+    // Hospital Surgeon & Emergency Room (ER) Banks
+    val ER_WARDRUMS = listOf(
+        "Trauma Bay 1 at midnight", "the Cardiothoracic Cath-Lab",
+        "the Neuro-ICU emergency floor", "a rural mobile surgical camp",
+        "the Transplant Coordination Desk", "the post-op recovery ward"
+    )
+    val ER_SITUATIONS = listOf(
+        "a multi-car highway pile-up bringing three critical patients simultaneously",
+        "a young cricketer arriving with a sudden cardiac arrhythmia right before finals",
+        "a rural farmer unable to afford a life-saving ₹1.5 Lakh emergency operation",
+        "a rare blood-type donor organ arriving by green-corridor police escort",
+        "a medical conference inviting you to demonstrate your minimally invasive technique",
+        "a grateful recovered patient donating hospital beds in your honour"
+    )
+
+    // Bolly & Classical Rhythm Arena Banks
+    val RHYTHM_STAGES = listOf(
+        "the packed Chennai Margazhi Sabha auditorium", "a glowing Marine Drive sunset busking circle",
+        "the Sawai Gandharva classical dawn stage", "a Mumbai Bollywood Awards live rehearsal",
+        "a Bengaluru rooftop acoustic jugalbandi night", "the Royal Albert Hall backstage greenroom"
+    )
+    val RHYTHM_EVENTS = listOf(
+        "a legendary Tabla Ustad challenging you to an impromptu 16-beat Teentaal jugalbandi",
+        "a broken sitar / mic cable 90 seconds before your live television cue",
+        "a viral street-busking video of your classical-rap fusion crossing 3M views",
+        "a young street kid listening intently and asking you to teach them rhythm",
+        "a global fusion orchestra inviting you to headline their European tour",
+        "a roaring standing ovation demanding three back-to-back encores"
+    )
 }

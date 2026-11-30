@@ -87,6 +87,7 @@ object IndianScenarioEngine {
             if (DesiMysticAcademy.hasJoined(save)) roles.add(PlayerLifeRole.MYSTIC_ADEPT)
             if (DesiProSportsLeagues.hasContract(save)) roles.add(PlayerLifeRole.PRO_ATHLETE_LEAGUE)
             if (DesiCivicMovements.hasMovement(save)) roles.add(PlayerLifeRole.CIVIC_LEADER)
+            if (DesiRhythmConcert.hasPerformed(save)) roles.add(PlayerLifeRole.RHYTHM_VIRTUOSO)
             return roles
         }
 
@@ -193,6 +194,19 @@ object IndianScenarioEngine {
         if (DesiCivicMovements.hasMovement(save)) {
             activeRoles.add(PlayerLifeRole.CIVIC_LEADER)
             activeRoles.add(PlayerLifeRole.CIVIC_LEADER)
+        }
+        if (DesiRoyalDynasty.hasRoyalTitle(save)) {
+            activeRoles.add(PlayerLifeRole.ROYAL_HEIR)
+            activeRoles.add(PlayerLifeRole.ROYAL_HEIR)
+        }
+        if (DesiHospitalSurgeon.getLivesSaved(save) > 0 ||
+            DesiJobsDirectory.getActiveSectorId(save) == "MED"
+        ) {
+            activeRoles.add(PlayerLifeRole.ER_SURGEON)
+            activeRoles.add(PlayerLifeRole.ER_SURGEON)
+        }
+        if (DesiRhythmConcert.hasPerformed(save)) {
+            activeRoles.add(PlayerLifeRole.RHYTHM_VIRTUOSO)
         }
         if (DesiFighterMode.hasJoined(save)) {
             activeRoles.add(PlayerLifeRole.PRO_FIGHTER)

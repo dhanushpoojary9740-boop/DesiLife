@@ -301,6 +301,42 @@ object DesiChallengesManager {
                 StepCheck("Pass 2+ National Policy Reforms via PIL") { DesiCivicMovements.getReformsPassed(it.save) >= 2 },
                 StepCheck("Reach 90%+ Hidden Karma") { it.getKarma() >= 90 }
             )
+        ),
+        DesiChallenge(
+            id = "royal_maharaja_crown",
+            trophyEmoji = "👑",
+            title = "The Royal Heritage Maharaja Challenge",
+            rewardCash = 15_00_000,
+            steps = listOf(
+                StepCheck("Verify Ancestry in an Indian Princely House") { DesiRoyalDynasty.hasRoyalTitle(it.save) },
+                StepCheck("Complete the Grand Rajyabhishek Coronation") { DesiRoyalDynasty.getRoyalTier(it.save) >= 2 },
+                StepCheck("Restore Heritage Palace to Level 4+") { DesiRoyalDynasty.getPalaceLevel(it.save) >= 4 },
+                StepCheck("Maintain 85%+ Public Respect") { DesiRoyalDynasty.getPublicRespect(it.save) >= 85 }
+            )
+        ),
+        DesiChallenge(
+            id = "padma_chief_surgeon",
+            trophyEmoji = "🩺",
+            title = "The Padma Chief Surgeon Challenge",
+            rewardCash = 11_00_000,
+            steps = listOf(
+                StepCheck("Earn an Undergraduate or Postgraduate Degree") { it.degreeCompleted || it.masterCompleted },
+                StepCheck("Save 8+ Critical Lives in the Emergency Room") { DesiHospitalSurgeon.getLivesSaved(it.save) >= 8 },
+                StepCheck("Reach 85%+ Intelligence") { it.intelligence >= 85 },
+                StepCheck("Reach 85%+ Hidden Karma") { it.getKarma() >= 85 }
+            )
+        ),
+        DesiChallenge(
+            id = "ustad_rhythm_maestro",
+            trophyEmoji = "🪘",
+            title = "The Ustad & Bolly Maestro Challenge",
+            rewardCash = 8_50_000,
+            steps = listOf(
+                StepCheck("Reach 80%+ Raga & Beat Mastery") { DesiRhythmConcert.getMastery(it.save) >= 80 },
+                StepCheck("Perform 4+ Live Stage Concerts") { DesiRhythmConcert.getConcertsPlayed(it.save) >= 4 },
+                StepCheck("Reach 60%+ Celebrity Fame") { it.getFame() >= 60 },
+                StepCheck("Keep Stress Under 30%") { it.getStress() <= 30 }
+            )
         )
     )
 

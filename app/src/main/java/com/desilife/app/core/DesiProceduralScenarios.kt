@@ -41,6 +41,9 @@ enum class PlayerLifeRole(val badge: String) {
     MYSTIC_ADEPT("🔮 MYSTIC GUILD"),
     PRO_ATHLETE_LEAGUE("🏅 PRO LEAGUE ARENA"),
     CIVIC_LEADER("🇮🇳 CIVIC MOVEMENT"),
+    ROYAL_HEIR("👑 ROYAL DYNASTY"),
+    ER_SURGEON("🩺 ER SURGEON"),
+    RHYTHM_VIRTUOSO("🪘 RHYTHM STAGE"),
     UNEMPLOYED_SEEKER("🔍 JOB HUNT & HUSTLE"),
     EVERYDAY_INDIA("🇮🇳 EVERYDAY BHARAT")
 }
@@ -55,7 +58,7 @@ object DesiProceduralScenarios {
     /**
      * Exact mathematically computed combinatorial scenario space across all 22 role generators.
      */
-    const val TOTAL_SCENARIO_COMBINATIONS: Int = 118_500
+    const val TOTAL_SCENARIO_COMBINATIONS: Int = 142_800
 
     private fun cityShort(engine: DesiEngine): String =
         engine.city.substringBefore(",").ifBlank { "India" }
@@ -103,6 +106,9 @@ object DesiProceduralScenarios {
             PlayerLifeRole.MYSTIC_ADEPT -> genMysticAdept(engine)
             PlayerLifeRole.PRO_ATHLETE_LEAGUE -> genProAthleteLeague(engine)
             PlayerLifeRole.CIVIC_LEADER -> genCivicLeader(engine)
+            PlayerLifeRole.ROYAL_HEIR -> genRoyalHeir(engine)
+            PlayerLifeRole.ER_SURGEON -> genErSurgeon(engine)
+            PlayerLifeRole.RHYTHM_VIRTUOSO -> genRhythmVirtuoso(engine)
             PlayerLifeRole.UNEMPLOYED_SEEKER -> genUnemployedSeeker(engine)
             PlayerLifeRole.EVERYDAY_INDIA -> genEverydayIndia(engine)
         }
@@ -2177,6 +2183,165 @@ object DesiProceduralScenarios {
                             logText = "⚖️ Published 100% transparent public books for '$cause' — media hailed your integrity!"
                         )
                         "Spotless reputation across India! Karma +16, Fame +8."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 38. INDIAN PRINCELY HOUSE / ROYALTY SCENARIOS
+    // =========================================================================
+    private fun genRoyalHeir(engine: DesiEngine): GeneratedScenario {
+        val save = engine.save
+        val title = DesiRoyalDynasty.getRoyalTitle(save, engine.gender)
+        val (hIdx, hall) = pickTwist(DesiScenarioBanks.ROYAL_HALLS)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.ROYAL_EVENTS)
+
+        return GeneratedScenario(
+            "roy_${hIdx}_${eIdx}",
+            InteractiveScenario(
+                badge = "$title",
+                title = "Royal Decree at $hall",
+                prompt = "Presiding at $hall as $title, your royal chamberlain reports $ev!",
+                choices = listOf(
+                    ScenarioChoice("Act with royal generosity & fund public heritage welfare", "👑") { e ->
+                        val nr = (DesiRoyalDynasty.getPublicRespect(e.save) + 10).coerceAtMost(100)
+                        e.save.edit().putInt("kt_roy_respect", nr).apply()
+                        e.applyDelta(
+                            karmaDelta = 14,
+                            fameDelta = 7,
+                            happinessDelta = 11,
+                            logText = "👑 Upheld noble royal duty at $hall (Public Respect: $nr%)!",
+                            celebrate = "BELOVED ROYAL!"
+                        )
+                        "Subjects cheered your grace & generosity! Respect $nr%, Karma +14."
+                    },
+                    ScenarioChoice("Open the heritage wing for exclusive global cultural tourism", "💎") { e ->
+                        val rev = Random.nextInt(1_50_000, 6_50_000)
+                        e.applyDelta(
+                            cashDelta = rev,
+                            fameDelta = 6,
+                            intelDelta = 2,
+                            logText = "💎 Monetised heritage tourism cleanly at $hall (+${DesiLifeProfile.formatInr(rev.toLong())})."
+                        )
+                        "Palace Trust treasury swelled by +${DesiLifeProfile.formatInr(rev.toLong())}!"
+                    },
+                    ScenarioChoice("Preserve the sacred artifacts & host an intimate classical concert", "🪔") { e ->
+                        e.applyDelta(
+                            karmaDelta = 9,
+                            stressDelta = -10,
+                            happinessDelta = 9,
+                            logText = "🪔 Celebrated timeless Indian royal arts & traditions at $hall."
+                        )
+                        "Serene royal evening! Karma +9, Stress -10."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 39. HOSPITAL SURGEON & EMERGENCY ROOM (ER) SCENARIOS
+    // =========================================================================
+    private fun genErSurgeon(engine: DesiEngine): GeneratedScenario {
+        val save = engine.save
+        val rank = DesiHospitalSurgeon.getMedicalRankTitle(save)
+        val (wIdx, ward) = pickTwist(DesiScenarioBanks.ER_WARDRUMS)
+        val (sIdx, sit) = pickTwist(DesiScenarioBanks.ER_SITUATIONS)
+
+        return GeneratedScenario(
+            "er_${wIdx}_${sIdx}",
+            InteractiveScenario(
+                badge = "$rank",
+                title = "Code Blue in $ward",
+                prompt = "On emergency duty in $ward: $sit!",
+                choices = listOf(
+                    ScenarioChoice("Scrub in immediately & perform the complex procedure yourself!", "🩺") { e ->
+                        val fee = Random.nextInt(45_000, 1_90_000)
+                        val saved = DesiHospitalSurgeon.getLivesSaved(e.save) + 1
+                        e.save.edit().putInt("kt_er_saved", saved).apply()
+                        e.applyDelta(
+                            cashDelta = fee,
+                            karmaDelta = 15,
+                            intelDelta = 4,
+                            fameDelta = 5,
+                            happinessDelta = 11,
+                            logText = "🩺 Saved a critical life in $ward (+${DesiLifeProfile.formatInr(fee.toLong())}, Lives Saved: $saved)!",
+                            celebrate = "LIFE SAVED!"
+                        )
+                        "Flawless surgical precision! +${DesiLifeProfile.formatInr(fee.toLong())}, Karma +15."
+                    },
+                    ScenarioChoice("Waive your surgical fee completely for a needy family", "🪷") { e ->
+                        val saved = DesiHospitalSurgeon.getLivesSaved(e.save) + 1
+                        e.save.edit().putInt("kt_er_saved", saved).apply()
+                        e.applyDelta(
+                            karmaDelta = 20,
+                            fameDelta = 7,
+                            happinessDelta = 14,
+                            logText = "🪷 Performed a life-saving surgery completely free of charge in $ward!"
+                        )
+                        "Medical fraternity & locals hailed your humanity! Karma +20."
+                    },
+                    ScenarioChoice("Lead the resident doctors step-by-step through the protocol", "📚") { e ->
+                        e.applyDelta(
+                            intelDelta = 5,
+                            karmaDelta = 10,
+                            stressDelta = -4,
+                            logText = "📚 Mentored junior resident surgeons cleanly during $sit."
+                        )
+                        "Next generation of doctors trained! Smarts +5, Karma +10."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 40. BOLLY & CLASSICAL RHYTHM ARENA SCENARIOS
+    // =========================================================================
+    private fun genRhythmVirtuoso(engine: DesiEngine): GeneratedScenario {
+        val (sIdx, stage) = pickTwist(DesiScenarioBanks.RHYTHM_STAGES)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.RHYTHM_EVENTS)
+
+        return GeneratedScenario(
+            "rhy_${sIdx}_${eIdx}",
+            InteractiveScenario(
+                badge = "🪘 RHYTHM STAGE",
+                title = "Live Jugalbandi at $stage",
+                prompt = "Performing at $stage, you experience $ev!",
+                choices = listOf(
+                    ScenarioChoice("Improvise an electrifying 16-beat rhythmic finale!", "🔥") { e ->
+                        val payout = Random.nextInt(25_000, 1_40_000)
+                        val nm = (DesiRhythmConcert.getMastery(e.save) + 6).coerceAtMost(100)
+                        e.save.edit().putInt("kt_rhy_mastery", nm).apply()
+                        e.applyDelta(
+                            cashDelta = payout,
+                            fameDelta = 7,
+                            happinessDelta = 12,
+                            logText = "🪘 Brought the house down at $stage (+${DesiLifeProfile.formatInr(payout.toLong())}, Mastery: $nm%)!",
+                            celebrate = "WAH USTAD!"
+                        )
+                        "Standing ovation & viral clips! +${DesiLifeProfile.formatInr(payout.toLong())}, Mastery $nm%."
+                    },
+                    ScenarioChoice("Teach rhythm basics freely to young aspiring kids", "🤝") { e ->
+                        e.applyDelta(
+                            karmaDelta = 12,
+                            fameDelta = 4,
+                            happinessDelta = 10,
+                            stressDelta = -8,
+                            logText = "🤝 Shared classical & modern rhythm lessons freely at $stage."
+                        )
+                        "Pure musical joy! Karma +12, Stress -8."
+                    },
+                    ScenarioChoice("Close your eyes & immerse in peaceful raga meditation", "🧘") { e ->
+                        e.applyDelta(
+                            stressDelta = -14,
+                            happinessDelta = 9,
+                            healthDelta = 3,
+                            logText = "🧘 Found deep musical peace during your session at $stage."
+                        )
+                        "Soul completely refreshed! Stress -14."
                     }
                 )
             )

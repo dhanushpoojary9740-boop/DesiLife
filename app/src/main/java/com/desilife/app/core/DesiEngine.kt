@@ -130,6 +130,8 @@ class DesiEngine(private val activity: Activity) {
 
     fun getCoutureLabelValuationInr(): Long = DesiFashionRunway.getCoutureValuationInr(save)
 
+    fun getRoyalTrustValuationInr(): Long = DesiRoyalDynasty.getRoyalTrustValuationInr(save)
+
     fun getNetWorth(): Long = DesiWorldSync.computeTrueTotalNetWorth(activity, save, money)
 
     /**
@@ -256,6 +258,12 @@ class DesiEngine(private val activity: Activity) {
         }
         if (DesiMysticAcademy.getRank(save) >= 3) {
             return "🔮 ${DesiMysticAcademy.getRankTitle(DesiMysticAcademy.getRank(save))}"
+        }
+        if (DesiRoyalDynasty.hasRoyalTitle(save)) {
+            return DesiRoyalDynasty.getRoyalTitle(save, gender)
+        }
+        if (DesiHospitalSurgeon.getLivesSaved(save) >= 5) {
+            return DesiHospitalSurgeon.getMedicalRankTitle(save)
         }
         if (DesiCivicMovements.getReformsPassed(save) >= 1) {
             return "🇮🇳 Civic Reform Leader"
@@ -798,7 +806,10 @@ class DesiEngine(private val activity: Activity) {
         DesiArmedForces.onAnnualUpdate(this)
         DesiFashionRunway.onAnnualUpdate(this)
         DesiProSportsLeagues.onAnnualUpdate(this)
+        DesiRoyalDynasty.onAnnualUpdate(this)
         DesiCivicMovements.onAnnualUpdate(this)
+        DesiHospitalSurgeon.onAnnualReset(this)
+        DesiRhythmConcert.onAnnualReset(this)
         DesiMysticAcademy.onAnnualReset(this)
         DesiOutdoorsHub.onAnnualReset(this)
         DesiCyberOps.onAnnualReset(this)

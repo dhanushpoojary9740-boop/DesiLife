@@ -442,6 +442,15 @@ object DesiRealismManager {
         },
         BucketGoal("civic_reform", "🇮🇳", "Pass a National Civic Policy Reform", 1_50_000, "+₹1.5L & +15 Karma") {
             DesiCivicMovements.getReformsPassed(it.save) >= 1
+        },
+        BucketGoal("royal_coronation", "👑", "Be Crowned Maharaja / Maharani of a Royal House", 2_50_000, "+₹2.5L & +15 Fame") {
+            DesiRoyalDynasty.getRoyalTier(it.save) >= 2
+        },
+        BucketGoal("er_lifesaver", "🩺", "Save 5+ Critical Patients in the Emergency Room", 1_75_000, "+₹1.75L & +15 Karma") {
+            DesiHospitalSurgeon.getLivesSaved(it.save) >= 5
+        },
+        BucketGoal("rhythm_virtuoso", "🪘", "Perform 3+ Live Classical / Bolly Concerts", 1_25_000, "+₹1.25L & +8 Fame") {
+            DesiRhythmConcert.getConcertsPlayed(it.save) >= 3
         }
     )
 

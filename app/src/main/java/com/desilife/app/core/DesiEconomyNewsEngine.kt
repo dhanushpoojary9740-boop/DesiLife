@@ -190,6 +190,10 @@ object DesiEconomyNewsEngine {
                 parts.add("🏅 SPORTS FLASH: ${engine.playerName.uppercase()} LIFTS ${DesiProSportsLeagues.getSportId(save)} CHAMPIONSHIP WITH ${DesiProSportsLeagues.getFranchiseName(save).uppercase()}!")
             DesiCivicMovements.getReformsPassed(save) >= 1 ->
                 parts.add("🇮🇳 CIVIC WAVE: ${engine.playerName.uppercase()}'S '${DesiCivicMovements.getMovementName(save).uppercase()}' INSPIRES NATIONWIDE REFORMS!")
+            DesiRoyalDynasty.getRoyalTier(save) >= 2 ->
+                parts.add("👑 ROYAL HERITAGE: ${DesiRoyalDynasty.getRoyalTitle(save, engine.gender).uppercase()} HOSTS GRAND PALACE DURBAR!")
+            DesiHospitalSurgeon.getLivesSaved(save) >= 5 ->
+                parts.add("🩺 MEDICAL EXCELLENCE: ${DesiHospitalSurgeon.getMedicalRankTitle(save).uppercase()} ${engine.playerName.uppercase()} HONOURED FOR LIFESAVING SURGERIES!")
             DesiCricketCareer.getLevel(engine) >= 3 ->
                 parts.add("🏏 IPL BUZZ: ${engine.playerName.uppercase()} SHINES FOR ${DesiCricketCareer.getTeamName(engine).uppercase()}")
             fame >= 65 ->
