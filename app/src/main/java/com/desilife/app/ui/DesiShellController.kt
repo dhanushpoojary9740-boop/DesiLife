@@ -26,6 +26,8 @@ import com.desilife.app.core.DesiArmedForces
 import com.desilife.app.core.DesiAstrologyHub
 import com.desilife.app.core.DesiFashionRunway
 import com.desilife.app.core.DesiGodMode
+import com.desilife.app.core.DesiJobsDirectory
+import com.desilife.app.core.DesiUnderworldJobs
 import com.desilife.app.core.DesiBankingVault
 import com.desilife.app.core.DesiEsportsArena
 import com.desilife.app.core.DesiSocialCircle
@@ -480,7 +482,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v11.0 • ARMED FORCES, RUNWAY, GOD MODE & 72K+ SCENARIOS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v11.5 • 120+ LEGAL & ILLEGAL JOBS + 96K+ SCENARIOS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1315,6 +1317,12 @@ class DesiShellController(private val activity: Activity) {
             }
         }
         if (engine.age >= 18) {
+            addShortcut(if (DesiJobsDirectory.hasActiveJob(engine.save)) "💼 Work" else "🌐 100+ Jobs") {
+                DesiJobsDirectory.openAllJobsDirectoryHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            addShortcut("🕶️ Illegal") {
+                DesiUnderworldJobs.openUnderworldJobsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
             addShortcut("🎖️ Defence") {
                 DesiArmedForces.openDefenceAcademyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
@@ -1606,7 +1614,11 @@ class DesiShellController(private val activity: Activity) {
 
         val save = engine.save
         val monthlySal = DesiCareerSuite.getPrimaryMonthlySalary(save)
-        val perf = maxOf(save.getInt("employment_performance", 0), save.getInt("performance", 0))
+        val perf = maxOf(
+            if (DesiJobsDirectory.hasActiveJob(save)) DesiJobsDirectory.getPerformance(save) else 0,
+            save.getInt("employment_performance", 0),
+            save.getInt("performance", 0)
+        )
         val highestSkill = DesiRealismManager.getHighestSkillLevel(save)
 
         // 1. Live Career Hero KPI Card
@@ -1640,7 +1652,8 @@ class DesiShellController(private val activity: Activity) {
             ctx = activity,
             categories = listOf(
                 "ALL" to "✨ All Paths",
-                "JOBS" to "🏛️ Jobs & Govt",
+                "JOBS" to "🌐 Legal Jobs",
+                "ILLEGAL" to "🕶️ Illegal & Shadow",
                 "STARDOM" to "🌟 Pro & Stardom",
                 "EMPIRE" to "🚀 Startups & Media"
             ),
@@ -1654,9 +1667,24 @@ class DesiShellController(private val activity: Activity) {
             LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
-        // Section A: Jobs, Sarkari & Politics (Replaces all boring legacy panels!)
+        // Section A: 100+ Legal Careers, Workplace, Gigs, Sarkari & Politics
         if (careerFilter == "ALL" || careerFilter == "JOBS") {
-            addSectionHeader(col, "JOBS, SARKARI & ELECTIONS", "Instant 0ms career studios — Pay-Matrix, MNCs & Live EVMs")
+            addSectionHeader(col, "100+ LEGAL CAREERS, GIGS & SARKARI", "Medicine, Law, Tech, Aviation, Trades, Chefs, Freelance & Govt")
+
+            val spotlightAllJobs = DesiTheme.buildFeaturedSpotlightCard(
+                ctx = activity,
+                emoji = "🌐",
+                tagText = if (DesiJobsDirectory.hasActiveJob(save)) "ACTIVE WORKPLACE • TIER ${DesiJobsDirectory.getActiveJobTier(save)}/5" else "100+ CAREERS • 10 SECTORS",
+                title = if (DesiJobsDirectory.hasActiveJob(save)) DesiJobsDirectory.getActiveJobTitle(save) else "100+ Indian & Global Legal Careers",
+                subtitle = DesiJobsDirectory.getDirectorySummary(save),
+                accentColor = DesiTheme.STAT_HAPPY
+            ) {
+                DesiJobsDirectory.openAllJobsDirectoryHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            col.addView(spotlightAllJobs, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 10)) })
 
             val spotlightElection = DesiTheme.buildFeaturedSpotlightCard(
                 ctx = activity,
@@ -1688,9 +1716,14 @@ class DesiShellController(private val activity: Activity) {
                         accentColor = DesiTheme.STAT_SMARTS
                     ) { bridge.openPrivateCareer() },
                     BentoTileSpec(
-                        "🛠️", "Salaried Jobs", "Monthly salary, overtime sprints & promotions",
-                        badge = "0ms",
+                        "⚡", "Part-Time & Gigs", "12 Indian gigs (Age 15+): Swiggy, Coding, Tuition, Editing",
+                        badge = "${DesiJobsDirectory.getTotalGigsDone(save)} DONE",
                         accentColor = DesiTheme.GOLD
+                    ) { DesiJobsDirectory.openPartTimeAndFreelanceHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🛠️", "Quick Salaried", "Fast salaried jobs, overtime sprints & promotions",
+                        badge = "0ms",
+                        accentColor = DesiTheme.SAFFRON
                     ) { bridge.openGeneralEmployment() },
                     BentoTileSpec(
                         "📝", "UPSC & KPSC", "IAS, KAS, RBI Grade B, SBI PO & SSC CGL",
@@ -1707,6 +1740,53 @@ class DesiShellController(private val activity: Activity) {
                         badge = "LIVE",
                         accentColor = DesiTheme.STAT_SMARTS
                     ) { DesiMiniGames.openSarkariRapidQuiz(activity, engine) { refreshShellUI(rebuildTab = true) } }
+                )
+            )
+        }
+
+        // Section A2: Illegal, Underground & Shadow Careers (Fictional High-Risk / Untaxed Cash!)
+        if (careerFilter == "ALL" || careerFilter == "ILLEGAL") {
+            addSectionHeader(col, "UNDERGROUND & ILLEGAL CAREERS", "High untaxed cash, crew lookouts, laundering & police raid risks")
+
+            val spotlightUnderworld = DesiTheme.buildFeaturedSpotlightCard(
+                ctx = activity,
+                emoji = "🕶️",
+                tagText = if (DesiUnderworldJobs.hasIllegalJob(save)) "RANK ${DesiUnderworldJobs.getRank(save)}/4 • HEAT ${DesiUnderworldJobs.getHeat(save)}%" else "12 ILLEGAL CAREER TRACKS",
+                title = if (DesiUnderworldJobs.hasIllegalJob(save)) DesiUnderworldJobs.getRankTitle(save) else "Underground & Illegal Jobs Network",
+                subtitle = DesiUnderworldJobs.getSummary(save),
+                accentColor = DesiTheme.STAT_HEALTH
+            ) {
+                DesiUnderworldJobs.openUnderworldJobsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            col.addView(spotlightUnderworld, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 10)) })
+
+            DesiTheme.addBentoGrid(
+                activity,
+                col,
+                listOf(
+                    BentoTileSpec(
+                        "♛", "Syndicate Turf", DesiSyndicateEmpire.getSummary(save),
+                        badge = "60FPS MAP",
+                        accentColor = DesiTheme.STAT_HEALTH
+                    ) { DesiSyndicateEmpire.openSyndicateHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "💻", "Cyber Hacking", DesiCyberOps.getSummary(save),
+                        badge = "60FPS HACK",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiCyberOps.openCyberGridHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "📦", "Black Market", DesiBlackMarket.getSummary(save),
+                        badge = "RELICS",
+                        accentColor = DesiTheme.SAFFRON
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Secret Black Market")) DesiBlackMarket.openBlackMarketHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🔐", "Vault Lockpick", "60fps rotating ring heist — crack 3 pins for ₹6.5L!",
+                        badge = "HEIST",
+                        accentColor = DesiTheme.GOLD
+                    ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Vault Lockpick Heist")) DesiMiniGames.openVaultLockpickHeist(activity, engine) { refreshShellUI(rebuildTab = true) } }
                 )
             )
         }
@@ -2156,8 +2236,8 @@ class DesiShellController(private val activity: Activity) {
             subline = "${engine.getEconomyPhase().emoji} ${engine.getEconomyPhase().title} • ${engine.getSeason().emoji} ${engine.getSeason().label} • 24K Gold ₹${DesiEconomyNewsEngine.getGoldPricePer10g(save)}/10g",
             kpis = listOf(
                 DesiLiveStatPill("💳 CIBIL", "$cibil", if (cibil >= 740) DesiTheme.STAT_HAPPY else DesiTheme.GOLD),
-                DesiLiveStatPill("🏆 Goals", "${DesiRealismManager.getCompletedGoalCount(engine)}/24", DesiTheme.GOLD),
-                DesiLiveStatPill("🏅 Trophies", "$chTrophies/18", DesiTheme.STAT_SMARTS)
+                DesiLiveStatPill("🏆 Goals", "${DesiRealismManager.getCompletedGoalCount(engine)}/26", DesiTheme.GOLD),
+                DesiLiveStatPill("🏅 Trophies", "$chTrophies/20", DesiTheme.STAT_SMARTS)
             ),
             ctaLabel = "📊  VIEW NET WORTH GRAPH & BALANCE SHEET"
         ) {
@@ -2275,12 +2355,12 @@ class DesiShellController(private val activity: Activity) {
                         accentColor = DesiTheme.STAT_LOOKS
                     ) { DesiAstrologyHub.openAstrologyStudio(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
-                        "🏅", "Challenges", "Permanent BitLife-style Indian trophies ($chTrophies/18)",
-                        badge = if (chClaim > 0) "🎁 CLAIM" else "$chTrophies/18",
+                        "🏅", "Challenges", "Permanent BitLife-style Indian trophies ($chTrophies/20)",
+                        badge = if (chClaim > 0) "🎁 CLAIM" else "$chTrophies/20",
                         accentColor = DesiTheme.SAFFRON
                     ) { DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
-                        "🏆", "Bucket List", "${DesiRealismManager.getCompletedGoalCount(engine)}/24 life milestones unlocked",
+                        "🏆", "Bucket List", "${DesiRealismManager.getCompletedGoalCount(engine)}/26 life milestones unlocked",
                         badge = if (unclaimedGoals > 0) "🎁 $unclaimedGoals" else "GOALS",
                         accentColor = DesiTheme.STAT_HAPPY
                     ) { DesiRealismManager.openBucketListHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
