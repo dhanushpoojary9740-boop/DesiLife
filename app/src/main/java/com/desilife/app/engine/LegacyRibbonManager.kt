@@ -19,7 +19,10 @@ import com.desilife.app.core.DesiCyberOps
 import com.desilife.app.core.DesiFashionRunway
 import com.desilife.app.core.DesiJobsDirectory
 import com.desilife.app.core.DesiCivicMovements
+import com.desilife.app.core.DesiHospitalSurgeon
 import com.desilife.app.core.DesiMysticAcademy
+import com.desilife.app.core.DesiRhythmConcert
+import com.desilife.app.core.DesiRoyalDynasty
 import com.desilife.app.core.DesiProSportsLeagues
 import com.desilife.app.core.DesiUnderworldJobs
 import com.desilife.app.core.DesiMusicProducer
@@ -205,6 +208,9 @@ object LegacyRibbonManager {
         val mysticRank = DesiMysticAcademy.getRank(save)
         val leagueCups = DesiProSportsLeagues.getTrophies(save)
         val civicReforms = DesiCivicMovements.getReformsPassed(save)
+        val royalTier = if (DesiRoyalDynasty.hasRoyalTitle(save)) DesiRoyalDynasty.getRoyalTier(save) else 0
+        val livesSaved = DesiHospitalSurgeon.getLivesSaved(save)
+        val concertsPlayed = DesiRhythmConcert.getConcertsPlayed(save)
         val cricketLv = save.getInt("kt_pro_cricket_lv", 0)
         val esportsTier = save.getInt("kt_esports_tier", 0)
         val donated = DesiPhilanthropyTrust.getTotalDonatedInr(save)
@@ -233,6 +239,9 @@ object LegacyRibbonManager {
             modTier >= 5 -> "👑 Global Supermodel" to "Conquered Lakmé Fashion Week, Vogue covers & Paris couture runways."
             uwRank >= 4 || uwEarnings >= 2_50_00_000L -> "🕶️ Shadow Kingpin" to "Controlled India's underground networks from the dark alleys to the ports."
             maxCareerTier >= 5 && crimeCount == 0 -> "💼 Career Legend" to "Climbed all 5 tiers to the pinnacle of your chosen profession."
+            royalTier >= 2 -> "👑 Royal Maharaja" to "Upheld India's princely heritage, restored palaces & served the people."
+            livesSaved >= 8 -> "🩺 Lifesaving Surgeon" to "Saved countless lives in the Emergency Room with steady hands."
+            concertsPlayed >= 5 -> "🪘 Ustad Virtuoso" to "Enchanted audiences from classical Sabhas to global concert halls."
             mysticRank >= 5 -> "🔮 Himalayan Arch-Mystic" to "Mastered ancient Siddha Rasayanas, Mantra Duels & astral wisdom."
             leagueCups >= 2 -> "🏅 Multi-Sport Champion" to "Lifted national franchise trophies across Indian sports arenas."
             civicReforms >= 2 -> "🇮🇳 People's Reformer" to "Led grassroots citizen movements that reshaped India."
