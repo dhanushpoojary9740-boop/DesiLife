@@ -201,20 +201,25 @@ object DesiBankingVault {
                     ) {
                         if (itrDone) {
                             "✅ Already filed your Income Tax Return this year!"
+                        } else if (estTax > engine.money.toLong() + fd) {
+                            DesiSoundFX.alert()
+                            "⚠️ Need ${DesiLifeProfile.formatInr(estTax)} in Cash/FD to settle your ITR tax due!"
                         } else {
-                            val payTax = minOf(engine.money.toLong(), estTax).toInt()
-                            save.edit()
+                            val fromCash = minOf(engine.money.toLong(), estTax)
+                            val fromFd = (estTax - fromCash).coerceAtLeast(0L)
+                            val ed = save.edit()
                                 .putBoolean("kt_itr_filed_year", true)
                                 .putInt("kt_cibil_score", (cibil + 12).coerceAtMost(900))
-                                .apply()
+                            if (fromFd > 0L) ed.putLong("kt_vault_fd", (fd - fromFd).coerceAtLeast(0L))
+                            ed.apply()
                             engine.applyDelta(
-                                cashDelta = -payTax,
+                                cashDelta = -fromCash.toInt(),
                                 karmaDelta = 8,
                                 stressDelta = -5,
-                                logText = "🧾 Filed FY 2026-27 New Regime ITR (Tax Paid: ${DesiLifeProfile.formatInr(payTax.toLong())}, CIBIL: ${getCibil(save)})."
+                                logText = "🧾 Filed FY 2026-27 New Regime ITR (Tax Paid: ${DesiLifeProfile.formatInr(estTax)}, CIBIL: ${getCibil(save)})."
                             )
                             onShellSync()
-                            "🧾 ITR Verified! Paid ${DesiLifeProfile.formatInr(payTax.toLong())} • CIBIL boosted to ${getCibil(save)}!"
+                            "🧾 ITR Verified! Paid ${DesiLifeProfile.formatInr(estTax)} • CIBIL boosted to ${getCibil(save)}!"
                         }
                     }
                 )

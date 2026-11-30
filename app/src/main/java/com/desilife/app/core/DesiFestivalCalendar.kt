@@ -93,25 +93,37 @@ object DesiFestivalCalendar {
                     setPadding(0, 0, 0, DesiTheme.dp(activity, 12))
                 })
             } else {
-                val grandBtn = DesiTheme.primaryButton(
-                    activity,
+                val canAffordGrand = engine.money >= fest.grandCost
+                val grandLabel = if (canAffordGrand) {
                     "${fest.emoji}  HOST GRAND UTSAV (${DesiLifeProfile.formatInr(fest.grandCost.toLong())})"
-                ) {
-                    val cost = minOf(engine.money, fest.grandCost)
+                } else {
+                    "🔒  HOST GRAND UTSAV (Need ${DesiLifeProfile.formatInr(fest.grandCost.toLong())})"
+                }
+                val grandBtn = DesiTheme.primaryButton(activity, grandLabel) {
+                    if (engine.money < fest.grandCost) {
+                        DesiSoundFX.alert()
+                        DesiTheme.showInfoSheet(
+                            activity,
+                            "Insufficient Cash",
+                            "Hosting a Grand ${fest.name} requires ${DesiLifeProfile.formatInr(fest.grandCost.toLong())} cash (you currently have ${DesiLifeProfile.formatInr(engine.money.toLong())}).\n\nChoose the Free Simple Family Puja & Sweets option below instead!"
+                        )
+                        return@primaryButton
+                    }
                     engine.save.edit().putBoolean("kt_festival_claimed_year", true).apply()
                     DesiSoundFX.celebrate()
                     dialog.dismiss()
                     engine.applyDelta(
-                        cashDelta = -cost,
+                        cashDelta = -fest.grandCost,
                         karmaDelta = fest.grandKarma,
                         happinessDelta = fest.grandHappy,
                         fameDelta = fest.grandFame,
                         stressDelta = -16,
-                        logText = "${fest.emoji} Celebrated ${fest.name} with glowing sky lanterns, sweets & family!",
+                        logText = "${fest.emoji} Celebrated ${fest.name} with glowing sky lanterns, sweets & family (-${DesiLifeProfile.formatInr(fest.grandCost.toLong())})!",
                         celebrate = "HAPPY ${fest.name.substringBefore(" ").uppercase()}!"
                     )
                     onShellSync()
                 }
+                if (!canAffordGrand) grandBtn.alpha = 0.62f
                 addView(grandBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                     setMargins(0, 0, 0, DesiTheme.dp(activity, 8))
                 })

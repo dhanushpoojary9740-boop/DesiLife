@@ -80,16 +80,20 @@ object DesiSocialCircle {
 
                 list.add(
                     DesiLiveHubAction("☕", "Cutting Chai & Samosa Catch-up (₹300)", "Bond +10%, Happiness +6%, Stress -8%") {
-                        val cost = minOf(engine.money, 300)
-                        setBond(save, selectedNpc, bond + 10)
-                        engine.applyDelta(
-                            cashDelta = -cost,
-                            happinessDelta = 6,
-                            stressDelta = -8,
-                            logText = "☕ Caught up with $name over hot filter coffee & samosas (Bond: ${getBond(save, selectedNpc)}%)."
-                        )
-                        onShellSync()
-                        "☕ Great banter with $name! Bond rose to ${getBond(save, selectedNpc)}%."
+                        if (engine.money < 300) {
+                            DesiSoundFX.alert()
+                            "⚠️ Cutting chai & samosas cost ₹300 cash."
+                        } else {
+                            setBond(save, selectedNpc, bond + 10)
+                            engine.applyDelta(
+                                cashDelta = -300,
+                                happinessDelta = 6,
+                                stressDelta = -8,
+                                logText = "☕ Caught up with $name over hot filter coffee & samosas (Bond: ${getBond(save, selectedNpc)}%)."
+                            )
+                            onShellSync()
+                            "☕ Great banter with $name! Bond rose to ${getBond(save, selectedNpc)}%."
+                        }
                     }
                 )
 
@@ -170,17 +174,21 @@ object DesiSocialCircle {
                 } else {
                     list.add(
                         DesiLiveHubAction("🏏", "Play Weekend Turf Cricket / Hangout (₹1,000)", "Bond +14%, Health +5%, Stress -10%") {
-                            val cost = minOf(engine.money, 1_000)
-                            setBond(save, selectedNpc, bond + 14)
-                            engine.applyDelta(
-                                cashDelta = -cost,
-                                healthDelta = 5,
-                                stressDelta = -10,
-                                happinessDelta = 8,
-                                logText = "🏏 Played floodlit box cricket & chilled with $name!"
-                            )
-                            onShellSync()
-                            "🏏 Epic turf match with $name! Bond ${getBond(save, selectedNpc)}%, Health +5%."
+                            if (engine.money < 1_000) {
+                                DesiSoundFX.alert()
+                                "⚠️ Turf booking requires ₹1,000 cash."
+                            } else {
+                                setBond(save, selectedNpc, bond + 14)
+                                engine.applyDelta(
+                                    cashDelta = -1_000,
+                                    healthDelta = 5,
+                                    stressDelta = -10,
+                                    happinessDelta = 8,
+                                    logText = "🏏 Played floodlit box cricket & chilled with $name!"
+                                )
+                                onShellSync()
+                                "🏏 Epic turf match with $name! Bond ${getBond(save, selectedNpc)}%, Health +5%."
+                            }
                         }
                     )
                 }

@@ -303,9 +303,13 @@ object DesiProceduralScenarios {
                     prompt = "Classes got cancelled early! $peer and your squad head to $hangout in ${cityShort(engine)} to celebrate.",
                     choices = listOf(
                         ScenarioChoice("Treat everyone to samosas & cold coffee (₹400)", "🥟") { e ->
-                            val cost = minOf(e.money, 400)
-                            e.applyDelta(cashDelta = -cost, happinessDelta = 9, karmaDelta = 5, stressDelta = -8, logText = "🥟 Treated friends at $hangout after early classes.")
-                            "Core teen memory unlocked! Happy +9, Stress -8."
+                            if (e.money < 400) {
+                                e.applyDelta(happinessDelta = 2, logText = "😅 Checked your pockets at $hangout — short of ₹400, so friends split the bill!")
+                                "Wallet was short of ₹400! Friends pitched in for tea instead."
+                            } else {
+                                e.applyDelta(cashDelta = -400, happinessDelta = 9, karmaDelta = 5, stressDelta = -8, logText = "🥟 Treated friends at $hangout after early classes (-₹400).")
+                                "Core teen memory unlocked! Happy +9, Stress -8."
+                            }
                         },
                         ScenarioChoice("Film a funny 15-second reel with the gang", "📱") { e ->
                             e.applyDelta(fameDelta = 3, looksDelta = 2, happinessDelta = 7, logText = "📱 Posted a hilarious friend-group reel from $hangout.")
@@ -637,10 +641,14 @@ object DesiProceduralScenarios {
                             "Users cheered your speed! Valuation +12%."
                         },
                         ScenarioChoice("Issue a transparent apology + ₹50K customer credits", "🤝") { e ->
-                            val cost = minOf(e.money, 50_000)
-                            e.applyDelta(cashDelta = -cost, karmaDelta = 10, fameDelta = 5, happinessDelta = 5,
-                                logText = "🤝 Won massive customer loyalty at $stName with transparent leadership.")
-                            "LinkedIn praised your founder integrity! Karma +10, Fame +5."
+                            if (e.money < 50_000) {
+                                e.applyDelta(karmaDelta = 3, logText = "🤝 Issued a heartfelt apology for $stName (not enough cash for ₹50K credits).")
+                                "Short of ₹50,000 for refund credits, so you sent an honest apology instead. Karma +3."
+                            } else {
+                                e.applyDelta(cashDelta = -50_000, karmaDelta = 10, fameDelta = 5, happinessDelta = 5,
+                                    logText = "🤝 Won massive customer loyalty at $stName with transparent leadership (-₹50,000).")
+                                "LinkedIn praised your founder integrity! Karma +10, Fame +5."
+                            }
                         },
                         ScenarioChoice("Let your managers handle it & stay calm", "🧘") { e ->
                             e.applyDelta(stressDelta = -6, happinessDelta = 3, logText = "🧘 Trusted your $stName leadership team during $crisis.")
@@ -939,10 +947,14 @@ object DesiProceduralScenarios {
                         "Strong cashflow! +${DesiLifeProfile.formatInr(gain.toLong())}."
                     },
                     ScenarioChoice("Reinvest ₹30,000 into staff bonuses & quality upgrades", "✨") { e ->
-                        val cost = minOf(e.money, 30_000)
-                        e.applyDelta(cashDelta = -cost, karmaDelta = 8, happinessDelta = 9, stressDelta = -6,
-                            logText = "✨ Rewarded staff & upgraded quality during $ev.")
-                        "Loyal team & spotless brand! Karma +8, Stress -6."
+                        if (e.money < 30_000) {
+                            e.applyDelta(karmaDelta = 2, logText = "✨ Thanked your staff warmly during $ev (short of ₹30,000 for bonuses).")
+                            "Cash was below ₹30,000, so you couldn't pay bonuses today."
+                        } else {
+                            e.applyDelta(cashDelta = -30_000, karmaDelta = 8, happinessDelta = 9, stressDelta = -6,
+                                logText = "✨ Rewarded staff & upgraded quality during $ev (-₹30,000).")
+                            "Loyal team & spotless brand! Karma +8, Stress -6."
+                        }
                     }
                 )
             )
@@ -969,10 +981,14 @@ object DesiProceduralScenarios {
                         "Felt right at home abroad! +${DesiLifeProfile.formatInr(gain.toLong())}, Happy +10."
                     },
                     ScenarioChoice("Send a surprise ₹25,000 gift & video-call family in India", "💛") { e ->
-                        val cost = minOf(e.money, 25_000)
-                        e.applyDelta(cashDelta = -cost, karmaDelta = 12, happinessDelta = 11, stressDelta = -10,
-                            logText = "💛 Sent surprise gifts home to India from $country!")
-                        "Family smiles melted away all homesickness! Karma +12, Stress -10."
+                        if (e.money < 25_000) {
+                            e.applyDelta(happinessDelta = 4, stressDelta = -4, logText = "📱 Video-called family back home from $country (budget was short of ₹25,000 for gifts).")
+                            "Couldn't afford the ₹25,000 gift box, so you shared a warm long video call instead!"
+                        } else {
+                            e.applyDelta(cashDelta = -25_000, karmaDelta = 12, happinessDelta = 11, stressDelta = -10,
+                                logText = "💛 Sent surprise ₹25,000 gifts home to India from $country!")
+                            "Family smiles melted away all homesickness! Karma +12, Stress -10."
+                        }
                     },
                     ScenarioChoice("Double down on forex savings & career growth", "📈") { e ->
                         val bonus = Random.nextInt(60_000, 2_00_000)
@@ -1077,12 +1093,16 @@ object DesiProceduralScenarios {
                     prompt = "$partner suggests $act this weekend and asks what you think!",
                     choices = listOf(
                         ScenarioChoice("Surprise $partner by planning every detail! (₹8,000)", "💖") { e ->
-                            val cost = minOf(e.money, 8_000)
-                            val nb = (e.save.getInt("kt_partner_bond", 70) + 12).coerceAtMost(100)
-                            e.save.edit().putInt("kt_partner_bond", nb).apply()
-                            e.applyDelta(cashDelta = -cost, happinessDelta = 11, stressDelta = -10,
-                                logText = "💖 Surprised $partner with $act (Bond: $nb%)!")
-                            "$partner beamed with joy! Bond $nb%, Happy +11."
+                            if (e.money < 8_000) {
+                                e.applyDelta(happinessDelta = 2, logText = "😅 Wanted to plan a ₹8,000 surprise for $partner, but cash was too tight.")
+                                "Short of ₹8,000! You promised $partner a grand treat once cash flows in."
+                            } else {
+                                val nb = (e.save.getInt("kt_partner_bond", 70) + 12).coerceAtMost(100)
+                                e.save.edit().putInt("kt_partner_bond", nb).apply()
+                                e.applyDelta(cashDelta = -8_000, happinessDelta = 11, stressDelta = -10,
+                                    logText = "💖 Surprised $partner with $act (-₹8,000, Bond: $nb%)!")
+                                "$partner beamed with joy! Bond $nb%, Happy +11."
+                            }
                         },
                         ScenarioChoice("Keep it cosy & budget-friendly at home together", "☕") { e ->
                             val nb = (e.save.getInt("kt_partner_bond", 70) + 6).coerceAtMost(100)
@@ -1091,11 +1111,15 @@ object DesiProceduralScenarios {
                                 logText = "☕ Enjoyed a warm, heartfelt weekend at home with $partner.")
                             "Simple, sweet, zero expense! Bond $nb%."
                         },
-                        ScenarioChoice("Invite both families over for a big Sunday lunch", "🍛") { e ->
-                            val cost = minOf(e.money, 4_000)
-                            e.applyDelta(cashDelta = -cost, karmaDelta = 8, happinessDelta = 9,
-                                logText = "🍛 Brought both families together for a cheerful feast.")
-                            "Parents & in-laws loved it! Karma +8, Happy +9."
+                        ScenarioChoice("Invite both families over for a big Sunday lunch (₹4,000)", "🍛") { e ->
+                            if (e.money < 4_000) {
+                                e.applyDelta(happinessDelta = 3, logText = "☕ Invited relatives for simple home chai (budget short of ₹4,000 feast).")
+                                "Budget was under ₹4,000, so you hosted a cosy tea & biscuits catch-up instead."
+                            } else {
+                                e.applyDelta(cashDelta = -4_000, karmaDelta = 8, happinessDelta = 9,
+                                    logText = "🍛 Brought both families together for a cheerful ₹4,000 feast.")
+                                "Parents & in-laws loved it! Karma +8, Happy +9."
+                            }
                         }
                     )
                 )
@@ -1115,16 +1139,24 @@ object DesiProceduralScenarios {
                                 "Core memory for ${kid.name}! Happy +12, Stress -12."
                             },
                             ScenarioChoice("Gift ${kid.name} a new book & skill kit (₹3,000)", "📚") { e ->
-                                val cost = minOf(e.money, 3_000)
-                                e.applyDelta(cashDelta = -cost, happinessDelta = 9, karmaDelta = 7, intelDelta = 2,
-                                    logText = "📚 Encouraged ${kid.name}'s curiosity with books & kits.")
-                                "${kid.name} hugged you tightly! Karma +7, Happy +9."
+                                if (e.money < 3_000) {
+                                    e.applyDelta(happinessDelta = 3, karmaDelta = 2, logText = "📖 Read stories together with ${kid.name} (short of ₹3,000 for new kit).")
+                                    "Short of ₹3,000 for the kit, so you taught ${kid.name} from home books instead!"
+                                } else {
+                                    e.applyDelta(cashDelta = -3_000, happinessDelta = 9, karmaDelta = 7, intelDelta = 2,
+                                        logText = "📚 Encouraged ${kid.name}'s curiosity with ₹3,000 books & kits.")
+                                    "${kid.name} hugged you tightly! Karma +7, Happy +9."
+                                }
                             },
                             ScenarioChoice("Take ${kid.name} out for ice-cream & beach walk (₹800)", "🍦") { e ->
-                                val cost = minOf(e.money, 800)
-                                e.applyDelta(cashDelta = -cost, happinessDelta = 10, stressDelta = -9,
-                                    logText = "🍦 Enjoyed ice-cream and evening laughs with ${kid.name}.")
-                                "Pure family happiness! Happy +10."
+                                if (e.money < 800) {
+                                    e.applyDelta(happinessDelta = 4, stressDelta = -4, logText = "🌅 Took ${kid.name} for a free sunset beach walk (short of ₹800 for ice-cream).")
+                                    "Short of ₹800 for ice-cream, so you enjoyed a breezy sunset beach walk together!"
+                                } else {
+                                    e.applyDelta(cashDelta = -800, happinessDelta = 10, stressDelta = -9,
+                                        logText = "🍦 Enjoyed ice-cream and evening laughs with ${kid.name} (-₹800).")
+                                    "Pure family happiness! Happy +10."
+                                }
                             }
                         )
                     )
@@ -1184,10 +1216,14 @@ object DesiProceduralScenarios {
                         "Deep respect from everyone! Happy +9, Fame +2."
                     },
                     ScenarioChoice("Sponsor tea & snacks for everyone (₹3,000)", "🍬") { e ->
-                        val cost = minOf(e.money, 3_000)
-                        e.applyDelta(cashDelta = -cost, karmaDelta = 12, happinessDelta = 10,
-                            logText = "🍬 Generously hosted snacks for the neighbourhood club.")
-                        "Warm blessings all around! Karma +12, Happy +10."
+                        if (e.money < 3_000) {
+                            e.applyDelta(happinessDelta = 3, logText = "☕ Joined the neighbourhood club for evening chats (short of ₹3,000 to sponsor).")
+                            "Wallet was under ₹3,000, so everyone pitched in together for tea!"
+                        } else {
+                            e.applyDelta(cashDelta = -3_000, karmaDelta = 12, happinessDelta = 10,
+                                logText = "🍬 Generously hosted ₹3,000 snacks for the neighbourhood club.")
+                            "Warm blessings all around! Karma +12, Happy +10."
+                        }
                     }
                 )
             )
@@ -1318,12 +1354,16 @@ object DesiProceduralScenarios {
                             "Cast & crew applauded your vision! Director Rep $nr%, Fame +6."
                         },
                         ScenarioChoice("Approve ₹1,50,000 extra contingency budget to fix it right", "💰") { e ->
-                            val cost = minOf(e.money, 1_50_000)
-                            val nr = (DesiFilmProductionStudio.getDirectorRep(e.save) + 6).coerceAtMost(100)
-                            e.save.edit().putInt("kt_prod_rep", nr).apply()
-                            e.applyDelta(cashDelta = -cost, karmaDelta = 6, stressDelta = -5,
-                                logText = "💰 Backed your crew at $loc with clean production funding (Rep: $nr%).")
-                            "Zero compromise on frame quality! Director Rep $nr%."
+                            if (e.money < 1_50_000) {
+                                e.applyDelta(stressDelta = 5, logText = "😬 Needed ₹1,50,000 contingency funds at $loc, so your crew had to improvise on a tight budget.")
+                                "Cash was under ₹1,50,000 — crew improvised a low-budget fix instead."
+                            } else {
+                                val nr = (DesiFilmProductionStudio.getDirectorRep(e.save) + 6).coerceAtMost(100)
+                                e.save.edit().putInt("kt_prod_rep", nr).apply()
+                                e.applyDelta(cashDelta = -1_50_000, karmaDelta = 6, stressDelta = -5,
+                                    logText = "💰 Backed your crew at $loc with ₹1.5L production funding (Rep: $nr%).")
+                                "Zero compromise on frame quality! Director Rep $nr%."
+                            }
                         },
                         ScenarioChoice("Calmly negotiate with the cast & union over hot chai", "☕") { e ->
                             e.applyDelta(karmaDelta = 8, stressDelta = -8, happinessDelta = 6,
@@ -1354,11 +1394,15 @@ object DesiProceduralScenarios {
                                 logText = "🌟 Hosted a roaring trailer launch at $loc — trended #1 across India!")
                             "10M views in 4 hours! Fame +11."
                         },
-                        ScenarioChoice("Share profit bonuses with your assistant directors & crew", "🤝") { e ->
-                            val bonus = minOf(e.money, 75_000)
-                            e.applyDelta(cashDelta = -bonus, karmaDelta = 14, fameDelta = 5, happinessDelta = 10,
-                                logText = "🤝 Shared pre-release bonuses with your hardworking film crew!")
-                            "Your banner became India's most loved workplace! Karma +14."
+                        ScenarioChoice("Share ₹75,000 profit bonuses with your film crew", "🤝") { e ->
+                            if (e.money < 75_000) {
+                                e.applyDelta(karmaDelta = 3, logText = "🤝 Thanked your film crew warmly (short of ₹75,000 for cash bonuses).")
+                                "Short of ₹75,000 liquid cash for bonuses — thanked the team sincerely!"
+                            } else {
+                                e.applyDelta(cashDelta = -75_000, karmaDelta = 14, fameDelta = 5, happinessDelta = 10,
+                                    logText = "🤝 Shared ₹75,000 pre-release bonuses with your hardworking film crew!")
+                                "Your banner became India's most loved workplace! Karma +14."
+                            }
                         }
                     )
                 )
@@ -1391,12 +1435,16 @@ object DesiProceduralScenarios {
                             "Wildlife saved without a scratch! Karma +14, Welfare $ns%."
                         },
                         ScenarioChoice("Deploy ₹50,000 emergency funds for rangers & local villagers", "🌿") { e ->
-                            val cost = minOf(e.money, 50_000)
-                            val ns = (DesiWildlifeSanctuary.getConservationScore(e.save) + 10).coerceAtMost(100)
-                            e.save.edit().putInt("kt_wild_score", ns).apply()
-                            e.applyDelta(cashDelta = -cost, karmaDelta = 12, happinessDelta = 8, stressDelta = -5,
-                                logText = "🌿 Funded swift ranger relief & village support at $reserve (Welfare: $ns%).")
-                            "Locals & wildlife thriving in harmony! Karma +12, Welfare $ns%."
+                            if (e.money < 50_000) {
+                                e.applyDelta(karmaDelta = 2, logText = "🌿 Requested emergency state aid for $reserve (short of ₹50,000 cash).")
+                                "Short of ₹50,000 cash — requested forest department backup instead."
+                            } else {
+                                val ns = (DesiWildlifeSanctuary.getConservationScore(e.save) + 10).coerceAtMost(100)
+                                e.save.edit().putInt("kt_wild_score", ns).apply()
+                                e.applyDelta(cashDelta = -50_000, karmaDelta = 12, happinessDelta = 8, stressDelta = -5,
+                                    logText = "🌿 Funded ₹50,000 ranger relief & village support at $reserve (Welfare: $ns%).")
+                                "Locals & wildlife thriving in harmony! Karma +12, Welfare $ns%."
+                            }
                         },
                         ScenarioChoice("Coordinate with the State Forest Department Chief Warden", "📡") { e ->
                             e.applyDelta(intelDelta = 3, karmaDelta = 7, stressDelta = -4,
@@ -1503,11 +1551,15 @@ object DesiProceduralScenarios {
                                 logText = "🚀 Expanded commercial wellness revenue during $dilemma (+${DesiLifeProfile.formatInr(rev.toLong())}).")
                             "Massive cash inflow (+${DesiLifeProfile.formatInr(rev.toLong())}), though purists raised eyebrows!"
                         },
-                        ScenarioChoice("Lead a 1,000-person community langar & peace chant", "🪔") { e ->
-                            val cost = minOf(e.money, 25_000)
-                            e.applyDelta(cashDelta = -cost, karmaDelta = 16, happinessDelta = 12, stressDelta = -15,
-                                logText = "🪔 Dissolved all controversy with a serene community langar at $ashram.")
-                            "Pure positive energy filled the valley! Karma +16, Stress -15."
+                        ScenarioChoice("Lead a 1,000-person community langar & peace chant (₹25,000)", "🪔") { e ->
+                            if (e.money < 25_000) {
+                                e.applyDelta(karmaDelta = 5, stressDelta = -6, logText = "🪔 Led a peaceful free evening chant at $ashram (short of ₹25,000 for grand langar).")
+                                "Short of ₹25,000 for the grand langar, so you held a serene free peace chant! Karma +5."
+                            } else {
+                                e.applyDelta(cashDelta = -25_000, karmaDelta = 16, happinessDelta = 12, stressDelta = -15,
+                                    logText = "🪔 Dissolved all controversy with a serene ₹25,000 community langar at $ashram.")
+                                "Pure positive energy filled the valley! Karma +16, Stress -15."
+                            }
                         }
                     )
                 )

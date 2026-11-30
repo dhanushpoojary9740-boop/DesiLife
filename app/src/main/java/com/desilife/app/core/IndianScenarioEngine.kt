@@ -301,10 +301,14 @@ object IndianScenarioEngine {
                     }
                 },
                 ScenarioChoice("Donate sweets & clothes to an orphanage (₹3,000)", "🪷") { e ->
-                    val cost = minOf(e.money, 3000)
-                    e.applyDelta(cashDelta = -cost, happinessDelta = 10, karmaDelta = 14, stressDelta = -8,
-                        logText = "🪷 Shared Diwali sweets and clothes with children in need.")
-                    "Deep peace and blessings! Karma +14, Stress -8."
+                    if (e.money < 3000) {
+                        e.applyDelta(happinessDelta = 3, karmaDelta = 3, logText = "🪷 Volunteered time at a local orphanage on Diwali (short of ₹3,000 cash).")
+                        "Short of ₹3,000 cash, so you volunteered your time & lit diyas with the kids instead! Karma +3."
+                    } else {
+                        e.applyDelta(cashDelta = -3000, happinessDelta = 10, karmaDelta = 14, stressDelta = -8,
+                            logText = "🪷 Shared ₹3,000 of Diwali sweets and clothes with children in need.")
+                        "Deep peace and blessings! Karma +14, Stress -8."
+                    }
                 }
             )
         ),
@@ -314,10 +318,14 @@ object IndianScenarioEngine {
             prompt = "It is the last over of the IPL Final! Your friends are glued to the big screen at a packed café.",
             choices = listOf(
                 ScenarioChoice("Cheer live with friends & treat everyone (₹2,000)", "🎉") { e ->
-                    val cost = minOf(e.money, 2000)
-                    e.applyDelta(cashDelta = -cost, happinessDelta = 10, stressDelta = -6,
-                        logText = "🏏 Watched an unforgettable IPL Final thriller with friends!")
-                    "Last-ball six! Unforgettable night. Happiness +10, Stress -6."
+                    if (e.money < 2000) {
+                        e.applyDelta(happinessDelta = 4, logText = "📺 Watched the IPL Final thriller on TV at home (short of ₹2,000 café treat).")
+                        "Wallet was under ₹2,000, so you cheered from the living room sofa instead! Happy +4."
+                    } else {
+                        e.applyDelta(cashDelta = -2000, happinessDelta = 10, stressDelta = -6,
+                            logText = "🏏 Watched an unforgettable IPL Final thriller & treated friends (-₹2,000)!")
+                        "Last-ball six! Unforgettable night. Happiness +10, Stress -6."
+                    }
                 },
                 ScenarioChoice("Upload a passionate post-match rant reel", "📱") { e ->
                     val viral = Random.nextInt(100) < 40
@@ -636,11 +644,15 @@ object IndianScenarioEngine {
                         logText = "🎥 Your food-vlog reel made a humble dosa uncle famous overnight!", celebrate = "HEART OF GOLD!")
                     "Huge queues formed the next day! Karma +12, Fame +6."
                 },
-                ScenarioChoice("Eat two plates in peace & tip ₹500", "🍽️") { e ->
-                    val cost = minOf(e.money, 700)
-                    e.applyDelta(cashDelta = -cost, happinessDelta = 9, karmaDelta = 6, stressDelta = -7,
-                        logText = "🍽️ Enjoyed heavenly midnight ghee roast dosa and left a generous tip.")
-                    "Pure soul food! Happiness +9, Karma +6."
+                ScenarioChoice("Eat two plates in peace & tip ₹500 (₹700)", "🍽️") { e ->
+                    if (e.money < 700) {
+                        e.applyDelta(happinessDelta = 2, logText = "😅 Craved midnight ghee roast dosa, but pockets were short of ₹700.")
+                        "Wallet was short of ₹700 — saved the stall location for payday!"
+                    } else {
+                        e.applyDelta(cashDelta = -700, happinessDelta = 9, karmaDelta = 6, stressDelta = -7,
+                            logText = "🍽️ Enjoyed heavenly midnight ghee roast dosa and left a generous tip (-₹700).")
+                        "Pure soul food! Happiness +9, Karma +6."
+                    }
                 }
             )
         ),
@@ -736,10 +748,14 @@ object IndianScenarioEngine {
             prompt = "Your family insists you get a preventive health checkup and cut down on late-night stress.",
             choices = listOf(
                 ScenarioChoice("Complete full checkup & start yoga (₹4,000)", "🧘") { e ->
-                    val cost = minOf(e.money, 4000)
-                    e.applyDelta(cashDelta = -cost, healthDelta = 11, stressDelta = -12, happinessDelta = 5,
-                        logText = "🧘 Completed preventive health checkup and started daily yoga.")
-                    "Doctor gave a thumbs-up! Health +11, Stress -12."
+                    if (e.money < 4000) {
+                        e.applyDelta(healthDelta = 3, stressDelta = -4, logText = "🧘 Started free morning yoga at home (short of ₹4,000 for lab checkup).")
+                        "Short of ₹4,000 for private lab tests, so you started free home yoga instead! Health +3."
+                    } else {
+                        e.applyDelta(cashDelta = -4000, healthDelta = 11, stressDelta = -12, happinessDelta = 5,
+                            logText = "🧘 Completed ₹4,000 preventive health checkup and started daily yoga.")
+                        "Doctor gave a thumbs-up! Health +11, Stress -12."
+                    }
                 },
                 ScenarioChoice("Ignore it — 'I'm totally fine!'", "🤷") { e ->
                     e.applyDelta(healthDelta = -5, stressDelta = 5,
@@ -805,10 +821,14 @@ object IndianScenarioEngine {
             prompt = "It is 11:30 PM. A food delivery app pings you with 'FLAT 50% OFF Hyderabadi Biryani' — right after you swore to eat clean!",
             choices = listOf(
                 ScenarioChoice("Order the Biryani & enjoy every bite (₹450)", "🍛") { e ->
-                    val cost = minOf(e.money, 450)
-                    e.applyDelta(cashDelta = -cost, happinessDelta = 8, healthDelta = -2, stressDelta = -6,
-                        logText = "🍛 Gave in to a glorious midnight Hyderabadi Biryani craving.")
-                    "Zero regrets! Happiness +8, Stress -6."
+                    if (e.money < 450) {
+                        e.applyDelta(happinessDelta = 1, logText = "🍜 UPI balance was under ₹450 for midnight Biryani — made home snacks instead!")
+                        "UPI balance was under ₹450! Raided the kitchen for biscuits instead."
+                    } else {
+                        e.applyDelta(cashDelta = -450, happinessDelta = 8, healthDelta = -2, stressDelta = -6,
+                            logText = "🍛 Gave in to a glorious midnight Hyderabadi Biryani craving (-₹450).")
+                        "Zero regrets! Happiness +8, Stress -6."
+                    }
                 },
                 ScenarioChoice("Close the app, drink warm water & hit tomorrow's workout", "💪") { e ->
                     e.applyDelta(healthDelta = 5, looksDelta = 3, happinessDelta = 2,
@@ -836,10 +856,14 @@ object IndianScenarioEngine {
                     "Your family treasures every page! Happiness +9, Fame +3."
                 },
                 ScenarioChoice("Sponsor scholarships for local students (₹25,000)", "🎓") { e ->
-                    val cost = minOf(e.money, 25000)
-                    e.applyDelta(cashDelta = -cost, karmaDelta = 18, happinessDelta = 12, fameDelta = 4,
-                        logText = "🎓 Sponsored local student scholarships in your hometown!", celebrate = "Legacy Blessing!")
-                    "Countless blessings and respect! Karma +18, Fame +4."
+                    if (e.money < 25000) {
+                        e.applyDelta(karmaDelta = 5, happinessDelta = 4, logText = "📚 Offered free mentoring to hometown students (short of ₹25,000 for scholarship fund).")
+                        "Short of ₹25,000 cash, so you offered free wisdom & mentoring instead! Karma +5."
+                    } else {
+                        e.applyDelta(cashDelta = -25000, karmaDelta = 18, happinessDelta = 12, fameDelta = 4,
+                            logText = "🎓 Sponsored ₹25,000 local student scholarships in your hometown!", celebrate = "Legacy Blessing!")
+                        "Countless blessings and respect! Karma +18, Fame +4."
+                    }
                 }
             )
         )

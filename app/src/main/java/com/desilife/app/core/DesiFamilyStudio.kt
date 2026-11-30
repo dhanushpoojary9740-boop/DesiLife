@@ -121,17 +121,21 @@ object DesiFamilyStudio {
 
                 list.add(
                     DesiLiveHubAction("🎉", "Hang Out & Treat $sibName (₹1,500)", "Sibling Bond +14%, Happiness +8%, Stress -8%") {
-                        val cost = minOf(engine.money, 1_500)
-                        val nb = (getSiblingBond(save) + 14).coerceAtMost(100)
-                        save.edit().putInt("kt_fam_sibling_bond", nb).apply()
-                        engine.applyDelta(
-                            cashDelta = -cost,
-                            happinessDelta = 8,
-                            stressDelta = -8,
-                            logText = "🎉 Treated $sibName to food and laughs (Sibling Bond: $nb%)."
-                        )
-                        onShellSync()
-                        "💛 Best sibling energy! Bond rose to $nb%."
+                        if (engine.money < 1_500) {
+                            DesiSoundFX.alert()
+                            "⚠️ Treating $sibName requires ₹1,500 cash."
+                        } else {
+                            val nb = (getSiblingBond(save) + 14).coerceAtMost(100)
+                            save.edit().putInt("kt_fam_sibling_bond", nb).apply()
+                            engine.applyDelta(
+                                cashDelta = -1_500,
+                                happinessDelta = 8,
+                                stressDelta = -8,
+                                logText = "🎉 Treated $sibName to food and laughs (Sibling Bond: $nb%)."
+                            )
+                            onShellSync()
+                            "💛 Best sibling energy! Bond rose to $nb%."
+                        }
                     }
                 )
 

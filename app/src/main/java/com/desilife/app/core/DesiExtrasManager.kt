@@ -44,9 +44,12 @@ object DesiExtrasManager {
                 }
             },
             DesiDialogChoice("🪷", "Visit Temple / Donate Charity (₹2,000)", "Karma +12, Stress -10, Happiness +6") {
-                val cost = minOf(engine.money, 2000)
-                engine.applyDelta(cashDelta = -cost, karmaDelta = 12, stressDelta = -10, happinessDelta = 6,
-                    logText = "🪷 Visited a serene temple and donated to annadanam.")
+                if (engine.money < 2000) {
+                    DesiTheme.showInfoSheet(activity, "Budget Short", "Temple annadanam donation requires ₹2,000 cash.")
+                    return@DesiDialogChoice
+                }
+                engine.applyDelta(cashDelta = -2000, karmaDelta = 12, stressDelta = -10, happinessDelta = 6,
+                    logText = "🪷 Visited a serene temple and donated ₹2,000 to annadanam.")
                 onDone()
             },
             DesiDialogChoice("🎬", "Catch a First-Day-First-Show Movie (₹600)", "Happiness +9, Stress -7") {
