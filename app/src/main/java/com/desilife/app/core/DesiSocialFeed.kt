@@ -232,6 +232,28 @@ object DesiSocialFeed {
             )
         }
 
+        if (DesiProSportsLeagues.hasContract(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "sports_league", "@IndianSportsHub", "🏅",
+                    "WHAT A SEASON! @$handleName is dominating ${DesiProSportsLeagues.getSportId(engine.save)} for ${DesiProSportsLeagues.getFranchiseName(engine.save)} with ${DesiProSportsLeagues.getTrophies(engine.save)} trophy(s)!",
+                    Random.nextInt(9000, 92000),
+                    "🔥 Thank Franchise Fans & Drop Highlight Clip"
+                )
+            )
+        }
+
+        if (DesiCivicMovements.hasMovement(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "civic_wave", "@CitizenVoiceIN", "🇮🇳",
+                    "People power! @$handleName's '${DesiCivicMovements.getMovementName(engine.save)}' has mobilized ${DesiCivicMovements.getVolunteers(engine.save)} volunteers across India!",
+                    Random.nextInt(11000, 105000),
+                    "✊ Rally More Volunteers (+Karma)"
+                )
+            )
+        }
+
         if (DesiPodcastEmpire.hasPodcast(engine.save)) {
             posts.add(
                 FeedPost(

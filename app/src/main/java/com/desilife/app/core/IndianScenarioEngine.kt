@@ -84,6 +84,9 @@ object IndianScenarioEngine {
             if (DesiCyberOps.getTotalOps(save) > 0) roles.add(PlayerLifeRole.CYBER_OPERATOR)
             if (DesiFashionRunway.getTier(save) > 0) roles.add(PlayerLifeRole.FASHION_MODEL)
             if (DesiJobsDirectory.getTotalGigsDone(save) > 0) roles.add(PlayerLifeRole.GIG_HUSTLER)
+            if (DesiMysticAcademy.hasJoined(save)) roles.add(PlayerLifeRole.MYSTIC_ADEPT)
+            if (DesiProSportsLeagues.hasContract(save)) roles.add(PlayerLifeRole.PRO_ATHLETE_LEAGUE)
+            if (DesiCivicMovements.hasMovement(save)) roles.add(PlayerLifeRole.CIVIC_LEADER)
             return roles
         }
 
@@ -178,6 +181,18 @@ object IndianScenarioEngine {
         if (DesiFashionRunway.getTier(save) > 0) {
             activeRoles.add(PlayerLifeRole.FASHION_MODEL)
             activeRoles.add(PlayerLifeRole.FASHION_MODEL)
+        }
+        if (DesiMysticAcademy.hasJoined(save)) {
+            activeRoles.add(PlayerLifeRole.MYSTIC_ADEPT)
+            activeRoles.add(PlayerLifeRole.MYSTIC_ADEPT)
+        }
+        if (DesiProSportsLeagues.hasContract(save)) {
+            activeRoles.add(PlayerLifeRole.PRO_ATHLETE_LEAGUE)
+            activeRoles.add(PlayerLifeRole.PRO_ATHLETE_LEAGUE)
+        }
+        if (DesiCivicMovements.hasMovement(save)) {
+            activeRoles.add(PlayerLifeRole.CIVIC_LEADER)
+            activeRoles.add(PlayerLifeRole.CIVIC_LEADER)
         }
         if (DesiFighterMode.hasJoined(save)) {
             activeRoles.add(PlayerLifeRole.PRO_FIGHTER)

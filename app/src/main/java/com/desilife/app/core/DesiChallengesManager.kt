@@ -265,6 +265,42 @@ object DesiChallengesManager {
                 StepCheck("Reach Rank 4 (Shadow Kingpin)") { DesiUnderworldJobs.getRank(it.save) >= 4 },
                 StepCheck("Accumulate ₹1 Crore+ Underground Earnings") { DesiUnderworldJobs.getLifetimeBlackEarnings(it.save) >= 1_00_00_000L }
             )
+        ),
+        DesiChallenge(
+            id = "himalayan_arch_mystic",
+            trophyEmoji = "🔮",
+            title = "The Himalayan Arch-Mystic Challenge",
+            rewardCash = 9_00_000,
+            steps = listOf(
+                StepCheck("Join the Siddha or Tantrik Mystic Guild") { DesiMysticAcademy.hasJoined(it.save) },
+                StepCheck("Win 3+ Mystic Mantra Duels") { DesiMysticAcademy.getDuelsWon(it.save) >= 3 },
+                StepCheck("Reach Arch-Mystic Rank (Lv 5)") { DesiMysticAcademy.getRank(it.save) >= 5 },
+                StepCheck("Reach 85%+ Intelligence") { it.intelligence >= 85 }
+            )
+        ),
+        DesiChallenge(
+            id = "bharat_league_mvp",
+            trophyEmoji = "🏅",
+            title = "The Bharat Franchise League MVP Challenge",
+            rewardCash = 10_50_000,
+            steps = listOf(
+                StepCheck("Sign with a PKL, ISL, PBL or Chess Franchise") { DesiProSportsLeagues.hasContract(it.save) },
+                StepCheck("Reach 85%+ Match Form") { DesiProSportsLeagues.getFormRating(it.save) >= 85 },
+                StepCheck("Win 3+ Franchise Championship Trophies") { DesiProSportsLeagues.getTrophies(it.save) >= 3 },
+                StepCheck("Reach 65%+ Fame") { it.getFame() >= 65 }
+            )
+        ),
+        DesiChallenge(
+            id = "peoples_reformer",
+            trophyEmoji = "🇮🇳",
+            title = "The Voice of Bharat Reformer Challenge",
+            rewardCash = 8_50_000,
+            steps = listOf(
+                StepCheck("Launch a Grassroots Bharat Civic Movement") { DesiCivicMovements.hasMovement(it.save) },
+                StepCheck("Mobilize 5,000+ Citizen Volunteers") { DesiCivicMovements.getVolunteers(it.save) >= 5_000L },
+                StepCheck("Pass 2+ National Policy Reforms via PIL") { DesiCivicMovements.getReformsPassed(it.save) >= 2 },
+                StepCheck("Reach 90%+ Hidden Karma") { it.getKarma() >= 90 }
+            )
         )
     )
 

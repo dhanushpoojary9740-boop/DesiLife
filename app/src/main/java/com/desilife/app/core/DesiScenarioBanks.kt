@@ -503,4 +503,52 @@ object DesiScenarioBanks {
         "an abandoned crate of unmarked luxury goods turning up on your turf",
         "a junior crew member bragging loudly about your underground hustle at a local bar"
     )
+
+    // Siddha & Tantrik Mystic Guild Banks
+    val MYSTIC_SANCTUMS = listOf(
+        "the midnight Himalayan cave altar", "the ancient Kashi Yantra courtyard",
+        "the misty Agastya herbal observatory", "the moonlit temple stepwell",
+        "the sacred Rudraksha fire-circle", "the coastal Gokarna cliff hermitage"
+    )
+    val MYSTIC_EVENTS = listOf(
+        "your spirit familiar suddenly spotting a rare glowing Sanjeevani herb on a cliff ledge",
+        "a masked rival tantrik challenging your guild's protective ward at midnight",
+        "a bubbling copper cauldron releasing golden astral vapour during a lunar eclipse",
+        "a wealthy businessman begging for a protective Nazar-ward amulet before a big merger",
+        "an ancient palm-leaf manuscript unlocking a forgotten Vedic resonance frequency",
+        "young novices gathering around the fire asking you to demonstrate astral focus"
+    )
+
+    // Indian Pro Sports Leagues (PKL Kabaddi, ISL Football, PBL Badminton, World Chess) Banks
+    val SPORTS_ARENAS = listOf(
+        "the roaring Kanteerava Indoor Stadium, Bengaluru", "the packed Salt Lake Stadium, Kolkata",
+        "the Mumbai NSCI Dome under bright TV floodlights", "the Gachibowli Arena, Hyderabad",
+        "the Chennai Grandmaster Championship Hall", "the Jaipur Sawai Mansingh Indoor Arena"
+    )
+    val SPORTS_MOMENTS = listOf(
+        "a final-second do-or-die raid / penalty kick with the championship trophy on the line",
+        "a rival star captain trash-talking your franchise during the pre-match press meet",
+        "a national selector watching from the front row ahead of the Asian Games squad announcement",
+        "a minor ankle tweak in the third quarter testing your grit and tactical composure",
+        "45,000 fans waving your franchise flag and chanting your name in unison",
+        "a leading Indian sportswear brand offering a signature sneaker/jersey line after your streak"
+    )
+
+    // Bharat Civic & Grassroots Social Movements Banks
+    val CIVIC_VENUES = listOf(
+        "a 20,000-strong citizen rally at Bengaluru Freedom Park",
+        "a sunrise beach & riverbank cleanup drive with 1,500 college volunteers",
+        "a packed live townhall outside the State Secretariat",
+        "a rural village panchayat digital-literacy workshop",
+        "a national news panel debating citizen-led environmental reforms",
+        "the steps of the High Court after filing a landmark Public Interest Litigation"
+    )
+    val CIVIC_EVENTS = listOf(
+        "local residents volunteering their weekends and tractors to double your campaign reach",
+        "an influential lobbyist quietly offering ₹1,00,000 to soften your RTI transparency report",
+        "a viral documentary reel showcasing your volunteers' on-ground transformation",
+        "heavy monsoon rain testing your padyatra marchers' spirit and discipline",
+        "school principals across 40 districts adopting your movement's civic pledge",
+        "a famous Indian actor endorsing your grassroots mission for free"
+    )
 }

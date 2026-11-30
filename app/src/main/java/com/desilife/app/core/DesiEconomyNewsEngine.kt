@@ -186,6 +186,10 @@ object DesiEconomyNewsEngine {
                 parts.add("💼 INDUSTRY ICON: ${engine.playerName.uppercase()} NAMED ${DesiJobsDirectory.getActiveJobTitle(save).uppercase()}!")
             DesiUnderworldJobs.hasIllegalJob(save) && DesiUnderworldJobs.getRank(save) >= 4 ->
                 parts.add("🚨 SPECIAL TASK FORCE: SHADOW KINGPIN '${DesiUnderworldJobs.getRankTitle(save).uppercase()}' EVADES POLICE ACROSS ${engine.city.substringBefore(",").uppercase()}!")
+            DesiProSportsLeagues.getTrophies(save) >= 1 ->
+                parts.add("🏅 SPORTS FLASH: ${engine.playerName.uppercase()} LIFTS ${DesiProSportsLeagues.getSportId(save)} CHAMPIONSHIP WITH ${DesiProSportsLeagues.getFranchiseName(save).uppercase()}!")
+            DesiCivicMovements.getReformsPassed(save) >= 1 ->
+                parts.add("🇮🇳 CIVIC WAVE: ${engine.playerName.uppercase()}'S '${DesiCivicMovements.getMovementName(save).uppercase()}' INSPIRES NATIONWIDE REFORMS!")
             DesiCricketCareer.getLevel(engine) >= 3 ->
                 parts.add("🏏 IPL BUZZ: ${engine.playerName.uppercase()} SHINES FOR ${DesiCricketCareer.getTeamName(engine).uppercase()}")
             fame >= 65 ->

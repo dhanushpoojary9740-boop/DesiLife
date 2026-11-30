@@ -251,6 +251,15 @@ class DesiEngine(private val activity: Activity) {
         if (DesiFashionRunway.getTier(save) >= 3) {
             return "👑 ${DesiFashionRunway.getTierTitle(DesiFashionRunway.getTier(save))}"
         }
+        if (DesiProSportsLeagues.hasContract(save)) {
+            return "🏅 ${DesiProSportsLeagues.getRoleTitle(save)}"
+        }
+        if (DesiMysticAcademy.getRank(save) >= 3) {
+            return "🔮 ${DesiMysticAcademy.getRankTitle(DesiMysticAcademy.getRank(save))}"
+        }
+        if (DesiCivicMovements.getReformsPassed(save) >= 1) {
+            return "🇮🇳 Civic Reform Leader"
+        }
         val cinemaTier = DesiCinemaStudio.getActorTier(this)
         if (cinemaTier >= 2) return "🎬 ${DesiCinemaStudio.getActorTierTitle(cinemaTier)}"
         val honour = DesiPhilanthropyTrust.getNationalHonour(save)
@@ -788,6 +797,9 @@ class DesiEngine(private val activity: Activity) {
         DesiJobsDirectory.onAnnualUpdate(this)
         DesiArmedForces.onAnnualUpdate(this)
         DesiFashionRunway.onAnnualUpdate(this)
+        DesiProSportsLeagues.onAnnualUpdate(this)
+        DesiCivicMovements.onAnnualUpdate(this)
+        DesiMysticAcademy.onAnnualReset(this)
         DesiOutdoorsHub.onAnnualReset(this)
         DesiCyberOps.onAnnualReset(this)
         val empireNetGain = (money.toLong() - cashBeforeEmpires).coerceAtLeast(0L)

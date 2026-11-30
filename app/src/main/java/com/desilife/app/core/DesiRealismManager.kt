@@ -433,6 +433,15 @@ object DesiRealismManager {
         },
         BucketGoal("underworld_cr", "🕶️", "Earn ₹1 Crore+ in Underground Operations", 1_50_000, "+₹1.5L & +6 Fame") {
             DesiUnderworldJobs.getLifetimeBlackEarnings(it.save) >= 1_00_00_000L
+        },
+        BucketGoal("mystic_duel", "🔮", "Win a Mystic Mantra Duel in the Guild", 1_25_000, "+₹1.25L & +6 Smarts") {
+            DesiMysticAcademy.getDuelsWon(it.save) >= 1
+        },
+        BucketGoal("league_cup", "🏅", "Win a PKL, ISL, PBL or World Chess Cup", 1_80_000, "+₹1.8L & +10 Fame") {
+            DesiProSportsLeagues.getTrophies(it.save) >= 1
+        },
+        BucketGoal("civic_reform", "🇮🇳", "Pass a National Civic Policy Reform", 1_50_000, "+₹1.5L & +15 Karma") {
+            DesiCivicMovements.getReformsPassed(it.save) >= 1
         }
     )
 

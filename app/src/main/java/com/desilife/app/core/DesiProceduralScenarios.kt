@@ -38,6 +38,9 @@ enum class PlayerLifeRole(val badge: String) {
     LEGAL_CAREER_PRO("💼 CAREER WORKPLACE"),
     GIG_HUSTLER("⚡ FREELANCE GIGS"),
     UNDERWORLD_OPERATIVE("🕶️ UNDERGROUND OPS"),
+    MYSTIC_ADEPT("🔮 MYSTIC GUILD"),
+    PRO_ATHLETE_LEAGUE("🏅 PRO LEAGUE ARENA"),
+    CIVIC_LEADER("🇮🇳 CIVIC MOVEMENT"),
     UNEMPLOYED_SEEKER("🔍 JOB HUNT & HUSTLE"),
     EVERYDAY_INDIA("🇮🇳 EVERYDAY BHARAT")
 }
@@ -52,7 +55,7 @@ object DesiProceduralScenarios {
     /**
      * Exact mathematically computed combinatorial scenario space across all 22 role generators.
      */
-    const val TOTAL_SCENARIO_COMBINATIONS: Int = 96_400
+    const val TOTAL_SCENARIO_COMBINATIONS: Int = 118_500
 
     private fun cityShort(engine: DesiEngine): String =
         engine.city.substringBefore(",").ifBlank { "India" }
@@ -97,6 +100,9 @@ object DesiProceduralScenarios {
             PlayerLifeRole.LEGAL_CAREER_PRO -> genLegalCareerPro(engine)
             PlayerLifeRole.GIG_HUSTLER -> genGigHustler(engine)
             PlayerLifeRole.UNDERWORLD_OPERATIVE -> genUnderworldOperative(engine)
+            PlayerLifeRole.MYSTIC_ADEPT -> genMysticAdept(engine)
+            PlayerLifeRole.PRO_ATHLETE_LEAGUE -> genProAthleteLeague(engine)
+            PlayerLifeRole.CIVIC_LEADER -> genCivicLeader(engine)
             PlayerLifeRole.UNEMPLOYED_SEEKER -> genUnemployedSeeker(engine)
             PlayerLifeRole.EVERYDAY_INDIA -> genEverydayIndia(engine)
         }
@@ -2007,6 +2013,170 @@ object DesiProceduralScenarios {
                             )
                             "Route cleared smoothly! Heat dropped to $nh%."
                         }
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 35. SIDDHA & TANTRIK MYSTIC GUILD SCENARIOS
+    // =========================================================================
+    private fun genMysticAdept(engine: DesiEngine): GeneratedScenario {
+        val save = engine.save
+        val order = DesiMysticAcademy.getOrderName(save).ifBlank { "Mystic Guild" }
+        val rankTitle = DesiMysticAcademy.getRankTitle(DesiMysticAcademy.getRank(save))
+        val (sIdx, sanctum) = pickTwist(DesiScenarioBanks.MYSTIC_SANCTUMS)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.MYSTIC_EVENTS)
+
+        return GeneratedScenario(
+            "mys_${sIdx}_${eIdx}",
+            InteractiveScenario(
+                badge = "🔮 $rankTitle ($order)",
+                title = "Astral Phenomenon at $sanctum",
+                prompt = "During midnight meditation at $sanctum, $ev!",
+                choices = listOf(
+                    ScenarioChoice("Channel pure focus & harness the astral surge!", "⚡") { e ->
+                        val nm = (DesiMysticAcademy.getMana(e.save) + 18).coerceAtMost(100)
+                        e.save.edit().putInt("kt_mys_mana", nm).apply()
+                        e.applyDelta(
+                            intelDelta = 4,
+                            karmaDelta = 8,
+                            happinessDelta = 9,
+                            stressDelta = -10,
+                            logText = "🔮 Harnessed a rare astral surge at $sanctum (Mana: $nm%)!",
+                            celebrate = "ASTRAL SURGE!"
+                        )
+                        "Your aura glowed with calm mastery! Mana $nm%, Smarts +4, Karma +8."
+                    },
+                    ScenarioChoice("Brew a protective charm & accept respectful dakshina", "💎") { e ->
+                        val offering = Random.nextInt(15_000, 85_000)
+                        e.applyDelta(
+                            cashDelta = offering,
+                            fameDelta = 4,
+                            karmaDelta = 5,
+                            logText = "💎 Crafted a protective ward at $sanctum (+${DesiLifeProfile.formatInr(offering.toLong())} dakshina)."
+                        )
+                        "Grateful seeker offered +${DesiLifeProfile.formatInr(offering.toLong())} & Fame +4."
+                    },
+                    ScenarioChoice("Share the ancient wisdom freely with young guild seekers", "🪷") { e ->
+                        e.applyDelta(
+                            karmaDelta = 14,
+                            happinessDelta = 10,
+                            stressDelta = -12,
+                            logText = "🪷 Taught sacred pranayama & mantra focus freely at $sanctum."
+                        )
+                        "Guild elders bowed in respect! Karma +14, Stress -12."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 36. INDIAN PRO SPORTS LEAGUES (PKL, ISL, PBL, WORLD CHESS) SCENARIOS
+    // =========================================================================
+    private fun genProAthleteLeague(engine: DesiEngine): GeneratedScenario {
+        val save = engine.save
+        val team = DesiProSportsLeagues.getFranchiseName(save).ifBlank { "your franchise" }
+        val role = DesiProSportsLeagues.getRoleTitle(save)
+        val (aIdx, arena) = pickTwist(DesiScenarioBanks.SPORTS_ARENAS)
+        val (mIdx, moment) = pickTwist(DesiScenarioBanks.SPORTS_MOMENTS)
+
+        return GeneratedScenario(
+            "sprt_${aIdx}_${mIdx}",
+            InteractiveScenario(
+                badge = "🏅 $team ($role)",
+                title = "Clutch Night at $arena",
+                prompt = "Competing for $team at $arena: you face $moment!",
+                choices = listOf(
+                    ScenarioChoice("Unleash your signature move & win the crowd!", "🔥") { e ->
+                        val bonus = Random.nextInt(75_000, 3_20_000)
+                        val nf = (DesiProSportsLeagues.getFormRating(e.save) + 8).coerceAtMost(100)
+                        e.save.edit().putInt("kt_sprt_form", nf).apply()
+                        e.applyDelta(
+                            cashDelta = bonus,
+                            fameDelta = 8,
+                            happinessDelta = 12,
+                            healthDelta = 2,
+                            logText = "🏅 Delivered a match-winning masterclass for $team at $arena (+${DesiLifeProfile.formatInr(bonus.toLong())})!",
+                            celebrate = "MATCH MVP!"
+                        )
+                        "MVP trophy & roaring cheers! +${DesiLifeProfile.formatInr(bonus.toLong())}, Fame +8."
+                    },
+                    ScenarioChoice("Execute textbook team strategy & stay ice-cold", "🧠") { e ->
+                        val nf = (DesiProSportsLeagues.getFormRating(e.save) + 6).coerceAtMost(100)
+                        e.save.edit().putInt("kt_sprt_form", nf).apply()
+                        e.applyDelta(
+                            intelDelta = 4,
+                            fameDelta = 4,
+                            stressDelta = -6,
+                            logText = "🧠 Outsmarted rivals with tactical precision for $team."
+                        )
+                        "Coach praised your game IQ! Form $nf%, Smarts +4."
+                    },
+                    ScenarioChoice("Host a free clinic for young academy kids after the match", "🤝") { e ->
+                        e.applyDelta(
+                            karmaDelta = 12,
+                            fameDelta = 6,
+                            happinessDelta = 10,
+                            logText = "🤝 Coached aspiring young athletes at $arena after the game."
+                        )
+                        "True Indian sporting role model! Karma +12, Fame +6."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 37. BHARAT CIVIC & GRASSROOTS SOCIAL MOVEMENTS SCENARIOS
+    // =========================================================================
+    private fun genCivicLeader(engine: DesiEngine): GeneratedScenario {
+        val save = engine.save
+        val cause = DesiCivicMovements.getMovementName(save).ifBlank { "your civic movement" }
+        val (vIdx, venue) = pickTwist(DesiScenarioBanks.CIVIC_VENUES)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.CIVIC_EVENTS)
+
+        return GeneratedScenario(
+            "civ_${vIdx}_${eIdx}",
+            InteractiveScenario(
+                badge = "🇮🇳 CIVIC MOVEMENT",
+                title = "Grassroots Wave at $venue",
+                prompt = "Leading '$cause' at $venue, you experience $ev!",
+                choices = listOf(
+                    ScenarioChoice("Stand firmly by transparent people-powered principles!", "🪷") { e ->
+                        val nv = DesiCivicMovements.getVolunteers(e.save) + Random.nextLong(300L, 1_400L)
+                        e.save.edit().putLong("kt_civ_vols", nv).apply()
+                        e.applyDelta(
+                            karmaDelta = 15,
+                            fameDelta = 7,
+                            happinessDelta = 11,
+                            stressDelta = -6,
+                            logText = "🪷 Stood tall for truth & citizen action during '$cause' at $venue!",
+                            celebrate = "PEOPLE'S VOICE!"
+                        )
+                        "Thousands joined your peaceful movement! Karma +15, Fame +7."
+                    },
+                    ScenarioChoice("Organise structured district volunteer chapters across India", "📊") { e ->
+                        val nv = DesiCivicMovements.getVolunteers(e.save) + Random.nextLong(500L, 2_000L)
+                        e.save.edit().putLong("kt_civ_vols", nv).apply()
+                        e.applyDelta(
+                            intelDelta = 4,
+                            karmaDelta = 10,
+                            fameDelta = 5,
+                            logText = "📊 Expanded '$cause' into organised district volunteer hubs."
+                        )
+                        "Movement momentum doubled! Karma +10, Smarts +4."
+                    },
+                    ScenarioChoice("Reject any shady backdoor money & publish full public accounts", "⚖️") { e ->
+                        e.applyDelta(
+                            karmaDelta = 16,
+                            fameDelta = 8,
+                            happinessDelta = 9,
+                            logText = "⚖️ Published 100% transparent public books for '$cause' — media hailed your integrity!"
+                        )
+                        "Spotless reputation across India! Karma +16, Fame +8."
                     }
                 )
             )
