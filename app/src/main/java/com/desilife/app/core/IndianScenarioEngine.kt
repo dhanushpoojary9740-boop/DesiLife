@@ -83,6 +83,7 @@ object IndianScenarioEngine {
             if (DesiOutdoorsHub.hasOutdoorActivity(save)) roles.add(PlayerLifeRole.OUTDOOR_EXPLORER)
             if (DesiCyberOps.getTotalOps(save) > 0) roles.add(PlayerLifeRole.CYBER_OPERATOR)
             if (DesiFashionRunway.getTier(save) > 0) roles.add(PlayerLifeRole.FASHION_MODEL)
+            if (DesiJobsDirectory.getTotalGigsDone(save) > 0) roles.add(PlayerLifeRole.GIG_HUSTLER)
             return roles
         }
 
@@ -97,7 +98,18 @@ object IndianScenarioEngine {
             activeRoles.add(PlayerLifeRole.COLLEGE_STUDENT)
         }
 
-        // Regular Careers
+        // Regular Careers (100+ Legal Careers Directory + Corporate / Public / Salaried)
+        if (DesiJobsDirectory.hasActiveJob(save)) {
+            activeRoles.add(PlayerLifeRole.LEGAL_CAREER_PRO)
+            activeRoles.add(PlayerLifeRole.LEGAL_CAREER_PRO)
+        }
+        if (DesiJobsDirectory.getTotalGigsDone(save) > 0) {
+            activeRoles.add(PlayerLifeRole.GIG_HUSTLER)
+        }
+        if (DesiUnderworldJobs.hasIllegalJob(save)) {
+            activeRoles.add(PlayerLifeRole.UNDERWORLD_OPERATIVE)
+            activeRoles.add(PlayerLifeRole.UNDERWORLD_OPERATIVE)
+        }
         if ((save.getString("company", "") ?: "").isNotEmpty()) {
             activeRoles.add(PlayerLifeRole.MNC_WORKER)
             activeRoles.add(PlayerLifeRole.MNC_WORKER)

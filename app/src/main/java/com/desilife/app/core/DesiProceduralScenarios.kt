@@ -35,6 +35,9 @@ enum class PlayerLifeRole(val badge: String) {
     CYBER_OPERATOR("💻 CYBER GRID"),
     DEFENCE_OFFICER("🎖️ ARMED FORCES"),
     FASHION_MODEL("👑 COUTURE RUNWAY"),
+    LEGAL_CAREER_PRO("💼 CAREER WORKPLACE"),
+    GIG_HUSTLER("⚡ FREELANCE GIGS"),
+    UNDERWORLD_OPERATIVE("🕶️ UNDERGROUND OPS"),
     UNEMPLOYED_SEEKER("🔍 JOB HUNT & HUSTLE"),
     EVERYDAY_INDIA("🇮🇳 EVERYDAY BHARAT")
 }
@@ -49,7 +52,7 @@ object DesiProceduralScenarios {
     /**
      * Exact mathematically computed combinatorial scenario space across all 22 role generators.
      */
-    const val TOTAL_SCENARIO_COMBINATIONS: Int = 72_600
+    const val TOTAL_SCENARIO_COMBINATIONS: Int = 96_400
 
     private fun cityShort(engine: DesiEngine): String =
         engine.city.substringBefore(",").ifBlank { "India" }
@@ -91,6 +94,9 @@ object DesiProceduralScenarios {
             PlayerLifeRole.CYBER_OPERATOR -> genCyberOperator(engine)
             PlayerLifeRole.DEFENCE_OFFICER -> genDefenceOfficer(engine)
             PlayerLifeRole.FASHION_MODEL -> genFashionModel(engine)
+            PlayerLifeRole.LEGAL_CAREER_PRO -> genLegalCareerPro(engine)
+            PlayerLifeRole.GIG_HUSTLER -> genGigHustler(engine)
+            PlayerLifeRole.UNDERWORLD_OPERATIVE -> genUnderworldOperative(engine)
             PlayerLifeRole.UNEMPLOYED_SEEKER -> genUnemployedSeeker(engine)
             PlayerLifeRole.EVERYDAY_INDIA -> genEverydayIndia(engine)
         }
@@ -1799,6 +1805,208 @@ object DesiProceduralScenarios {
                         e.applyDelta(stressDelta = -12, healthDelta = 5, looksDelta = 3, happinessDelta = 7,
                             logText = "🧘 Stayed poised and drama-free backstage at $venue.")
                         "Zero scandals, glowing skin! Stress -12, Looks +3."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 32. 100+ LEGAL CAREERS WORKPLACE SCENARIOS (MATCHES YOUR EXACT SECTOR & JOB!)
+    // =========================================================================
+    private fun genLegalCareerPro(engine: DesiEngine): GeneratedScenario {
+        val save = engine.save
+        val title = DesiJobsDirectory.getActiveJobTitle(save).ifBlank { "Specialist" }
+        val sectorId = DesiJobsDirectory.getActiveSectorId(save)
+        val sectorName = DesiJobsDirectory.getActiveSectorName(save).ifBlank { "Workplace" }
+
+        val sceneBank = when (sectorId) {
+            "MED" -> DesiScenarioBanks.MED_SCENES
+            "LAW" -> DesiScenarioBanks.LAW_SCENES
+            "TECH" -> DesiScenarioBanks.TECH_SCENES
+            "FIN" -> DesiScenarioBanks.FIN_SCENES
+            "AVN" -> DesiScenarioBanks.AVN_SCENES
+            "TRD" -> DesiScenarioBanks.TRD_SCENES
+            "HSP" -> DesiScenarioBanks.HSP_SCENES
+            "ART" -> DesiScenarioBanks.ART_SCENES
+            "EDU" -> DesiScenarioBanks.EDU_SCENES
+            else -> DesiScenarioBanks.AGR_SCENES
+        }
+        val (sIdx, scene) = pickTwist(sceneBank)
+        val (pIdx, peer) = pickTwist(DesiScenarioBanks.PEER_NAMES)
+
+        return GeneratedScenario(
+            "leg_${sectorId}_${sIdx}_${pIdx}",
+            InteractiveScenario(
+                badge = "💼 $title ($sectorName)",
+                title = "On Duty in ${cityShort(engine)}",
+                prompt = "Working as $title, your colleague $peer alerts you to $scene!",
+                choices = listOf(
+                    ScenarioChoice("Take charge decisively & deliver textbook excellence!", "🔥") { e ->
+                        val bonus = (DesiJobsDirectory.getActiveAnnualSalary(e.save) / 22).coerceIn(8_000, 1_80_000)
+                        val np = (DesiJobsDirectory.getPerformance(e.save) + 10).coerceAtMost(100)
+                        val nb = (DesiJobsDirectory.getBossBond(e.save) + 8).coerceAtMost(100)
+                        e.save.edit().putInt("kt_dir_job_perf", np).putInt("kt_dir_job_boss", nb).apply()
+                        e.applyDelta(
+                            cashDelta = bonus,
+                            intelDelta = 3,
+                            fameDelta = 3,
+                            happinessDelta = 8,
+                            stressDelta = 4,
+                            logText = "💼 Handled $scene brilliantly as $title (Bonus: +${DesiLifeProfile.formatInr(bonus.toLong())}, Perf: $np%)!",
+                            celebrate = "TOP PERFORMER!"
+                        )
+                        "Boss & clients praised your mastery! +${DesiLifeProfile.formatInr(bonus.toLong())}, Perf $np%."
+                    },
+                    ScenarioChoice("Team up with $peer & solve it with heart and integrity", "🤝") { e ->
+                        val nt = (DesiJobsDirectory.getTeamBond(e.save) + 12).coerceAtMost(100)
+                        val np = (DesiJobsDirectory.getPerformance(e.save) + 6).coerceAtMost(100)
+                        e.save.edit().putInt("kt_dir_job_team", nt).putInt("kt_dir_job_perf", np).apply()
+                        e.applyDelta(
+                            karmaDelta = 11,
+                            happinessDelta = 9,
+                            stressDelta = -5,
+                            logText = "🤝 Handled $scene with compassion & teamwork alongside $peer."
+                        )
+                        "Respected across the whole workplace! Team Bond $nt%, Karma +11."
+                    },
+                    ScenarioChoice("Delegate cleanly & protect your personal work-life balance", "🧘") { e ->
+                        e.applyDelta(
+                            stressDelta = -10,
+                            happinessDelta = 7,
+                            healthDelta = 3,
+                            logText = "🧘 Kept calm and avoided burnout during $scene as $title."
+                        )
+                        "Smart pacing kept your sanity intact! Stress -10, Health +3."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 33. PART-TIME & FREELANCE GIG HUSTLER SCENARIOS
+    // =========================================================================
+    private fun genGigHustler(engine: DesiEngine): GeneratedScenario {
+        val (gIdx, sit) = pickTwist(DesiScenarioBanks.GIG_SITUATIONS)
+        val city = cityShort(engine)
+
+        return GeneratedScenario(
+            "gig_${gIdx}",
+            InteractiveScenario(
+                badge = "⚡ FREELANCE & GIGS ($city)",
+                title = "Side-Hustle Surge!",
+                prompt = "While hustling part-time gigs in $city, you run into $sit!",
+                choices = listOf(
+                    ScenarioChoice("Seize the rush & grind extra hours for huge cash!", "💰") { e ->
+                        val payout = Random.nextInt(4_500, 22_000)
+                        e.applyDelta(
+                            cashDelta = payout,
+                            stressDelta = 5,
+                            happinessDelta = 7,
+                            logText = "⚡ Capitalised on $sit in $city (+${DesiLifeProfile.formatInr(payout.toLong())})!"
+                        )
+                        "Instant UPI pings all evening! +${DesiLifeProfile.formatInr(payout.toLong())}."
+                    },
+                    ScenarioChoice("Deliver 5-star service & ask for repeat referrals", "⭐") { e ->
+                        val payout = Random.nextInt(2_500, 11_000)
+                        e.applyDelta(
+                            cashDelta = payout,
+                            karmaDelta = 7,
+                            fameDelta = 2,
+                            happinessDelta = 6,
+                            logText = "⭐ Earned glowing 5-star reviews during your $city gig (+${DesiLifeProfile.formatInr(payout.toLong())})."
+                        )
+                        "Word-of-mouth referrals rolling in! +${DesiLifeProfile.formatInr(payout.toLong())}, Karma +7."
+                    },
+                    ScenarioChoice("Log off early & enjoy hot evening chai", "☕") { e ->
+                        e.applyDelta(stressDelta = -9, happinessDelta = 7, logText = "☕ Took a well-earned break from evening gigs.")
+                        "Rested & refreshed! Stress -9."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 34. 12 UNDERGROUND & ILLEGAL CAREERS SCENARIOS (HIGH RISK / HIGH REWARD!)
+    // =========================================================================
+    private fun genUnderworldOperative(engine: DesiEngine): GeneratedScenario {
+        val save = engine.save
+        val rankTitle = DesiUnderworldJobs.getRankTitle(save)
+        val jobName = DesiUnderworldJobs.getActiveJobName(save).ifBlank { "Underground Ops" }
+        val (uIdx, sit) = pickTwist(DesiScenarioBanks.UNDERWORLD_SITUATIONS)
+        val city = cityShort(engine)
+
+        return GeneratedScenario(
+            "uw_${uIdx}_${DesiUnderworldJobs.getRank(save)}",
+            InteractiveScenario(
+                badge = "🕶️ $rankTitle ($city)",
+                title = "Midnight Shadow Call",
+                prompt = "Running your $jobName operation in $city, you suddenly face $sit!",
+                choices = listOf(
+                    ScenarioChoice("Keep ice-cold nerves & push the high-stakes deal through!", "💰") { e ->
+                        val risk = (22 + DesiUnderworldJobs.getHeat(e.save) / 3 - DesiUnderworldJobs.getCrewCount(e.save) * 4).coerceIn(10, 62)
+                        if (Random.nextInt(100) < risk) {
+                            val fine = minOf(e.money, 75_000)
+                            e.save.edit()
+                                .putBoolean("criminal_record", true)
+                                .putInt("crime_count", e.save.getInt("crime_count", 0) + 1)
+                                .putInt("kt_prison_years_left", 2)
+                                .apply()
+                            DesiWorldSync.onArrestConsequence(e.save, "${jobName.uppercase()} TRAP")
+                            e.applyDelta(
+                                cashDelta = -fine,
+                                stressDelta = 16,
+                                happinessDelta = -12,
+                                karmaDelta = -10,
+                                logText = "🚨 STING TRAP! Caught during $sit in $city — 2 yrs Central Jail!"
+                            )
+                            "🚨 Undercover squad closed the alley! 2-year Central Jail sentence."
+                        } else {
+                            val score = Random.nextInt(85_000, 3_60_000) * DesiUnderworldJobs.getRank(e.save)
+                            val nh = (DesiUnderworldJobs.getHeat(e.save) + 12).coerceAtMost(100)
+                            e.save.edit()
+                                .putInt("kt_uw_heat", nh)
+                                .putLong("kt_uw_earnings", DesiUnderworldJobs.getLifetimeBlackEarnings(e.save) + score.toLong())
+                                .apply()
+                            e.applyDelta(
+                                cashDelta = score,
+                                karmaDelta = -8,
+                                happinessDelta = 8,
+                                logText = "🕶️ Pulled off a bold midnight $jobName haul (+${DesiLifeProfile.formatInr(score.toLong())}, Heat: $nh%)!",
+                                celebrate = "SHADOW HAUL!"
+                            )
+                            "Slick getaway! Pocketed +${DesiLifeProfile.formatInr(score.toLong())} (Heat $nh%)."
+                        }
+                    },
+                    ScenarioChoice("Abort silently, burn burner SIMs & cool Police Heat", "🧼") { e ->
+                        val nh = (DesiUnderworldJobs.getHeat(e.save) - 15).coerceAtLeast(0)
+                        e.save.edit().putInt("kt_uw_heat", nh).apply()
+                        e.applyDelta(
+                            intelDelta = 2,
+                            stressDelta = -7,
+                            logText = "🧼 Aborted a risky drop cleanly during $sit (Heat cooled to $nh%)."
+                        )
+                        "Smart survival instinct! Heat dropped to $nh%."
+                    },
+                    ScenarioChoice("Pay ₹40,000 hush-cash to clear the checkpoint cleanly", "💵") { e ->
+                        if (e.money < 40_000) {
+                            val nh = (DesiUnderworldJobs.getHeat(e.save) + 8).coerceAtMost(100)
+                            e.save.edit().putInt("kt_uw_heat", nh).apply()
+                            e.applyDelta(stressDelta = 8, logText = "😬 Short of ₹40,000 hush money — had to flee on foot (Heat: $nh%).")
+                            "Short of ₹40,000 cash — barely escaped into the shadows (Heat $nh%)!"
+                        } else {
+                            val nh = (DesiUnderworldJobs.getHeat(e.save) - 18).coerceAtLeast(0)
+                            e.save.edit().putInt("kt_uw_heat", nh).apply()
+                            e.applyDelta(
+                                cashDelta = -40_000,
+                                karmaDelta = -4,
+                                stressDelta = -6,
+                                logText = "💵 Greased palms with ₹40,000 to make $sit vanish cleanly (Heat: $nh%)."
+                            )
+                            "Route cleared smoothly! Heat dropped to $nh%."
+                        }
                     }
                 )
             )

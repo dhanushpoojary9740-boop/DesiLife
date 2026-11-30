@@ -427,6 +427,12 @@ object DesiRealismManager {
         },
         BucketGoal("fashion_showstopper", "👑", "Walk as a Lakmé / Paris Showstopper", 1_75_000, "+₹1.75L & +10 Fame") {
             DesiFashionRunway.getTier(it.save) >= 3
+        },
+        BucketGoal("tier5_exec", "💼", "Reach Tier-5 Executive Pinnacle in Any Job", 2_00_000, "+₹2 Lakh & +10 Fame") {
+            DesiJobsDirectory.getHighestTierReached(it.save) >= 5
+        },
+        BucketGoal("underworld_cr", "🕶️", "Earn ₹1 Crore+ in Underground Operations", 1_50_000, "+₹1.5L & +6 Fame") {
+            DesiUnderworldJobs.getLifetimeBlackEarnings(it.save) >= 1_00_00_000L
         }
     )
 

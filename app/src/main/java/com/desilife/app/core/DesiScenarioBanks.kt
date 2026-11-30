@@ -409,4 +409,98 @@ object DesiScenarioBanks {
         "international fashion photographers mobbing your red-carpet arrival in Paris",
         "a viral street-style reel of your airport kurta look racking up 4 million views"
     )
+
+    // 100+ Legal Professions Sector-Specific Workplace Banks
+    val MED_SCENES = listOf(
+        "a critical midnight emergency patient rushing into the casualty ward",
+        "a rare medical complication stumping the senior consultant team",
+        "an overwhelmed rural health camp running low on essential supplies",
+        "a medical journal inviting you to publish your breakthrough case study",
+        "a grateful patient's family bringing sweets after a complex recovery"
+    )
+    val LAW_SCENES = listOf(
+        "a surprise witness flipping testimony right before the High Court lunch recess",
+        "a prominent client offering double retainer to defend a shaky corporate case",
+        "an elderly widow needing urgent pro-bono legal aid against land grabbers",
+        "a landmark constitutional PIL hearing drawing national news cameras",
+        "a rival senior counsel trying to rattle your cross-examination rhythm"
+    )
+    val TECH_SCENES = listOf(
+        "a live zero-day memory leak crashing the app right during peak IPL traffic",
+        "an international open-source foundation praising your architecture pull request",
+        "a product manager adding 12 impossible features 24 hours before launch",
+        "a Bengaluru AI lab inviting you to speak at a flagship developer keynote",
+        "an automated test suite catching a subtle billion-rupee billing bug"
+    )
+    val FIN_SCENES = listOf(
+        "an urgent March 31st balance-sheet reconciliation uncovering ₹40 Lakh discrepancies",
+        "a nervous HNI client wanting to panic-sell their entire portfolio during a 4% dip",
+        "a Dalal Street institutional desk testing your risk model during Budget Day swings",
+        "a surprise SEBI / statutory audit inspection of your firm's compliance books",
+        "a major IPO underwriting mandate dropping straight onto your desk"
+    )
+    val AVN_SCENES = listOf(
+        "sudden heavy monsoon crosswinds hitting the runway during final approach",
+        "a rowdy VIP passenger refusing safety instructions right before takeoff",
+        "an unexpected mechanical sensor alert requiring a sharp safety call",
+        "a misty coastal highway pile-up forcing a midnight detour on schedule",
+        "an international logistics client tipping extra for flawless on-time delivery"
+    )
+    val TRD_SCENES = listOf(
+        "a heritage temple & mansion owner commissioning a custom mastercraft piece",
+        "an emergency midnight power / pipe breakdown at a packed wedding hall",
+        "a customer trying to haggle your hard-earned artisan quote down by 50%",
+        "an apprentice accidentally ruining expensive raw teak / gold stock",
+        "a viral local reel showcasing your crisp craftsmanship across the district"
+    )
+    val HSP_SCENES = listOf(
+        "a celebrated food critic walking unannounced into your dining hall",
+        "a 600-guest royal wedding banquet running short on signature paneer/biryani",
+        "a luxury hotel VIP suite guest demanding an impossible midnight request",
+        "a sudden monsoon downpour threatening an outdoor destination sangeet setup",
+        "a food festival inviting you to showcase your signature regional recipe"
+    )
+    val ART_SCENES = listOf(
+        "a demanding client asking for 'just 14 tiny logo tweaks' at 11 PM",
+        "a national magazine featuring your creative portfolio on their front spread",
+        "a rival agency shamelessly pitching a copy of your original concept board",
+        "a sudden burst of creative inspiration leading to a masterpiece overnight",
+        "a major Indian festival exhibition offering you the centerpiece showcase"
+    )
+    val EDU_SCENES = listOf(
+        "a brilliant first-generation student struggling to afford exam & lab fees",
+        "a national science & heritage symposium inviting you as Chief Guest",
+        "an unexpected field discovery making headlines in Indian research journals",
+        "an overbearing committee questioning your modern teaching curriculum",
+        "former students returning years later to thank you for changing their lives"
+    )
+    val AGR_SCENES = listOf(
+        "unseasonal hail & heavy coastal rain threatening the ripe harvest crop",
+        "a specialty organic export buyer offering double price for Grade-A produce",
+        "an urgent forest / fire rescue siren echoing across the district at dusk",
+        "a grand annual temple utsava gathering thousands of devotees at dawn",
+        "a state innovation fair honouring your sustainable rural practices"
+    )
+
+    // Part-Time & Freelance Gig Economy Banks
+    val GIG_SITUATIONS = listOf(
+        "heavy monsoon surge pricing doubling payouts across your city for 3 hours",
+        "a generous client tipping ₹2,500 extra for delivering ahead of midnight deadline",
+        "a picky freelance client requesting three unplanned revision rounds",
+        "an unexpected celebrity / local influencer booking your weekend gig services",
+        "a sudden last-minute cancellation leaving your evening schedule wide open",
+        "a viral neighbourhood WhatsApp recommendation flooding you with weekend bookings"
+    )
+
+    // 12 Underground & Illegal Careers Deep Banks
+    val UNDERWORLD_SITUATIONS = listOf(
+        "a nervous street informant tipping you off that plainclothes cops are near the drop point",
+        "a high-roller client offering triple cash for a rushed midnight underground order",
+        "a rival crew intercepting your runner near the coastal highway checkpost",
+        "a suspicious new buyer asking way too many detailed questions about your suppliers",
+        "a sudden power cut & police nakabandi blocking your usual smuggling alley",
+        "a corrupt middleman demanding an extra ₹40,000 hush-cut before clearing the route",
+        "an abandoned crate of unmarked luxury goods turning up on your turf",
+        "a junior crew member bragging loudly about your underground hustle at a local bar"
+    )
 }

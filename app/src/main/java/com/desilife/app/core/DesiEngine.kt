@@ -259,8 +259,14 @@ class DesiEngine(private val activity: Activity) {
         if (mafiaRank >= 3) return "♛ ${DesiSyndicateEmpire.getRankTitle(mafiaRank)}"
         val office = save.getString("political_office", "Ordinary Citizen") ?: "Ordinary Citizen"
         if (office != "Ordinary Citizen" && office.isNotBlank()) return "🏛️ $office"
+        if (DesiJobsDirectory.hasActiveJob(save)) {
+            return "💼 ${DesiJobsDirectory.getActiveJobTitle(save)}"
+        }
         val job = save.getString("employment_job_name", "") ?: ""
         if (job.isNotBlank()) return "💼 $job"
+        if (DesiUnderworldJobs.hasIllegalJob(save)) {
+            return "🕶️ ${DesiUnderworldJobs.getRankTitle(save)}"
+        }
         val legacyJob = save.getString("job", "") ?: ""
         if (legacyJob.isNotBlank()) return "💼 $legacyJob"
         if (getFame() >= 45) return "🌟 Indian Creator"
@@ -779,6 +785,7 @@ class DesiEngine(private val activity: Activity) {
         DesiWildlifeSanctuary.onAnnualUpdate(this)
         DesiYogaAshram.onAnnualUpdate(this)
         DesiMusicProducer.onAnnualUpdate(this)
+        DesiJobsDirectory.onAnnualUpdate(this)
         DesiArmedForces.onAnnualUpdate(this)
         DesiFashionRunway.onAnnualUpdate(this)
         DesiOutdoorsHub.onAnnualReset(this)
@@ -788,7 +795,8 @@ class DesiEngine(private val activity: Activity) {
             DesiWorldSync.recordAnnualIncome(save, empireNetGain)
         }
 
-        // Upkeep, Family & Gambling Addiction annual ticks
+        // Underground black-money street cuts (kept off legal ITR books!), Upkeep, Family & Gambling ticks
+        DesiUnderworldJobs.onAnnualUpdate(this)
         DesiLuxuryGarage.onAnnualUpdate(this)
         DesiGoaCasino.onAnnualUpdate(this)
         DesiFamilyStudio.onAnnualUpdate(this)

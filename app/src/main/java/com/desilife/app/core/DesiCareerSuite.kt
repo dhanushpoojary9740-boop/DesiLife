@@ -19,6 +19,9 @@ object DesiCareerSuite {
     // =========================================================================
 
     fun getPrimaryOccupationTitle(save: SharedPreferences): String {
+        if (DesiJobsDirectory.hasActiveJob(save)) {
+            return "${DesiJobsDirectory.getActiveJobTitle(save)} (${DesiJobsDirectory.getActiveSectorName(save)})"
+        }
         val empJob = save.getString("employment_job_name", "") ?: ""
         if (empJob.isNotBlank()) return empJob
         val dept = save.getString("department", "") ?: ""
@@ -26,12 +29,18 @@ object DesiCareerSuite {
         if (dept.isNotBlank() && psJob.isNotBlank()) return "$psJob ($dept)"
         val comp = save.getString("company", "") ?: ""
         if (comp.isNotBlank() && psJob.isNotBlank()) return "$psJob @ $comp"
+        if (DesiUnderworldJobs.hasIllegalJob(save)) {
+            return "🕶️ ${DesiUnderworldJobs.getRankTitle(save)}"
+        }
         val legacy = save.getString("jobTitle", "") ?: ""
         if (legacy.isNotBlank()) return legacy
         return "Unemployed / Seeking Role"
     }
 
     fun getPrimaryMonthlySalary(save: SharedPreferences): Int {
+        if (DesiJobsDirectory.hasActiveJob(save)) {
+            return DesiJobsDirectory.getActiveMonthlySalary(save)
+        }
         val empSal = save.getInt("employment_salary", 0)
         if (empSal > 0) return empSal
         val sal = save.getInt("salary", 0)
@@ -39,7 +48,14 @@ object DesiCareerSuite {
         return save.getInt("monthlySalary", 0)
     }
 
+    fun clearAllRegularJobsForSwitch(save: SharedPreferences) {
+        clearConflictingJobs(save, "DIRECTORY")
+    }
+
     private fun clearConflictingJobs(save: SharedPreferences, keep: String) {
+        if (keep != "DIRECTORY") {
+            DesiJobsDirectory.clearActiveDirectoryJob(save)
+        }
         val ed = save.edit()
         if (keep != "PUBLIC") ed.putString("department", "")
         if (keep != "PRIVATE") ed.putString("company", "")
@@ -65,8 +81,16 @@ object DesiCareerSuite {
             },
             statsProvider = {
                 val monthly = getPrimaryMonthlySalary(save)
-                val perf = maxOf(save.getInt("employment_performance", 0), save.getInt("performance", 0))
-                val exp = maxOf(save.getInt("employment_experience", 0), save.getInt("experience", 0))
+                val perf = maxOf(
+                    if (DesiJobsDirectory.hasActiveJob(save)) DesiJobsDirectory.getPerformance(save) else 0,
+                    save.getInt("employment_performance", 0),
+                    save.getInt("performance", 0)
+                )
+                val exp = maxOf(
+                    DesiJobsDirectory.getTenureYears(save),
+                    save.getInt("employment_experience", 0),
+                    save.getInt("experience", 0)
+                )
                 listOf(
                     DesiLiveStatPill("💰 Monthly", if (monthly > 0) DesiLifeProfile.formatInr(monthly.toLong()) else "₹0", DesiTheme.GOLD),
                     DesiLiveStatPill("📈 Perf.", "$perf%", if (perf >= 70) DesiTheme.STAT_HAPPY else DesiTheme.STAT_SMARTS),
@@ -75,6 +99,30 @@ object DesiCareerSuite {
             },
             actionsProvider = {
                 listOf(
+                    DesiLiveHubAction(
+                        "🌐",
+                        "100+ Legal Careers & Workplace Command",
+                        DesiJobsDirectory.getDirectorySummary(save)
+                    ) {
+                        DesiJobsDirectory.openAllJobsDirectoryHub(activity, engine, onShellSync)
+                        "🌐 Opening 100+ Legal Careers Directory..."
+                    },
+                    DesiLiveHubAction(
+                        "⚡",
+                        "Part-Time & Freelance Gigs (Age 15+)",
+                        "12 flexible Indian gigs: Swiggy/Zomato, Coding, Editing, Tuition & more"
+                    ) {
+                        DesiJobsDirectory.openPartTimeAndFreelanceHub(activity, engine, onShellSync)
+                        "⚡ Opening Part-Time & Freelance Gig Board..."
+                    },
+                    DesiLiveHubAction(
+                        "🕶️",
+                        "12 Underground & Illegal Careers",
+                        DesiUnderworldJobs.getSummary(save)
+                    ) {
+                        DesiUnderworldJobs.openUnderworldJobsHub(activity, engine, onShellSync)
+                        "🕶️ Entering Underground Careers Network..."
+                    },
                     DesiLiveHubAction(
                         "🏛️",
                         "Karnataka & Central Govt Service",

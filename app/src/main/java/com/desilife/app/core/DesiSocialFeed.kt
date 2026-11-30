@@ -221,6 +221,17 @@ object DesiSocialFeed {
             )
         }
 
+        if (DesiJobsDirectory.hasActiveJob(engine.save) && DesiJobsDirectory.getActiveJobTier(engine.save) >= 3) {
+            posts.add(
+                FeedPost(
+                    "career_pro", "@LinkedInBharat", "💼",
+                    "Inspiring journey! @$handleName climbed to ${DesiJobsDirectory.getActiveJobTitle(engine.save)} in ${DesiJobsDirectory.getActiveSectorName(engine.save)} with ${DesiJobsDirectory.getPerformance(engine.save)}% rating!",
+                    Random.nextInt(4500, 52000),
+                    "📝 Share Career Tips Thread (+Smarts)"
+                )
+            )
+        }
+
         if (DesiPodcastEmpire.hasPodcast(engine.save)) {
             posts.add(
                 FeedPost(

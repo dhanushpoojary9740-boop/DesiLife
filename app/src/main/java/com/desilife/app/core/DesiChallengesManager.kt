@@ -241,6 +241,30 @@ object DesiChallengesManager {
                 StepCheck("Launch Your Own Indian Couture Label") { DesiFashionRunway.hasCoutureLabel(it.save) },
                 StepCheck("Reach Global Couture Supermodel (Tier 5)") { DesiFashionRunway.getTier(it.save) >= 5 }
             )
+        ),
+        DesiChallenge(
+            id = "career_executive_legend",
+            trophyEmoji = "💼",
+            title = "The Master of Professions Challenge",
+            rewardCash = 10_00_000,
+            steps = listOf(
+                StepCheck("Complete 3+ Part-Time / Freelance Gigs") { DesiJobsDirectory.getTotalGigsDone(it.save) >= 3 },
+                StepCheck("Hold a Career from the 100+ Legal Directory") { DesiJobsDirectory.getJobsHeldCount(it.save) >= 1 },
+                StepCheck("Reach Pinnacle Tier 5 in Any Legal Career") { DesiJobsDirectory.getHighestTierReached(it.save) >= 5 },
+                StepCheck("Earn a Lifetime Retirement Pension") { it.save.getInt("kt_dir_pension_yr", 0) > 0 }
+            )
+        ),
+        DesiChallenge(
+            id = "shadow_underworld_kingpin",
+            trophyEmoji = "🕶️",
+            title = "The Shadow Underworld Kingpin Challenge",
+            rewardCash = 12_00_000,
+            steps = listOf(
+                StepCheck("Enter Any of the 12 Underground Careers") { DesiUnderworldJobs.hasIllegalJob(it.save) },
+                StepCheck("Recruit a Full 5/5 Underground Crew") { DesiUnderworldJobs.getCrewCount(it.save) >= 5 },
+                StepCheck("Reach Rank 4 (Shadow Kingpin)") { DesiUnderworldJobs.getRank(it.save) >= 4 },
+                StepCheck("Accumulate ₹1 Crore+ Underground Earnings") { DesiUnderworldJobs.getLifetimeBlackEarnings(it.save) >= 1_00_00_000L }
+            )
         )
     )
 
