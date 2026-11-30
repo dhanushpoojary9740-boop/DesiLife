@@ -29,6 +29,9 @@ import com.desilife.app.core.DesiSocialCircle
 import com.desilife.app.core.DesiFighterMode
 import com.desilife.app.core.DesiFilmProductionStudio
 import com.desilife.app.core.DesiWildlifeSanctuary
+import com.desilife.app.core.DesiCyberOps
+import com.desilife.app.core.DesiMusicProducer
+import com.desilife.app.core.DesiOutdoorsHub
 import com.desilife.app.core.DesiYogaAshram
 import com.desilife.app.core.DesiSpaceAgency
 import com.desilife.app.core.DesiSpyAgency
@@ -474,7 +477,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v10.0 • DIRECTOR, SAFARI, ASHRAM & 46K+ SCENARIOS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v10.5 • MUSIC LABEL, TREKS, CYBER & 58K+ SCENARIOS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1286,6 +1289,12 @@ class DesiShellController(private val activity: Activity) {
             }
         }
         if (engine.age >= 15) {
+            addShortcut("🎧 Music") {
+                DesiMusicProducer.openMusicStudioHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            addShortcut("💻 Cyber") {
+                DesiCyberOps.openCyberGridHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
             addShortcut("🎙️ Podcast") {
                 if (DesiWorldSync.guardFreeCitizen(activity, engine, "Desi Podcast Studio")) DesiPodcastEmpire.openPodcastStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
@@ -1340,6 +1349,11 @@ class DesiShellController(private val activity: Activity) {
         }
         addShortcut("🪷 Charity") {
             DesiPhilanthropyTrust.openPhilanthropyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+        }
+        if (engine.age >= 10) {
+            addShortcut("🏔️ Treks") {
+                DesiOutdoorsHub.openOutdoorsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
         }
         addShortcut("🔮 Kundali") {
             DesiAstrologyHub.openAstrologyStudio(activity, engine) { refreshShellUI(rebuildTab = true) }
@@ -1775,6 +1789,11 @@ class DesiShellController(private val activity: Activity) {
                         accentColor = DesiTheme.STAT_SMARTS
                     ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "DesiGram & X Live Feed")) DesiSocialFeed.openLiveSocialFeed(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
+                        "🎧", "Music Producer", DesiMusicProducer.getSummary(save),
+                        badge = if (DesiMusicProducer.getPlatinumPlaques(save) > 0) "💿 PLATINUM" else "BEATS",
+                        accentColor = DesiTheme.STAT_LOOKS
+                    ) { DesiMusicProducer.openMusicStudioHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
                         "🎙️", "Podcast Network", DesiPodcastEmpire.getSummary(save),
                         badge = "₹50L DEAL",
                         accentColor = DesiTheme.SAFFRON
@@ -2114,8 +2133,8 @@ class DesiShellController(private val activity: Activity) {
             subline = "${engine.getEconomyPhase().emoji} ${engine.getEconomyPhase().title} • ${engine.getSeason().emoji} ${engine.getSeason().label} • 24K Gold ₹${DesiEconomyNewsEngine.getGoldPricePer10g(save)}/10g",
             kpis = listOf(
                 DesiLiveStatPill("💳 CIBIL", "$cibil", if (cibil >= 740) DesiTheme.STAT_HAPPY else DesiTheme.GOLD),
-                DesiLiveStatPill("🏆 Goals", "${DesiRealismManager.getCompletedGoalCount(engine)}/19", DesiTheme.GOLD),
-                DesiLiveStatPill("🏅 Trophies", "$chTrophies/13", DesiTheme.STAT_SMARTS)
+                DesiLiveStatPill("🏆 Goals", "${DesiRealismManager.getCompletedGoalCount(engine)}/22", DesiTheme.GOLD),
+                DesiLiveStatPill("🏅 Trophies", "$chTrophies/16", DesiTheme.STAT_SMARTS)
             ),
             ctaLabel = "📊  VIEW NET WORTH GRAPH & BALANCE SHEET"
         ) {
@@ -2233,15 +2252,20 @@ class DesiShellController(private val activity: Activity) {
                         accentColor = DesiTheme.STAT_LOOKS
                     ) { DesiAstrologyHub.openAstrologyStudio(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
-                        "🏅", "Challenges", "Permanent BitLife-style Indian trophies ($chTrophies/13)",
-                        badge = if (chClaim > 0) "🎁 CLAIM" else "$chTrophies/13",
+                        "🏅", "Challenges", "Permanent BitLife-style Indian trophies ($chTrophies/16)",
+                        badge = if (chClaim > 0) "🎁 CLAIM" else "$chTrophies/16",
                         accentColor = DesiTheme.SAFFRON
                     ) { DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
-                        "🏆", "Bucket List", "${DesiRealismManager.getCompletedGoalCount(engine)}/19 life milestones unlocked",
+                        "🏆", "Bucket List", "${DesiRealismManager.getCompletedGoalCount(engine)}/22 life milestones unlocked",
                         badge = if (unclaimedGoals > 0) "🎁 $unclaimedGoals" else "GOALS",
                         accentColor = DesiTheme.STAT_HAPPY
                     ) { DesiRealismManager.openBucketListHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🏔️", "Treks & Fishing", DesiOutdoorsHub.getSummary(save),
+                        badge = "${DesiOutdoorsHub.getSummitsCount(save)}/6 PEAKS",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) { DesiOutdoorsHub.openOutdoorsHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🗺️", "Travel Passport", "Goa, Ladakh, Varanasi, Maldives & Europe",
                         badge = "${DesiTravelAndFestivals.getStampCount(engine)}/8",
@@ -2326,6 +2350,11 @@ class DesiShellController(private val activity: Activity) {
                         badge = "ESCAPE",
                         accentColor = DesiTheme.SAFFRON
                     ) { DesiPrisonArena.openCentralJailHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "💻", "Cyber Grid", DesiCyberOps.getSummary(save),
+                        badge = "60FPS HACK",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiCyberOps.openCyberGridHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🔐", "Vault Lockpick", "60fps rotating ring heist — crack 3 pins!",
                         badge = "HEIST",
@@ -2880,6 +2909,8 @@ class DesiShellController(private val activity: Activity) {
         val filmStudioVal = engine.getFilmStudioValuationInr()
         val wildReserveVal = engine.getWildlifeReserveValuationInr()
         val ashramVal = engine.getYogaAshramValuationInr()
+        val musicLabelVal = engine.getMusicLabelValuationInr()
+        val outdoorVal = engine.getOutdoorGearValuationInr()
         val personal = engine.save.getInt("houseValue", 0).coerceAtLeast(0).toLong() +
             engine.save.getInt("vehicleValue", 0).coerceAtLeast(0).toLong()
 
@@ -2888,7 +2919,7 @@ class DesiShellController(private val activity: Activity) {
             engine.save.getInt("business_loan", 0).coerceAtLeast(0).toLong() +
             loanPrefs.getLong("outstanding", 0L).coerceAtLeast(0L)
 
-        val totalAssets = cash + bank + vaultDeps + inv + dematVal + landlordVal + props + biz + franchiseVal + filmStudioVal + wildReserveVal + ashramVal + bullion + startupEq + luxuryVal + museumVal + personal
+        val totalAssets = cash + bank + vaultDeps + inv + dematVal + landlordVal + props + biz + franchiseVal + filmStudioVal + wildReserveVal + ashramVal + musicLabelVal + outdoorVal + bullion + startupEq + luxuryVal + museumVal + personal
         val totalDebt = debt + vaultLoan
         val netWorth = DesiWorldSync.computeTrueTotalNetWorth(activity, engine.save, engine.money)
         val inr = NumberFormat.getCurrencyInstance(Locale("en", "IN"))
@@ -2910,6 +2941,8 @@ class DesiShellController(private val activity: Activity) {
             append("• Film Production Studio: ${inr.format(filmStudioVal)}\n")
             append("• Wildlife Safari Reserve: ${inr.format(wildReserveVal)}\n")
             append("• Yoga Ashram Trust: ${inr.format(ashramVal)}\n")
+            append("• Record Label & Music Catalogue: ${inr.format(musicLabelVal)}\n")
+            append("• Overland Caravan & Outdoor Gear: ${inr.format(outdoorVal)}\n")
             append("• Legacy Businesses: ${inr.format(biz)}\n")
             append("• House & Vehicles: ${inr.format(personal)}\n")
             append("Total Assets: ${inr.format(totalAssets)}\n\n")
