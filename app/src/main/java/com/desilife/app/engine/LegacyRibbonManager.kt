@@ -12,6 +12,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Toast
 import com.desilife.app.core.DesiFighterMode
+import com.desilife.app.core.DesiFilmProductionStudio
+import com.desilife.app.core.DesiWildlifeSanctuary
+import com.desilife.app.core.DesiYogaAshram
 import com.desilife.app.core.DesiPhilanthropyTrust
 import com.desilife.app.core.DesiSpaceAgency
 import com.desilife.app.core.DesiSpyAgency
@@ -176,6 +179,10 @@ object LegacyRibbonManager {
         val startupValL = DesiStartupTank.getValuationLakhs(save)
         val cinemaTier = save.getInt("kt_cinema_tier", 0)
         val cinemaBoCr = save.getLong("kt_cinema_total_bo_cr", 0L)
+        val prodAwards = DesiFilmProductionStudio.getNationalAwards(save)
+        val prodBoCr = DesiFilmProductionStudio.getTotalBoxOfficeCr(save)
+        val wildSpecies = DesiWildlifeSanctuary.getSpeciesCount(save)
+        val ashramDisciples = DesiYogaAshram.getDisciples(save)
         val cricketLv = save.getInt("kt_pro_cricket_lv", 0)
         val esportsTier = save.getInt("kt_esports_tier", 0)
         val donated = DesiPhilanthropyTrust.getTotalDonatedInr(save)
@@ -195,6 +202,9 @@ object LegacyRibbonManager {
             startupValL >= 10_000L || (bizCount >= 2 && peak >= 10_00_00_000L) -> "🦄 Unicorn Founder" to "Built a ₹100 Cr+ Indian startup empire."
             mafiaRank >= 4 -> "♛ Underworld Don" to "Ruled the coastal syndicate from the shadows."
             cricketLv >= 3 -> "🏏 Cricket Legend" to "Dazzled stadiums from IPL Mega Auctions to Team India."
+            prodAwards >= 1 || prodBoCr >= 200L -> "🎬 Master Auteur" to "Directed timeless Indian cinema & conquered global OTT charts."
+            wildSpecies >= 5 -> "🐅 Wildlife Guardian" to "Safeguarded India's endangered tigers, elephants & forests."
+            ashramDisciples >= 10_000L -> "✨ Himalayan Mystic" to "Inspired thousands worldwide through yoga, pranayama & Ayurveda."
             cinemaTier >= 3 || cinemaBoCr >= 250L -> "🎬 Pan-India Superstar" to "Commanded the Indian box office with iconic blockbusters."
             esportsTier >= 3 -> "🎮 Esports Champion" to "Conquered national & global gaming LAN arenas."
             electionWins >= 2 || polLevel >= 3 -> "🏛️ Kingmaker" to "Shaped Indian governance across multiple election wins."
