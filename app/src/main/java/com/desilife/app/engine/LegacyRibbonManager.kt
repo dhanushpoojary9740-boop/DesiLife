@@ -18,6 +18,9 @@ import com.desilife.app.core.DesiArmedForces
 import com.desilife.app.core.DesiCyberOps
 import com.desilife.app.core.DesiFashionRunway
 import com.desilife.app.core.DesiJobsDirectory
+import com.desilife.app.core.DesiCivicMovements
+import com.desilife.app.core.DesiMysticAcademy
+import com.desilife.app.core.DesiProSportsLeagues
 import com.desilife.app.core.DesiUnderworldJobs
 import com.desilife.app.core.DesiMusicProducer
 import com.desilife.app.core.DesiOutdoorsHub
@@ -199,6 +202,9 @@ object LegacyRibbonManager {
         val maxCareerTier = DesiJobsDirectory.getHighestTierReached(save)
         val uwEarnings = DesiUnderworldJobs.getLifetimeBlackEarnings(save)
         val uwRank = if (DesiUnderworldJobs.hasIllegalJob(save)) DesiUnderworldJobs.getRank(save) else 0
+        val mysticRank = DesiMysticAcademy.getRank(save)
+        val leagueCups = DesiProSportsLeagues.getTrophies(save)
+        val civicReforms = DesiCivicMovements.getReformsPassed(save)
         val cricketLv = save.getInt("kt_pro_cricket_lv", 0)
         val esportsTier = save.getInt("kt_esports_tier", 0)
         val donated = DesiPhilanthropyTrust.getTotalDonatedInr(save)
@@ -227,6 +233,9 @@ object LegacyRibbonManager {
             modTier >= 5 -> "👑 Global Supermodel" to "Conquered Lakmé Fashion Week, Vogue covers & Paris couture runways."
             uwRank >= 4 || uwEarnings >= 2_50_00_000L -> "🕶️ Shadow Kingpin" to "Controlled India's underground networks from the dark alleys to the ports."
             maxCareerTier >= 5 && crimeCount == 0 -> "💼 Career Legend" to "Climbed all 5 tiers to the pinnacle of your chosen profession."
+            mysticRank >= 5 -> "🔮 Himalayan Arch-Mystic" to "Mastered ancient Siddha Rasayanas, Mantra Duels & astral wisdom."
+            leagueCups >= 2 -> "🏅 Multi-Sport Champion" to "Lifted national franchise trophies across Indian sports arenas."
+            civicReforms >= 2 -> "🇮🇳 People's Reformer" to "Led grassroots citizen movements that reshaped India."
             cyberTotal >= 4 -> "💻 Cyber Ghost" to "Mastered India's digital frontier from zero-day bounties to firewalls."
             cinemaTier >= 3 || cinemaBoCr >= 250L -> "🎬 Pan-India Superstar" to "Commanded the Indian box office with iconic blockbusters."
             esportsTier >= 3 -> "🎮 Esports Champion" to "Conquered national & global gaming LAN arenas."
