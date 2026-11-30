@@ -17,6 +17,8 @@ import com.desilife.app.core.DesiWildlifeSanctuary
 import com.desilife.app.core.DesiArmedForces
 import com.desilife.app.core.DesiCyberOps
 import com.desilife.app.core.DesiFashionRunway
+import com.desilife.app.core.DesiJobsDirectory
+import com.desilife.app.core.DesiUnderworldJobs
 import com.desilife.app.core.DesiMusicProducer
 import com.desilife.app.core.DesiOutdoorsHub
 import com.desilife.app.core.DesiYogaAshram
@@ -194,6 +196,9 @@ object LegacyRibbonManager {
         val defRank = DesiArmedForces.getRank(save)
         val hasPvc = DesiArmedForces.hasParamVirChakra(save)
         val modTier = DesiFashionRunway.getTier(save)
+        val maxCareerTier = DesiJobsDirectory.getHighestTierReached(save)
+        val uwEarnings = DesiUnderworldJobs.getLifetimeBlackEarnings(save)
+        val uwRank = if (DesiUnderworldJobs.hasIllegalJob(save)) DesiUnderworldJobs.getRank(save) else 0
         val cricketLv = save.getInt("kt_pro_cricket_lv", 0)
         val esportsTier = save.getInt("kt_esports_tier", 0)
         val donated = DesiPhilanthropyTrust.getTotalDonatedInr(save)
@@ -220,6 +225,8 @@ object LegacyRibbonManager {
             summits >= 5 -> "🏔️ Himalayan Explorer" to "Conquered India's fiercest mountain peaks & wild trails."
             hasPvc || defRank >= 5 -> "🎖️ Param Vir Legend" to "Served India's Armed Forces with supreme courage and command."
             modTier >= 5 -> "👑 Global Supermodel" to "Conquered Lakmé Fashion Week, Vogue covers & Paris couture runways."
+            uwRank >= 4 || uwEarnings >= 2_50_00_000L -> "🕶️ Shadow Kingpin" to "Controlled India's underground networks from the dark alleys to the ports."
+            maxCareerTier >= 5 && crimeCount == 0 -> "💼 Career Legend" to "Climbed all 5 tiers to the pinnacle of your chosen profession."
             cyberTotal >= 4 -> "💻 Cyber Ghost" to "Mastered India's digital frontier from zero-day bounties to firewalls."
             cinemaTier >= 3 || cinemaBoCr >= 250L -> "🎬 Pan-India Superstar" to "Commanded the Indian box office with iconic blockbusters."
             esportsTier >= 3 -> "🎮 Esports Champion" to "Conquered national & global gaming LAN arenas."
