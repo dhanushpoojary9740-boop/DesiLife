@@ -26,7 +26,10 @@ import com.desilife.app.core.DesiArmedForces
 import com.desilife.app.core.DesiAstrologyHub
 import com.desilife.app.core.DesiFashionRunway
 import com.desilife.app.core.DesiGodMode
+import com.desilife.app.core.DesiCivicMovements
 import com.desilife.app.core.DesiJobsDirectory
+import com.desilife.app.core.DesiMysticAcademy
+import com.desilife.app.core.DesiProSportsLeagues
 import com.desilife.app.core.DesiUnderworldJobs
 import com.desilife.app.core.DesiBankingVault
 import com.desilife.app.core.DesiEsportsArena
@@ -482,7 +485,7 @@ class DesiShellController(private val activity: Activity) {
         ).apply { setMargins(0, 0, 0, DesiTheme.dp(activity, 20)) })
         LiveAnimations.staggerSlideIn(ribbonsBtn, 4)
 
-        content.addView(DesiTheme.label(activity, "DESILIFE v11.5 • 120+ LEGAL & ILLEGAL JOBS + 96K+ SCENARIOS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
+        content.addView(DesiTheme.label(activity, "DESILIFE v12.0 • MYSTIC GUILD, PRO LEAGUES & 118K+ SCENARIOS", 11f, DesiTheme.TEXT_SECONDARY, bold = true, gravity = Gravity.CENTER))
 
         val scroll = ScrollView(activity).apply {
             isFillViewport = true
@@ -1327,7 +1330,18 @@ class DesiShellController(private val activity: Activity) {
                 DesiArmedForces.openDefenceAcademyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
         }
+        if (engine.age >= 15) {
+            addShortcut("🏅 Leagues") {
+                DesiProSportsLeagues.openProSportsHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+        }
         if (engine.age >= 16) {
+            addShortcut("🔮 Mystic") {
+                DesiMysticAcademy.openMysticAcademyHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
+            addShortcut("🇮🇳 Civic") {
+                DesiCivicMovements.openCivicMovementHub(activity, engine) { refreshShellUI(rebuildTab = true) }
+            }
             addShortcut("👑 Runway") {
                 DesiFashionRunway.openFashionRunwayHub(activity, engine) { refreshShellUI(rebuildTab = true) }
             }
@@ -1820,6 +1834,11 @@ class DesiShellController(private val activity: Activity) {
                         accentColor = DesiTheme.GOLD
                     ) { if (DesiWorldSync.guardFreeCitizen(activity, engine, "Pro Cricket & IPL")) DesiCricketCareer.openProCricketHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
+                        "🏅", "Pro Leagues", DesiProSportsLeagues.getSummary(save),
+                        badge = "PKL/ISL/CHESS",
+                        accentColor = DesiTheme.STAT_HAPPY
+                    ) { DesiProSportsLeagues.openProSportsHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
                         "🎥", "Cinema & OTT", DesiCinemaStudio.getSummary(engine),
                         badge = "ACTING",
                         accentColor = DesiTheme.STAT_LOOKS
@@ -2236,8 +2255,8 @@ class DesiShellController(private val activity: Activity) {
             subline = "${engine.getEconomyPhase().emoji} ${engine.getEconomyPhase().title} • ${engine.getSeason().emoji} ${engine.getSeason().label} • 24K Gold ₹${DesiEconomyNewsEngine.getGoldPricePer10g(save)}/10g",
             kpis = listOf(
                 DesiLiveStatPill("💳 CIBIL", "$cibil", if (cibil >= 740) DesiTheme.STAT_HAPPY else DesiTheme.GOLD),
-                DesiLiveStatPill("🏆 Goals", "${DesiRealismManager.getCompletedGoalCount(engine)}/26", DesiTheme.GOLD),
-                DesiLiveStatPill("🏅 Trophies", "$chTrophies/20", DesiTheme.STAT_SMARTS)
+                DesiLiveStatPill("🏆 Goals", "${DesiRealismManager.getCompletedGoalCount(engine)}/29", DesiTheme.GOLD),
+                DesiLiveStatPill("🏅 Trophies", "$chTrophies/23", DesiTheme.STAT_SMARTS)
             ),
             ctaLabel = "📊  VIEW NET WORTH GRAPH & BALANCE SHEET"
         ) {
@@ -2355,12 +2374,12 @@ class DesiShellController(private val activity: Activity) {
                         accentColor = DesiTheme.STAT_LOOKS
                     ) { DesiAstrologyHub.openAstrologyStudio(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
-                        "🏅", "Challenges", "Permanent BitLife-style Indian trophies ($chTrophies/20)",
-                        badge = if (chClaim > 0) "🎁 CLAIM" else "$chTrophies/20",
+                        "🏅", "Challenges", "Permanent BitLife-style Indian trophies ($chTrophies/23)",
+                        badge = if (chClaim > 0) "🎁 CLAIM" else "$chTrophies/23",
                         accentColor = DesiTheme.SAFFRON
                     ) { DesiChallengesManager.openChallengesHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
-                        "🏆", "Bucket List", "${DesiRealismManager.getCompletedGoalCount(engine)}/26 life milestones unlocked",
+                        "🏆", "Bucket List", "${DesiRealismManager.getCompletedGoalCount(engine)}/29 life milestones unlocked",
                         badge = if (unclaimedGoals > 0) "🎁 $unclaimedGoals" else "GOALS",
                         accentColor = DesiTheme.STAT_HAPPY
                     ) { DesiRealismManager.openBucketListHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
@@ -2426,6 +2445,16 @@ class DesiShellController(private val activity: Activity) {
                         badge = "MYSTIC",
                         accentColor = DesiTheme.SAFFRON
                     ) { DesiYogaAshram.openAshramHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🔮", "Mystic Guild", DesiMysticAcademy.getSummary(save),
+                        badge = "60FPS DUEL",
+                        accentColor = DesiTheme.STAT_LOOKS
+                    ) { DesiMysticAcademy.openMysticAcademyHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
+                    BentoTileSpec(
+                        "🇮🇳", "Civic Movement", DesiCivicMovements.getSummary(save),
+                        badge = "REFORMS",
+                        accentColor = DesiTheme.STAT_SMARTS
+                    ) { DesiCivicMovements.openCivicMovementHub(activity, engine) { refreshShellUI(rebuildTab = true) } },
                     BentoTileSpec(
                         "🪷", "Charity Trust", DesiPhilanthropyTrust.getSummary(save),
                         badge = "KARMA ${engine.getKarma()}%",
