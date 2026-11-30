@@ -27,6 +27,9 @@ enum class PlayerLifeRole(val badge: String) {
     SYNDICATE("♛ SHADOW SYNDICATE"),
     FAMILY_LIFE("💍 FAMILY & HOME"),
     SENIOR("🪷 GOLDEN YEARS"),
+    FILM_DIRECTOR("🎬 DIRECTOR'S CHAIR"),
+    WILDLIFE_WARDEN("🐅 WILDLIFE SANCTUARY"),
+    YOGA_GURU("✨ HIMALAYAN ASHRAM"),
     UNEMPLOYED_SEEKER("🔍 JOB HUNT & HUSTLE"),
     EVERYDAY_INDIA("🇮🇳 EVERYDAY BHARAT")
 }
@@ -41,7 +44,7 @@ object DesiProceduralScenarios {
     /**
      * Exact mathematically computed combinatorial scenario space across all 22 role generators.
      */
-    const val TOTAL_SCENARIO_COMBINATIONS: Int = 32_500
+    const val TOTAL_SCENARIO_COMBINATIONS: Int = 46_800
 
     private fun cityShort(engine: DesiEngine): String =
         engine.city.substringBefore(",").ifBlank { "India" }
@@ -75,6 +78,9 @@ object DesiProceduralScenarios {
             PlayerLifeRole.SYNDICATE -> genSyndicate(engine)
             PlayerLifeRole.FAMILY_LIFE -> genFamilyLife(engine)
             PlayerLifeRole.SENIOR -> genSenior(engine)
+            PlayerLifeRole.FILM_DIRECTOR -> genFilmDirector(engine)
+            PlayerLifeRole.WILDLIFE_WARDEN -> genWildlifeWarden(engine)
+            PlayerLifeRole.YOGA_GURU -> genYogaGuru(engine)
             PlayerLifeRole.UNEMPLOYED_SEEKER -> genUnemployedSeeker(engine)
             PlayerLifeRole.EVERYDAY_INDIA -> genEverydayIndia(engine)
         }
@@ -1280,6 +1286,228 @@ object DesiProceduralScenarios {
                             e.applyDelta(stressDelta = -10, happinessDelta = 6, healthDelta = 3,
                                 logText = "🧘 Stayed calm and focused during a career transition.")
                             "Peace of mind beats panic! Stress -10, Health +3."
+                        }
+                    )
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 24. FILM PRODUCER & DIRECTOR STUDIO (NUMEROUS PROCEDURAL SCENARIOS)
+    // =========================================================================
+    private fun genFilmDirector(engine: DesiEngine): GeneratedScenario {
+        val banner = DesiFilmProductionStudio.getBannerName(engine.save).ifBlank { "your banner" }
+        val (lIdx, loc) = pickTwist(DesiScenarioBanks.DIRECTOR_LOCATIONS)
+        val (cIdx, crisis) = pickTwist(DesiScenarioBanks.DIRECTOR_SET_CRISES)
+        val (dIdx, deal) = pickTwist(DesiScenarioBanks.DIRECTOR_DEALS)
+
+        return if (Random.nextBoolean()) {
+            GeneratedScenario(
+                "dir_0_${lIdx}_${cIdx}",
+                InteractiveScenario(
+                    badge = "🎬 DIRECTOR'S CUT ($banner)",
+                    title = "Set Crisis at $loc",
+                    prompt = "While shooting your next feature at $loc under $banner, production stalls due to $crisis!",
+                    choices = listOf(
+                        ScenarioChoice("Take command with a bold creative pivot on the spot!", "🎥") { e ->
+                            val nr = (DesiFilmProductionStudio.getDirectorRep(e.save) + 8).coerceAtMost(100)
+                            e.save.edit().putInt("kt_prod_rep", nr).apply()
+                            e.applyDelta(fameDelta = 6, intelDelta = 3, happinessDelta = 8, stressDelta = 5,
+                                logText = "🎬 Turned $crisis at $loc into an iconic cinema moment (Director Rep: $nr%)!", celebrate = "MASTER AUTEUR!")
+                            "Cast & crew applauded your vision! Director Rep $nr%, Fame +6."
+                        },
+                        ScenarioChoice("Approve ₹1,50,000 extra contingency budget to fix it right", "💰") { e ->
+                            val cost = minOf(e.money, 1_50_000)
+                            val nr = (DesiFilmProductionStudio.getDirectorRep(e.save) + 6).coerceAtMost(100)
+                            e.save.edit().putInt("kt_prod_rep", nr).apply()
+                            e.applyDelta(cashDelta = -cost, karmaDelta = 6, stressDelta = -5,
+                                logText = "💰 Backed your crew at $loc with clean production funding (Rep: $nr%).")
+                            "Zero compromise on frame quality! Director Rep $nr%."
+                        },
+                        ScenarioChoice("Calmly negotiate with the cast & union over hot chai", "☕") { e ->
+                            e.applyDelta(karmaDelta = 8, stressDelta = -8, happinessDelta = 6,
+                                logText = "☕ Resolved $crisis peacefully on set at $loc.")
+                            "Everyone walked back to camera smiling! Karma +8, Stress -8."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "dir_1_${dIdx}_${lIdx}",
+                InteractiveScenario(
+                    badge = "🔥 BOX OFFICE & OTT DEAL",
+                    title = "Studio Breakthrough for $banner",
+                    prompt = "Industry buzz is exploding around $banner! You just received news of $deal!",
+                    choices = listOf(
+                        ScenarioChoice("Close the deal & lock a massive producer advance!", "💎") { e ->
+                            val advance = Random.nextInt(3_00_000, 18_00_000)
+                            val nr = (DesiFilmProductionStudio.getDirectorRep(e.save) + 7).coerceAtMost(100)
+                            e.save.edit().putInt("kt_prod_rep", nr).apply()
+                            e.applyDelta(cashDelta = advance, fameDelta = 8, happinessDelta = 11,
+                                logText = "💎 Closed a blockbuster studio deal for $banner (+${DesiLifeProfile.formatInr(advance.toLong())})!", celebrate = "MEGA OTT DEAL!")
+                            "Trade analysts called it deal of the year! +${DesiLifeProfile.formatInr(advance.toLong())}, Rep $nr%."
+                        },
+                        ScenarioChoice("Use the buzz to launch a grand trailer event at $loc", "🌟") { e ->
+                            e.applyDelta(fameDelta = 11, happinessDelta = 9, looksDelta = 3,
+                                logText = "🌟 Hosted a roaring trailer launch at $loc — trended #1 across India!")
+                            "10M views in 4 hours! Fame +11."
+                        },
+                        ScenarioChoice("Share profit bonuses with your assistant directors & crew", "🤝") { e ->
+                            val bonus = minOf(e.money, 75_000)
+                            e.applyDelta(cashDelta = -bonus, karmaDelta = 14, fameDelta = 5, happinessDelta = 10,
+                                logText = "🤝 Shared pre-release bonuses with your hardworking film crew!")
+                            "Your banner became India's most loved workplace! Karma +14."
+                        }
+                    )
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 25. INDIAN WILDLIFE SANCTUARY & SAFARI RESERVE (NUMEROUS SCENARIOS)
+    // =========================================================================
+    private fun genWildlifeWarden(engine: DesiEngine): GeneratedScenario {
+        val reserve = DesiWildlifeSanctuary.getReserveName(engine.save).ifBlank { "your reserve" }
+        val (zIdx, zone) = pickTwist(DesiScenarioBanks.WILDLIFE_ZONES)
+        val (cIdx, crisis) = pickTwist(DesiScenarioBanks.WILDLIFE_CRISES)
+        val (wIdx, wonder) = pickTwist(DesiScenarioBanks.WILDLIFE_WONDERS)
+
+        return if (Random.nextBoolean()) {
+            GeneratedScenario(
+                "wld_0_${zIdx}_${cIdx}",
+                InteractiveScenario(
+                    badge = "🐅 SANCTUARY ALERT ($reserve)",
+                    title = "Forest Dispatch at $zone",
+                    prompt = "Your forest ranger radios urgently from $zone inside $reserve: $crisis!",
+                    choices = listOf(
+                        ScenarioChoice("Lead the rapid-response jeep & vet team personally!", "🚙") { e ->
+                            val ns = (DesiWildlifeSanctuary.getConservationScore(e.save) + 12).coerceAtMost(100)
+                            e.save.edit().putInt("kt_wild_score", ns).apply()
+                            e.applyDelta(karmaDelta = 14, fameDelta = 6, healthDelta = 3, happinessDelta = 10,
+                                logText = "🐅 Led the forest rescue personally during $crisis at $zone (Welfare: $ns%)!", celebrate = "FOREST HERO!")
+                            "Wildlife saved without a scratch! Karma +14, Welfare $ns%."
+                        },
+                        ScenarioChoice("Deploy ₹50,000 emergency funds for rangers & local villagers", "🌿") { e ->
+                            val cost = minOf(e.money, 50_000)
+                            val ns = (DesiWildlifeSanctuary.getConservationScore(e.save) + 10).coerceAtMost(100)
+                            e.save.edit().putInt("kt_wild_score", ns).apply()
+                            e.applyDelta(cashDelta = -cost, karmaDelta = 12, happinessDelta = 8, stressDelta = -5,
+                                logText = "🌿 Funded swift ranger relief & village support at $reserve (Welfare: $ns%).")
+                            "Locals & wildlife thriving in harmony! Karma +12, Welfare $ns%."
+                        },
+                        ScenarioChoice("Coordinate with the State Forest Department Chief Warden", "📡") { e ->
+                            e.applyDelta(intelDelta = 3, karmaDelta = 7, stressDelta = -4,
+                                logText = "📡 Coordinated seamlessly with State Forest officers during $crisis.")
+                            "Clean official support arrived fast! Karma +7, Smarts +3."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "wld_1_${wIdx}_${zIdx}",
+                InteractiveScenario(
+                    badge = "🌿 CONSERVATION GLORY",
+                    title = "Magic at $zone",
+                    prompt = "Incredible news echoes across $reserve near $zone: $wonder!",
+                    choices = listOf(
+                        ScenarioChoice("Open limited eco-friendly photography passes & collect grants!", "📸") { e ->
+                            val rev = Random.nextInt(1_20_000, 6_50_000)
+                            e.applyDelta(cashDelta = rev, fameDelta = 8, karmaDelta = 8, happinessDelta = 12,
+                                logText = "📸 Celebrated $wonder at $reserve (+${DesiLifeProfile.formatInr(rev.toLong())} eco-revenue)!", celebrate = "CONSERVATION ICON!")
+                            "Global wildlife magazines featured your reserve! +${DesiLifeProfile.formatInr(rev.toLong())}, Fame +8."
+                        },
+                        ScenarioChoice("Keep the zone strictly quiet & protected for the animals", "🪷") { e ->
+                            val ns = (DesiWildlifeSanctuary.getConservationScore(e.save) + 14).coerceAtMost(100)
+                            e.save.edit().putInt("kt_wild_score", ns).apply()
+                            e.applyDelta(karmaDelta = 16, happinessDelta = 11, stressDelta = -12,
+                                logText = "🪷 Prioritised pure wildlife serenity during $wonder (Welfare: $ns%).")
+                            "Nature rewarded your quiet guardianship! Karma +16, Welfare $ns%."
+                        },
+                        ScenarioChoice("Invite local school kids for a free nature walk", "🎒") { e ->
+                            e.applyDelta(karmaDelta = 12, fameDelta = 5, happinessDelta = 10,
+                                logText = "🎒 Inspired young wildlife protectors at $reserve!")
+                            "A whole generation fell in love with India's forests! Karma +12."
+                        }
+                    )
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 26. HIMALAYAN YOGA ASHRAM & MYSTIC MODE (NUMEROUS SCENARIOS)
+    // =========================================================================
+    private fun genYogaGuru(engine: DesiEngine): GeneratedScenario {
+        val ashram = DesiYogaAshram.getAshramName(engine.save).ifBlank { "your ashram" }
+        val (sIdx, spot) = pickTwist(DesiScenarioBanks.ASHRAM_SPOTS)
+        val (vIdx, visitor) = pickTwist(DesiScenarioBanks.ASHRAM_VISITORS)
+        val (dIdx, dilemma) = pickTwist(DesiScenarioBanks.ASHRAM_DILEMMAS)
+
+        return if (Random.nextBoolean()) {
+            GeneratedScenario(
+                "yog_0_${sIdx}_${vIdx}",
+                InteractiveScenario(
+                    badge = "✨ ASHRAM SEEKER ($ashram)",
+                    title = "Arrival at $spot",
+                    prompt = "At dawn near $spot in $ashram, $visitor arrives seeking your personal guidance!",
+                    choices = listOf(
+                        ScenarioChoice("Offer genuine silent meditation, pranayama & selfless wisdom", "🪷") { e ->
+                            val newD = DesiYogaAshram.getDisciples(e.save) + Random.nextLong(150L, 650L)
+                            val np = (DesiYogaAshram.getPurity(e.save) + 10).coerceAtMost(100)
+                            e.save.edit().putLong("kt_ashram_disciples", newD).putInt("kt_ashram_purity", np).apply()
+                            e.applyDelta(karmaDelta = 14, happinessDelta = 11, stressDelta = -14, fameDelta = 5,
+                                logText = "🪷 Guided $visitor with pure dharma at $spot (Dharma: $np%).", celebrate = "TRUE DHARMA!")
+                            "They left transformed & spread your message worldwide! Karma +14, Dharma $np%."
+                        },
+                        ScenarioChoice("Host an exclusive VIP private retreat & accept Gurudakshina", "💎") { e ->
+                            val gift = Random.nextInt(1_50_000, 8_50_000)
+                            val np = (DesiYogaAshram.getPurity(e.save) - 8).coerceAtLeast(10)
+                            e.save.edit().putInt("kt_ashram_purity", np).apply()
+                            e.applyDelta(cashDelta = gift, fameDelta = 7, happinessDelta = 8,
+                                logText = "💎 Hosted a bespoke wellness stay for $visitor (+${DesiLifeProfile.formatInr(gift.toLong())} Gurudakshina).")
+                            "Generous patronage! +${DesiLifeProfile.formatInr(gift.toLong())} (Dharma $np%)."
+                        },
+                        ScenarioChoice("Share rare Himalayan herbal tea & exchange knowledge", "🌿") { e ->
+                            e.applyDelta(intelDelta = 5, healthDelta = 6, stressDelta = -10, karmaDelta = 6,
+                                logText = "🌿 Shared ancient Ayurvedic insights with $visitor at $ashram.")
+                            "Deep wisdom exchanged! Smarts +5, Health +6."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "yog_1_${dIdx}_${sIdx}",
+                InteractiveScenario(
+                    badge = "✨ MYSTIC CROSSROADS",
+                    title = "Test of Spirit at $ashram",
+                    prompt = "Word spreads across $spot in $ashram about $dilemma!",
+                    choices = listOf(
+                        ScenarioChoice("Stand firmly by ancient simplicity & selfless service", "🙏") { e ->
+                            val np = (DesiYogaAshram.getPurity(e.save) + 12).coerceAtMost(100)
+                            val newD = DesiYogaAshram.getDisciples(e.save) + Random.nextLong(220L, 900L)
+                            e.save.edit().putInt("kt_ashram_purity", np).putLong("kt_ashram_disciples", newD).apply()
+                            e.applyDelta(karmaDelta = 15, fameDelta = 6, stressDelta = -12, happinessDelta = 10,
+                                logText = "🙏 Chose pure Dharma during $dilemma at $ashram (Dharma: $np%).")
+                            "Millions admired your authenticity! Karma +15, Dharma $np%."
+                        },
+                        ScenarioChoice("Monetise the moment boldly into global wellness expansion", "🚀") { e ->
+                            val rev = Random.nextInt(2_50_000, 12_00_000)
+                            val np = (DesiYogaAshram.getPurity(e.save) - 12).coerceAtLeast(10)
+                            e.save.edit().putInt("kt_ashram_purity", np).apply()
+                            e.applyDelta(cashDelta = rev, fameDelta = 9, karmaDelta = -5,
+                                logText = "🚀 Expanded commercial wellness revenue during $dilemma (+${DesiLifeProfile.formatInr(rev.toLong())}).")
+                            "Massive cash inflow (+${DesiLifeProfile.formatInr(rev.toLong())}), though purists raised eyebrows!"
+                        },
+                        ScenarioChoice("Lead a 1,000-person community langar & peace chant", "🪔") { e ->
+                            val cost = minOf(e.money, 25_000)
+                            e.applyDelta(cashDelta = -cost, karmaDelta = 16, happinessDelta = 12, stressDelta = -15,
+                                logText = "🪔 Dissolved all controversy with a serene community langar at $ashram.")
+                            "Pure positive energy filled the valley! Karma +16, Stress -15."
                         }
                     )
                 )

@@ -403,6 +403,15 @@ object DesiRealismManager {
         },
         BucketGoal("grandparent", "👶", "Welcome a Grandchild into the Dynasty", 1_00_000, "+₹1 Lakh & +15 Happy") {
             DesiFamilyStudio.getGrandchildrenCount(it.save) >= 1
+        },
+        BucketGoal("national_award", "🎬", "Direct a Film & Win a National Award", 2_00_000, "+₹2 Lakh & +12 Fame") {
+            DesiFilmProductionStudio.getNationalAwards(it.save) >= 1
+        },
+        BucketGoal("tiger_rescue", "🐅", "Rescue 3+ Endangered Wildlife Species", 1_75_000, "+₹1.75L & +14 Karma") {
+            DesiWildlifeSanctuary.getSpeciesCount(it.save) >= 3
+        },
+        BucketGoal("ashram_guru", "✨", "Guide 2,500+ Himalayan Ashram Seekers", 1_50_000, "+₹1.5L & +15 Karma") {
+            DesiYogaAshram.getDisciples(it.save) >= 2_500L
         }
     )
 

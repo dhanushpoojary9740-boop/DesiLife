@@ -145,6 +145,42 @@ object DesiChallengesManager {
                 StepCheck("Win 5+ Pro Bouts") { DesiFighterMode.getWins(it.save) >= 5 },
                 StepCheck("Win 2+ Championship Belts") { DesiFighterMode.getBelts(it.save) >= 2 }
             )
+        ),
+        DesiChallenge(
+            id = "master_auteur",
+            trophyEmoji = "🎬",
+            title = "The Pan-India Master Director Challenge",
+            rewardCash = 10_00_000,
+            steps = listOf(
+                StepCheck("Launch Your Own Film Production Banner") { DesiFilmProductionStudio.hasBanner(it.save) },
+                StepCheck("Direct 3+ Feature Films") { DesiFilmProductionStudio.getFilmsDirected(it.save) >= 3 },
+                StepCheck("Cross ₹100 Cr+ Total Box Office") { DesiFilmProductionStudio.getTotalBoxOfficeCr(it.save) >= 100L },
+                StepCheck("Win a National Film Award") { DesiFilmProductionStudio.getNationalAwards(it.save) >= 1 }
+            )
+        ),
+        DesiChallenge(
+            id = "tiger_guardian",
+            trophyEmoji = "🐅",
+            title = "The Tiger Guardian of Bharat Challenge",
+            rewardCash = 9_00_000,
+            steps = listOf(
+                StepCheck("Establish an Indian Wildlife Sanctuary") { DesiWildlifeSanctuary.hasReserve(it.save) },
+                StepCheck("Rescue 4+ Indian Wildlife Species") { DesiWildlifeSanctuary.getSpeciesCount(it.save) >= 4 },
+                StepCheck("Upgrade Eco-Safari & Drones to Level 3+") { DesiWildlifeSanctuary.getSafariLevel(it.save) >= 3 },
+                StepCheck("Reach 85%+ Hidden Karma") { it.getKarma() >= 85 }
+            )
+        ),
+        DesiChallenge(
+            id = "himalayan_mystic",
+            trophyEmoji = "✨",
+            title = "The Himalayan Mystic Guru Challenge",
+            rewardCash = 8_50_000,
+            steps = listOf(
+                StepCheck("Found a Yoga Ashram & Mystic Retreat") { DesiYogaAshram.hasAshram(it.save) },
+                StepCheck("Guide 5,000+ Global Seekers") { DesiYogaAshram.getDisciples(it.save) >= 5_000L },
+                StepCheck("Maintain 75%+ Spiritual Dharma") { DesiYogaAshram.getPurity(it.save) >= 75 },
+                StepCheck("Keep Stress Under 25%") { it.getStress() <= 25 }
+            )
         )
     )
 

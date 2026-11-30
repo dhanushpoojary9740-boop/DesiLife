@@ -132,6 +132,18 @@ object IndianScenarioEngine {
             activeRoles.add(PlayerLifeRole.CINEMA_STAR)
             activeRoles.add(PlayerLifeRole.CINEMA_STAR)
         }
+        if (DesiFilmProductionStudio.hasBanner(save)) {
+            activeRoles.add(PlayerLifeRole.FILM_DIRECTOR)
+            activeRoles.add(PlayerLifeRole.FILM_DIRECTOR)
+        }
+        if (DesiWildlifeSanctuary.hasReserve(save)) {
+            activeRoles.add(PlayerLifeRole.WILDLIFE_WARDEN)
+            activeRoles.add(PlayerLifeRole.WILDLIFE_WARDEN)
+        }
+        if (DesiYogaAshram.hasAshram(save)) {
+            activeRoles.add(PlayerLifeRole.YOGA_GURU)
+            activeRoles.add(PlayerLifeRole.YOGA_GURU)
+        }
         if (DesiFighterMode.hasJoined(save)) {
             activeRoles.add(PlayerLifeRole.PRO_FIGHTER)
             activeRoles.add(PlayerLifeRole.PRO_FIGHTER)

@@ -166,6 +166,12 @@ object DesiEconomyNewsEngine {
                 parts.add("🦄 UNICORN ALERT: ${DesiStartupTank.getStartupName(save).uppercase()} VALUED AT ${DesiStartupTank.formatValuation(DesiStartupTank.getValuationLakhs(save))}")
             netWorth >= 10_00_00_000L ->
                 parts.add("💎 FORBES INDIA: ${engine.playerName.uppercase()} CROSSES ${DesiLifeProfile.formatInr(netWorth)} NET WORTH!")
+            DesiFilmProductionStudio.getTotalBoxOfficeCr(save) >= 50L ->
+                parts.add("🎬 PAN-INDIA BOX OFFICE: ${DesiFilmProductionStudio.getBannerName(save).uppercase()} CROSSES ₹${DesiFilmProductionStudio.getTotalBoxOfficeCr(save)} CR GROSS!")
+            DesiWildlifeSanctuary.getSpeciesCount(save) >= 3 ->
+                parts.add("🐅 CONSERVATION WATCH: ${DesiWildlifeSanctuary.getReserveName(save).uppercase()} HAILED AS INDIA'S MODEL ECO-RESERVE!")
+            DesiYogaAshram.getDisciples(save) >= 2_500L ->
+                parts.add("✨ WELLNESS WAVE: ${DesiYogaAshram.getAshramName(save).uppercase()} ATTRACTS GLOBAL SEEKERS!")
             DesiCricketCareer.getLevel(engine) >= 3 ->
                 parts.add("🏏 IPL BUZZ: ${engine.playerName.uppercase()} SHINES FOR ${DesiCricketCareer.getTeamName(engine).uppercase()}")
             fame >= 65 ->

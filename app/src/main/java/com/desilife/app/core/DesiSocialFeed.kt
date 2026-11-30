@@ -133,6 +133,39 @@ object DesiSocialFeed {
             )
         }
 
+        if (DesiFilmProductionStudio.hasBanner(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "director", "@PanIndiaTrade", "🎬",
+                    "BLOCKBUSTER UPDATE: @$handleName's ${DesiFilmProductionStudio.getBannerName(engine.save)} has crossed ₹${DesiFilmProductionStudio.getTotalBoxOfficeCr(engine.save)} Cr total box office!",
+                    Random.nextInt(14000, 125000),
+                    "🎥 Drop Teaser Frame from Next Film"
+                )
+            )
+        }
+
+        if (DesiWildlifeSanctuary.hasReserve(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "wildlife", "@WildBharatOrg", "🐅",
+                    "Stunning footage from @$handleName's ${DesiWildlifeSanctuary.getReserveName(engine.save)} — ${DesiWildlifeSanctuary.getSpeciesCount(engine.save)} rescued species thriving in the wild!",
+                    Random.nextInt(11000, 96000),
+                    "🌿 Share Tiger Cam-Trap Reel (+Karma)"
+                )
+            )
+        }
+
+        if (DesiYogaAshram.hasAshram(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "ashram", "@HimalayanWellness", "✨",
+                    "Peaceful sunrise chants at @$handleName's ${DesiYogaAshram.getAshramName(engine.save)} have gone viral across 40 countries!",
+                    Random.nextInt(9000, 88000),
+                    "🪷 Share Daily Pranayama Tip (+Karma)"
+                )
+            )
+        }
+
         if (DesiPodcastEmpire.hasPodcast(engine.save)) {
             posts.add(
                 FeedPost(

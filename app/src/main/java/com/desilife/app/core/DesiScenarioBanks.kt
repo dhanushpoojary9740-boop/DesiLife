@@ -265,4 +265,72 @@ object DesiScenarioBanks {
         "a viral reel creator asking to interview you on camera",
         "an elderly commuter struggling with heavy luggage on the stairs"
     )
+
+    // Film Producer & Director Studio Banks
+    val DIRECTOR_LOCATIONS = listOf(
+        "Mumbai Film City", "Ramoji Film City, Hyderabad", "Mysuru Heritage Palace",
+        "Kudremukh misty hills", "Ladakh Pangong Lake", "Jaipur Amer Fort", "Kochi Backwaters"
+    )
+    val DIRECTOR_SET_CRISES = listOf(
+        "the lead superstar demanding a 4-page last-minute dialogue rewrite",
+        "a sudden coastal cloudburst flooding the ₹2 Crore outdoor palace set",
+        "the VFX studio delaying the climax CGI reel 10 days before Diwali release",
+        "an angry censor board committee flagging three high-octane action scenes",
+        "a viral behind-the-scenes clip leaking your film's big interval twist online",
+        "the music composer catching writer's block right before the audio launch"
+    )
+    val DIRECTOR_DEALS = listOf(
+        "Prime Video India & Netflix entering a fierce ₹50 Cr bidding war for digital rights",
+        "an international Japanese/Korean distributor asking for dubbed theatrical release",
+        "a legendary Oscar-nominated cinematographer offering to shoot your next schedule",
+        "a Cannes & Goa IFFI jury member praising your rough cut privately",
+        "a pan-India multiplex chain offering prime IMAX morning shows across 4,000 screens",
+        "a top audio label offering a huge advance for your film's soundtrack"
+    )
+
+    // Indian Wildlife Sanctuary & Safari Banks
+    val WILDLIFE_ZONES = listOf(
+        "the Kabini backwater riverbank", "the Bandipur bamboo core trail",
+        "the Kaziranga tall elephant grass", "the Sasan Gir rocky ridge",
+        "the Jim Corbett foothill stream", "the Sundarbans mangrove creek"
+    )
+    val WILDLIFE_CRISES = listOf(
+        "anti-poaching drones spotting suspicious jeep headlights near the buffer fence",
+        "an injured leopard cub wandering into a neighbouring village sugarcane field",
+        "a dry summer heatwave draining the main elephant waterhole",
+        "reckless VIP safari tourists leaning out of their jeep to take tiger selfies",
+        "a sudden monsoon landslide blocking the wildlife vet ambulance trail",
+        "a rare migratory flock landing off-season in your wetland sanctuary"
+    )
+    val WILDLIFE_WONDERS = listOf(
+        "a BBC / National Geographic crew requesting a 4-week tiger documentary shoot",
+        "your rescued Royal Bengal Tigress welcoming three healthy cubs on camera trap",
+        "a state wildlife board offering a ₹15 Lakh eco-corridor expansion grant",
+        "a famous cricketer adopting an elephant calf & visiting your eco-lodge",
+        "a viral photograph of your Kabini Black Panther trending worldwide",
+        "500 school students arriving for a free jungle conservation camp"
+    )
+
+    // Himalayan Yoga Ashram & Mystic Mode Banks
+    val ASHRAM_SPOTS = listOf(
+        "the sunrise Ganga ghat", "the cedar-wood meditation hall",
+        "the Ayurvedic herb garden", "the coastal cliffside yoga deck",
+        "the silent library courtyard", "the sacred evening aarti pavilion"
+    )
+    val ASHRAM_VISITORS = listOf(
+        "a burned-out Silicon Valley billionaire seeking inner peace",
+        "a famous Bollywood star arriving incognito for a 10-day silent retreat",
+        "a sceptical investigative journalist filming hidden-camera questions",
+        "a stressed UPSC aspirant begging for focus and calm before Mains",
+        "a group of 60 international yoga teachers from Europe and Japan",
+        "an elderly Himalayan vaidya sharing a centuries-old herbal manuscript"
+    )
+    val ASHRAM_DILEMMAS = listOf(
+        "a luxury lifestyle brand offering ₹25 Lakh to slap your face on bottled water",
+        "a rival self-styled guru challenging you to a live spiritual debate on TV",
+        "heavy Himalayan snowfall cutting off supply trucks to your retreat kitchen",
+        "disciples arguing whether to keep retreats 100% free or charge VIP suites",
+        "a viral podcast clip misquoting your meditation talk out of context",
+        "a rare blooming Brahma Kamal herb spotted near the upper mountain trail"
+    )
 }

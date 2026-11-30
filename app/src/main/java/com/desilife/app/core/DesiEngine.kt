@@ -118,6 +118,12 @@ class DesiEngine(private val activity: Activity) {
 
     fun getFranchiseValuationInr(): Long = DesiBusinessFranchise.getTotalValuationInr(save)
 
+    fun getFilmStudioValuationInr(): Long = DesiFilmProductionStudio.getStudioValuationInr(save)
+
+    fun getWildlifeReserveValuationInr(): Long = DesiWildlifeSanctuary.getReserveValuationInr(save)
+
+    fun getYogaAshramValuationInr(): Long = DesiYogaAshram.getAshramValuationInr(save)
+
     fun getNetWorth(): Long = DesiWorldSync.computeTrueTotalNetWorth(activity, save, money)
 
     /**
@@ -218,6 +224,15 @@ class DesiEngine(private val activity: Activity) {
         if (esportsTier >= 3) return "🎮 ${DesiEsportsArena.getTierTitle(esportsTier)}"
         val proCricketLv = DesiCricketCareer.getLevel(this)
         if (proCricketLv >= 3) return "🏏 ${DesiCricketCareer.getLevelTitle(proCricketLv)}"
+        if (DesiFilmProductionStudio.getFilmsDirected(save) >= 2) {
+            return "🎬 Director @ ${DesiFilmProductionStudio.getBannerName(save)}"
+        }
+        if (DesiWildlifeSanctuary.getSpeciesCount(save) >= 3) {
+            return "🐅 Wildlife Guardian"
+        }
+        if (DesiYogaAshram.getDisciples(save) >= 1_000L) {
+            return "✨ Guru @ ${DesiYogaAshram.getAshramName(save)}"
+        }
         val cinemaTier = DesiCinemaStudio.getActorTier(this)
         if (cinemaTier >= 2) return "🎬 ${DesiCinemaStudio.getActorTierTitle(cinemaTier)}"
         val honour = DesiPhilanthropyTrust.getNationalHonour(save)
@@ -742,6 +757,9 @@ class DesiEngine(private val activity: Activity) {
         DesiFighterMode.onAnnualUpdate(this)
         DesiEsportsArena.onAnnualUpdate(this)
         DesiBusinessFranchise.onAnnualUpdate(this)
+        DesiFilmProductionStudio.onAnnualUpdate(this)
+        DesiWildlifeSanctuary.onAnnualUpdate(this)
+        DesiYogaAshram.onAnnualUpdate(this)
         val empireNetGain = (money.toLong() - cashBeforeEmpires).coerceAtLeast(0L)
         if (empireNetGain > 0L) {
             DesiWorldSync.recordAnnualIncome(save, empireNetGain)
