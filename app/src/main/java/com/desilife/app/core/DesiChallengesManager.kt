@@ -217,6 +217,30 @@ object DesiChallengesManager {
                 StepCheck("Reach 85%+ Intelligence") { it.intelligence >= 85 },
                 StepCheck("Keep a 100% Clean Legal Record") { !it.save.getBoolean("criminal_record", false) }
             )
+        ),
+        DesiChallenge(
+            id = "param_vir_commander",
+            trophyEmoji = "🎖️",
+            title = "The Tri-Services Commander Challenge",
+            rewardCash = 11_00_000,
+            steps = listOf(
+                StepCheck("Commission into Indian Army, IAF or Navy") { DesiArmedForces.hasEnlisted(it.save) },
+                StepCheck("Earn 2+ Gallantry Medals") { DesiArmedForces.getMedals(it.save) >= 2 },
+                StepCheck("Reach Senior Commander Rank (Lv 4+)") { DesiArmedForces.getRank(it.save) >= 4 },
+                StepCheck("Keep a 100% Clean Legal Record") { !it.save.getBoolean("criminal_record", false) }
+            )
+        ),
+        DesiChallenge(
+            id = "global_supermodel",
+            trophyEmoji = "👑",
+            title = "The Lakmé to Paris Supermodel Challenge",
+            rewardCash = 9_50_000,
+            steps = listOf(
+                StepCheck("Reach 85%+ Looks") { it.getLooks() >= 85 },
+                StepCheck("Walk 3+ Fashion Shows / Magazine Covers") { DesiFashionRunway.getCoversCount(it.save) >= 3 },
+                StepCheck("Launch Your Own Indian Couture Label") { DesiFashionRunway.hasCoutureLabel(it.save) },
+                StepCheck("Reach Global Couture Supermodel (Tier 5)") { DesiFashionRunway.getTier(it.save) >= 5 }
+            )
         )
     )
 

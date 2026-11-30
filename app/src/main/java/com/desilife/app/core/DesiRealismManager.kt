@@ -421,6 +421,12 @@ object DesiRealismManager {
         },
         BucketGoal("cyber_bounty", "💻", "Patch 2+ Critical Zero-Day Bug Bounties", 1_50_000, "+₹1.5L & +8 Smarts") {
             DesiCyberOps.getWhiteHatBounties(it.save) >= 2
+        },
+        BucketGoal("defence_medal", "🎖️", "Earn a Gallantry Medal in the Armed Forces", 2_00_000, "+₹2 Lakh & +12 Karma") {
+            DesiArmedForces.getMedals(it.save) >= 1
+        },
+        BucketGoal("fashion_showstopper", "👑", "Walk as a Lakmé / Paris Showstopper", 1_75_000, "+₹1.75L & +10 Fame") {
+            DesiFashionRunway.getTier(it.save) >= 3
         }
     )
 

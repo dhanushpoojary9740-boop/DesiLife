@@ -82,6 +82,7 @@ object IndianScenarioEngine {
             if (DesiMusicProducer.hasLabel(save)) roles.add(PlayerLifeRole.MUSIC_PRODUCER)
             if (DesiOutdoorsHub.hasOutdoorActivity(save)) roles.add(PlayerLifeRole.OUTDOOR_EXPLORER)
             if (DesiCyberOps.getTotalOps(save) > 0) roles.add(PlayerLifeRole.CYBER_OPERATOR)
+            if (DesiFashionRunway.getTier(save) > 0) roles.add(PlayerLifeRole.FASHION_MODEL)
             return roles
         }
 
@@ -157,6 +158,14 @@ object IndianScenarioEngine {
         if (DesiCyberOps.getTotalOps(save) > 0) {
             activeRoles.add(PlayerLifeRole.CYBER_OPERATOR)
             activeRoles.add(PlayerLifeRole.CYBER_OPERATOR)
+        }
+        if (DesiArmedForces.hasEnlisted(save)) {
+            activeRoles.add(PlayerLifeRole.DEFENCE_OFFICER)
+            activeRoles.add(PlayerLifeRole.DEFENCE_OFFICER)
+        }
+        if (DesiFashionRunway.getTier(save) > 0) {
+            activeRoles.add(PlayerLifeRole.FASHION_MODEL)
+            activeRoles.add(PlayerLifeRole.FASHION_MODEL)
         }
         if (DesiFighterMode.hasJoined(save)) {
             activeRoles.add(PlayerLifeRole.PRO_FIGHTER)

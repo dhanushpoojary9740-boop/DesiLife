@@ -199,6 +199,28 @@ object DesiSocialFeed {
             )
         }
 
+        if (DesiArmedForces.hasEnlisted(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "defence", "@BharatDefenceLive", "🎖️",
+                    "Salute! ${DesiArmedForces.getRankTitle(engine.save)} @$handleName is serving Bharat with honour (${DesiArmedForces.getMedals(engine.save)} gallantry medal(s))!",
+                    Random.nextInt(15000, 140000),
+                    "🇮🇳 Reply 'Jai Hind!' (+Karma)"
+                )
+            )
+        }
+
+        if (DesiFashionRunway.getTier(engine.save) >= 2) {
+            posts.add(
+                FeedPost(
+                    "fashion", "@VogueIndiaPulse", "👑",
+                    "SHOWSTOPPER! @$handleName (${DesiFashionRunway.getTierTitle(DesiFashionRunway.getTier(engine.save))}) just broke the internet with tonight's royal couture look!",
+                    Random.nextInt(12000, 118000),
+                    "✨ Drop Behind-the-Runway Photoshoot"
+                )
+            )
+        }
+
         if (DesiPodcastEmpire.hasPodcast(engine.save)) {
             posts.add(
                 FeedPost(

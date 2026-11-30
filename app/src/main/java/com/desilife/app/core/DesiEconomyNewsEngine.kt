@@ -178,6 +178,10 @@ object DesiEconomyNewsEngine {
                 parts.add("🏔️ ADVENTURE INDIA: ${engine.playerName.uppercase()} CONQUERS ${DesiOutdoorsHub.getSummitsCount(save)} ICONIC INDIAN PEAKS!")
             DesiCyberOps.getWhiteHatBounties(save) >= 2 ->
                 parts.add("💻 CYBER SECURITY: ${engine.playerName.uppercase()} PATCHES CRITICAL BANKING ZERO-DAYS ACROSS BHARAT!")
+            DesiArmedForces.getRank(save) >= 4 ->
+                parts.add("🇮🇳 DEFENCE DESK: ${DesiArmedForces.getRankTitle(save).uppercase()} ${engine.playerName.uppercase()} LEADS TRI-SERVICES OPERATIONS!")
+            DesiFashionRunway.getTier(save) >= 4 ->
+                parts.add("👑 FASHION WEEK: ${engine.playerName.uppercase()} DAZZLES PARIS & LAKMÉ RUNWAYS!")
             DesiCricketCareer.getLevel(engine) >= 3 ->
                 parts.add("🏏 IPL BUZZ: ${engine.playerName.uppercase()} SHINES FOR ${DesiCricketCareer.getTeamName(engine).uppercase()}")
             fame >= 65 ->

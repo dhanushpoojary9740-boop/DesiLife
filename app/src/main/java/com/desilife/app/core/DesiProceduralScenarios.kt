@@ -33,6 +33,8 @@ enum class PlayerLifeRole(val badge: String) {
     MUSIC_PRODUCER("🎧 RECORD LABEL"),
     OUTDOOR_EXPLORER("🏔️ WILD TRAILS"),
     CYBER_OPERATOR("💻 CYBER GRID"),
+    DEFENCE_OFFICER("🎖️ ARMED FORCES"),
+    FASHION_MODEL("👑 COUTURE RUNWAY"),
     UNEMPLOYED_SEEKER("🔍 JOB HUNT & HUSTLE"),
     EVERYDAY_INDIA("🇮🇳 EVERYDAY BHARAT")
 }
@@ -47,7 +49,7 @@ object DesiProceduralScenarios {
     /**
      * Exact mathematically computed combinatorial scenario space across all 22 role generators.
      */
-    const val TOTAL_SCENARIO_COMBINATIONS: Int = 58_400
+    const val TOTAL_SCENARIO_COMBINATIONS: Int = 72_600
 
     private fun cityShort(engine: DesiEngine): String =
         engine.city.substringBefore(",").ifBlank { "India" }
@@ -87,6 +89,8 @@ object DesiProceduralScenarios {
             PlayerLifeRole.MUSIC_PRODUCER -> genMusicProducer(engine)
             PlayerLifeRole.OUTDOOR_EXPLORER -> genOutdoorExplorer(engine)
             PlayerLifeRole.CYBER_OPERATOR -> genCyberOperator(engine)
+            PlayerLifeRole.DEFENCE_OFFICER -> genDefenceOfficer(engine)
+            PlayerLifeRole.FASHION_MODEL -> genFashionModel(engine)
             PlayerLifeRole.UNEMPLOYED_SEEKER -> genUnemployedSeeker(engine)
             PlayerLifeRole.EVERYDAY_INDIA -> genEverydayIndia(engine)
         }
@@ -1693,6 +1697,108 @@ object DesiProceduralScenarios {
                                 logText = "💀 Sold a zero-day anonymously via encrypted channels (+${DesiLifeProfile.formatInr(score.toLong())}).")
                             "Vanished without a log entry! +${DesiLifeProfile.formatInr(score.toLong())} (Karma -14)."
                         }
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 30. INDIAN ARMED FORCES OFFICER (NUMEROUS PROCEDURAL SCENARIOS)
+    // =========================================================================
+    private fun genDefenceOfficer(engine: DesiEngine): GeneratedScenario {
+        val rank = DesiArmedForces.getRankTitle(engine.save)
+        val (bIdx, base) = pickTwist(DesiScenarioBanks.DEFENCE_BASES)
+        val (cIdx, crisis) = pickTwist(DesiScenarioBanks.DEFENCE_CRISES)
+        val (hIdx, honour) = pickTwist(DesiScenarioBanks.DEFENCE_HONOURS)
+
+        return if (Random.nextBoolean()) {
+            GeneratedScenario(
+                "def_0_${bIdx}_${cIdx}",
+                InteractiveScenario(
+                    badge = "🎖️ ARMED FORCES ($rank)",
+                    title = "Alert at $base",
+                    prompt = "On active duty at $base as $rank, command radios urgently: $crisis!",
+                    choices = listOf(
+                        ScenarioChoice("Lead from the front & execute rescue/intercept immediately!", "🇮🇳") { e ->
+                            val grant = Random.nextInt(60_000, 2_20_000)
+                            e.save.edit().putInt("kt_def_ops_done", e.save.getInt("kt_def_ops_done", 0) + 1).apply()
+                            e.applyDelta(cashDelta = grant, karmaDelta = 14, fameDelta = 7, healthDelta = -3, happinessDelta = 11,
+                                logText = "🎖️ Led heroically from the front during $crisis at $base (+${DesiLifeProfile.formatInr(grant.toLong())} gallantry grant)!", celebrate = "JAI HIND!")
+                            "Command commended your extraordinary bravery! Karma +14, Fame +7."
+                        },
+                        ScenarioChoice("Coordinate precision radar & joint-unit tactical support", "📡") { e ->
+                            e.applyDelta(intelDelta = 5, karmaDelta = 9, stressDelta = -4, happinessDelta = 8,
+                                logText = "📡 Handled $crisis at $base with zero casualties via textbook tactics.")
+                            "Clean zero-error command! Smarts +5, Karma +9."
+                        },
+                        ScenarioChoice("Prioritise evacuating stranded civilians & jawans first", "🚁") { e ->
+                            e.applyDelta(karmaDelta = 16, happinessDelta = 12, fameDelta = 6,
+                                logText = "🚁 Saved every civilian & soldier safely during $crisis at $base!")
+                            "Nation saluted your compassion & courage! Karma +16."
+                        }
+                    )
+                )
+            )
+        } else {
+            GeneratedScenario(
+                "def_1_${hIdx}_${bIdx}",
+                InteractiveScenario(
+                    badge = "🇮🇳 DEFENCE PRIDE",
+                    title = "Tri-Services Distinction",
+                    prompt = "As $rank stationed near $base, you are selected for $honour!",
+                    choices = listOf(
+                        ScenarioChoice("Accept with crisp military pride & inspire the nation!", "🎖️") { e ->
+                            e.applyDelta(fameDelta = 9, karmaDelta = 10, happinessDelta = 12, healthDelta = 3,
+                                logText = "🇮🇳 Made India proud by $honour!", celebrate = "SALUTE!")
+                            "Millions watched with goosebumps! Fame +9, Karma +10."
+                        },
+                        ScenarioChoice("Share the spotlight with your junior jawans & cadets", "🤝") { e ->
+                            e.applyDelta(karmaDelta = 15, happinessDelta = 10, stressDelta = -8,
+                                logText = "🤝 Shared credit with your unit while $honour.")
+                            "True officer leadership — your regiment adores you! Karma +15."
+                        },
+                        ScenarioChoice("Use the platform to boost fitness & sports for youth", "🏃") { e ->
+                            e.applyDelta(healthDelta = 7, karmaDelta = 8, happinessDelta = 9,
+                                logText = "🏃 Led a massive youth fitness & obstacle run at $base.")
+                            "Pure discipline! Health +7, Karma +8."
+                        }
+                    )
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 31. INDIAN SUPERMODEL & COUTURE RUNWAY (NUMEROUS PROCEDURAL SCENARIOS)
+    // =========================================================================
+    private fun genFashionModel(engine: DesiEngine): GeneratedScenario {
+        val tierTitle = DesiFashionRunway.getTierTitle(DesiFashionRunway.getTier(engine.save))
+        val (vIdx, venue) = pickTwist(DesiScenarioBanks.FASHION_VENUES)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.FASHION_EVENTS)
+
+        return GeneratedScenario(
+            "mod_${vIdx}_${eIdx}",
+            InteractiveScenario(
+                badge = "👑 RUNWAY ($tierTitle)",
+                title = "Spotlight at $venue",
+                prompt = "Backstage & on-camera at $venue, you suddenly face $ev!",
+                choices = listOf(
+                    ScenarioChoice("Own the camera with fearless showstopper poise!", "✨") { e ->
+                        val pay = Random.nextInt(90_000, 4_20_000)
+                        e.applyDelta(cashDelta = pay, fameDelta = 8, looksDelta = 4, happinessDelta = 11,
+                            logText = "👑 Stole the headlines at $venue during $ev (+${DesiLifeProfile.formatInr(pay.toLong())})!", celebrate = "FASHION ICON!")
+                        "Vogue & Instagram Reels went crazy! +${DesiLifeProfile.formatInr(pay.toLong())}, Fame +8, Looks +4."
+                    },
+                    ScenarioChoice("Support upcoming Indian weavers & handloom artisans on the mic", "🧵") { e ->
+                        e.applyDelta(karmaDelta = 13, fameDelta = 6, happinessDelta = 9,
+                            logText = "🧵 Used your $venue spotlight to champion Indian handloom weavers!")
+                        "Craft guilds & fans cheered your grace! Karma +13, Fame +6."
+                    },
+                    ScenarioChoice("Keep it classy, dodge backstage drama & head to spa recovery", "🧘") { e ->
+                        e.applyDelta(stressDelta = -12, healthDelta = 5, looksDelta = 3, happinessDelta = 7,
+                            logText = "🧘 Stayed poised and drama-free backstage at $venue.")
+                        "Zero scandals, glowing skin! Stress -12, Looks +3."
                     }
                 )
             )

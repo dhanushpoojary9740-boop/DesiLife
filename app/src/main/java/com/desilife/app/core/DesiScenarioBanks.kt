@@ -373,4 +373,40 @@ object DesiScenarioBanks {
         "detecting a foreign botnet probing your personal server logs at 3:15 AM",
         "an underground dark-web forum bidding ₹6 Lakh for an unpatched zero-day exploit"
     )
+
+    // Indian Armed Forces & Defence Academy Banks
+    val DEFENCE_BASES = listOf(
+        "Siachen Glacier Base Camp", "Leh High-Altitude Airfield", "INS Vikrant Carrier Deck",
+        "IMA Dehradun Parade Ground", "Jaisalmer Desert Sector", "Karwar Naval Base (INS Kadamba)"
+    )
+    val DEFENCE_CRISES = listOf(
+        "an unidentified reconnaissance drone crossing the perimeter during dense fog",
+        "a sudden snow avalanche trapping two mountain supply trucks on the ridge",
+        "a distressed merchant vessel flashing an SOS piracy alert 40 nautical miles away",
+        "a sudden engine temperature spike during a supersonic Tejas training sortie",
+        "flash floods cutting off three border villages needing urgent helicopter airlift",
+        "a surprise midnight readiness inspection by the Tri-Services Command Chief"
+    )
+    val DEFENCE_HONOURS = listOf(
+        "leading the Republic Day Kartavya Path marching contingent in New Delhi",
+        "mentoring fresh NDA cadets during a gruelling 20km night navigation march",
+        "representing India at a joint international Indo-Pacific naval exercise",
+        "inaugurating a free veterans' medical & school camp in your home district",
+        "testing a next-generation indigenous DRDO radar guidance unit",
+        "being invited to speak about courage and discipline at your old school"
+    )
+
+    // Indian Fashion Runway & Supermodel Banks
+    val FASHION_VENUES = listOf(
+        "Lakmé Fashion Week Mumbai", "India Couture Week, New Delhi", "Milan Palazzo Runway",
+        "Paris Haute Couture Week", "Jaipur Royal Heritage Ramp", "a Vogue India Studio in Bandra"
+    )
+    val FASHION_EVENTS = listOf(
+        "a broken heel strap two minutes before your grand showstopper walk",
+        "a legendary Indian couturier asking you to close the show in a 14kg handwoven bridal lehenga/sherwani",
+        "a global luxury watch house offering a ₹15 Lakh ad campaign on the spot",
+        "a jealous rival model trying to block your spotlight during the finale pose",
+        "international fashion photographers mobbing your red-carpet arrival in Paris",
+        "a viral street-style reel of your airport kurta look racking up 4 million views"
+    )
 }
