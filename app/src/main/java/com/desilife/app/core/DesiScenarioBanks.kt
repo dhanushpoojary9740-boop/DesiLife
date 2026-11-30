@@ -596,4 +596,49 @@ object DesiScenarioBanks {
         "a global fusion orchestra inviting you to headline their European tour",
         "a roaring standing ovation demanding three back-to-back encores"
     )
+
+    // Yaksha & Vetala Night-Lord Mode Banks
+    val NIGHT_PERCHES = listOf(
+        "the moonlit clocktower overlooking the city", "a misty Himalayan cedar cliff under a blood moon",
+        "the silent rooftop of an old heritage mansion", "a fog-draped coastal lighthouse terrace",
+        "an ancient banyan grove at 2:45 AM", "a candlelit underground obsidian chamber"
+    )
+    val NIGHT_EVENTS = listOf(
+        "a silver-armoured Night-Hunter tracking your shadow across the rooftops",
+        "an ancient Yaksha elder offering you a sealed vial of crimson lunar nectar",
+        "a group of late-night travellers surrounded by highway thugs below your perch",
+        "dawn rays peeking early over the eastern horizon while you are miles from your sanctum",
+        "a powerful corporate tycoon begging for immortal youth in exchange for ₹5 Lakh",
+        "your hypnotic allure drawing paparazzi cameras at a midnight Mumbai gala"
+    )
+
+    // Indian Luxury Cruise & Yacht Captaincy Banks
+    val SEA_WATERS = listOf(
+        "the emerald coral lagoons of Lakshadweep", "the Arabian Sea sunset lane off Goa",
+        "the deep blue Andaman archipelago", "the Konkan coast off Karwar & Udupi",
+        "the Mumbai Gateway VIP anchorage", "the starlit Indian Ocean shipping channel"
+    )
+    val SEA_EVENTS = listOf(
+        "a sudden monsoon squall whipping 15-foot waves across the bow",
+        "a pod of 30 spinner dolphins racing alongside your hull at sunset",
+        "a stranded fishing trawler flashing emergency flares on the horizon",
+        "a billionaire guest requesting an impromptu midnight fireworks celebration at sea",
+        "the chief marine engineer reporting a minor starboard turbine vibration",
+        "a viral drone reel of your luxury vessel anchoring off a private island"
+    )
+
+    // Custom People & Friends Dynamic Banks
+    val CUSTOM_HANGOUTS = listOf(
+        "the corner filter-coffee cafe", "a floodlit weekend cricket turf",
+        "a rooftop dhaba overlooking the city", "a packed Sunday movie premiere",
+        "a coastal sunset promenade", "a late-night gaming & chai session"
+    )
+    val CUSTOM_SITUATIONS = listOf(
+        "calling you urgently for honest advice on a big life crossroads",
+        "challenging you to a friendly wager over masala dosas and cold coffee",
+        "bringing a wild new business / creative idea to brainstorm together",
+        "backing you up loyalty-first when a tricky situation popped up in town",
+        "inviting you to a spontaneous weekend road trip with the whole crew",
+        "sharing a hilarious throwback memory that had everyone crying with laughter"
+    )
 }

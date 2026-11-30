@@ -44,6 +44,9 @@ enum class PlayerLifeRole(val badge: String) {
     ROYAL_HEIR("👑 ROYAL DYNASTY"),
     ER_SURGEON("🩺 ER SURGEON"),
     RHYTHM_VIRTUOSO("🪘 RHYTHM STAGE"),
+    NIGHT_LORD("🧛 NIGHT-LORD"),
+    CRUISE_CAPTAIN("🚢 OCEAN CAPTAIN"),
+    CUSTOM_CIRCLE("👥 INNER CIRCLE"),
     UNEMPLOYED_SEEKER("🔍 JOB HUNT & HUSTLE"),
     EVERYDAY_INDIA("🇮🇳 EVERYDAY BHARAT")
 }
@@ -58,7 +61,7 @@ object DesiProceduralScenarios {
     /**
      * Exact mathematically computed combinatorial scenario space across all 22 role generators.
      */
-    const val TOTAL_SCENARIO_COMBINATIONS: Int = 142_800
+    const val TOTAL_SCENARIO_COMBINATIONS: Int = 168_500
 
     private fun cityShort(engine: DesiEngine): String =
         engine.city.substringBefore(",").ifBlank { "India" }
@@ -109,6 +112,9 @@ object DesiProceduralScenarios {
             PlayerLifeRole.ROYAL_HEIR -> genRoyalHeir(engine)
             PlayerLifeRole.ER_SURGEON -> genErSurgeon(engine)
             PlayerLifeRole.RHYTHM_VIRTUOSO -> genRhythmVirtuoso(engine)
+            PlayerLifeRole.NIGHT_LORD -> genNightLord(engine)
+            PlayerLifeRole.CRUISE_CAPTAIN -> genCruiseCaptain(engine)
+            PlayerLifeRole.CUSTOM_CIRCLE -> genCustomCircle(engine)
             PlayerLifeRole.UNEMPLOYED_SEEKER -> genUnemployedSeeker(engine)
             PlayerLifeRole.EVERYDAY_INDIA -> genEverydayIndia(engine)
         }
@@ -2342,6 +2348,166 @@ object DesiProceduralScenarios {
                             logText = "🧘 Found deep musical peace during your session at $stage."
                         )
                         "Soul completely refreshed! Stress -14."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 41. YAKSHA & VETALA NIGHT-LORD SCENARIOS
+    // =========================================================================
+    private fun genNightLord(engine: DesiEngine): GeneratedScenario {
+        val save = engine.save
+        val rankTitle = DesiNightLord.getRankTitle(DesiNightLord.getRank(save))
+        val (pIdx, perch) = pickTwist(DesiScenarioBanks.NIGHT_PERCHES)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.NIGHT_EVENTS)
+
+        return GeneratedScenario(
+            "nl_${pIdx}_${eIdx}",
+            InteractiveScenario(
+                badge = "$rankTitle",
+                title = "Midnight Omen at $perch",
+                prompt = "Under the silver moonlight at $perch: $ev!",
+                choices = listOf(
+                    ScenarioChoice("Unleash your shadow powers & claim nocturnal tribute!", "🧛") { e ->
+                        val ne = (DesiNightLord.getEssence(e.save) + 18).coerceAtMost(100)
+                        e.save.edit().putInt("kt_nl_essence", ne).apply()
+                        val tribute = Random.nextInt(80_000, 3_40_000)
+                        e.applyDelta(
+                            cashDelta = tribute,
+                            fameDelta = 6,
+                            karmaDelta = -7,
+                            happinessDelta = 10,
+                            logText = "🧛 Commanded the night at $perch (+${DesiLifeProfile.formatInr(tribute.toLong())}, Essence: $ne%)!",
+                            celebrate = "SHADOW SOVEREIGN!"
+                        )
+                        "Dark majesty! Essence $ne%, +${DesiLifeProfile.formatInr(tribute.toLong())}."
+                    },
+                    ScenarioChoice("Use your speed silently to protect innocent travellers", "🛡️") { e ->
+                        e.applyDelta(
+                            karmaDelta = 15,
+                            happinessDelta = 11,
+                            stressDelta = -8,
+                            logText = "🛡️ Protected unsuspecting citizens from danger under cover of darkness."
+                        )
+                        "Even in shadow, you chose honour! Karma +15."
+                    },
+                    ScenarioChoice("Dissolve into silver mist & retreat to your sanctum", "🌑") { e ->
+                        e.applyDelta(
+                            stressDelta = -12,
+                            healthDelta = 5,
+                            logText = "🌑 Vanished cleanly into silver mist before dawn."
+                        )
+                        "Untouched and unseen! Health +5, Stress -12."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 42. INDIAN LUXURY CRUISE & YACHT CAPTAIN SCENARIOS
+    // =========================================================================
+    private fun genCruiseCaptain(engine: DesiEngine): GeneratedScenario {
+        val save = engine.save
+        val vessel = DesiCruiseCaptain.getVesselName(save).ifBlank { "your luxury yacht" }
+        val (wIdx, water) = pickTwist(DesiScenarioBanks.SEA_WATERS)
+        val (eIdx, ev) = pickTwist(DesiScenarioBanks.SEA_EVENTS)
+
+        return GeneratedScenario(
+            "sea_${wIdx}_${eIdx}",
+            InteractiveScenario(
+                badge = "🚢 CAPTAIN ($vessel)",
+                title = "On the Bridge in $water",
+                prompt = "Sailing $vessel across $water: your first mate reports $ev!",
+                choices = listOf(
+                    ScenarioChoice("Take the helm personally & deliver a 5-star voyage!", "⚓") { e ->
+                        val bonus = Random.nextInt(90_000, 3_80_000)
+                        e.applyDelta(
+                            cashDelta = bonus,
+                            fameDelta = 7,
+                            happinessDelta = 11,
+                            logText = "⚓ Handled $ev masterfully aboard $vessel (+${DesiLifeProfile.formatInr(bonus.toLong())})!",
+                            celebrate = "MASTER MARINER!"
+                        )
+                        "VIP guests left glowing reviews! +${DesiLifeProfile.formatInr(bonus.toLong())}, Fame +7."
+                    },
+                    ScenarioChoice("Assist nearby fishermen & prioritize maritime safety first", "🛟") { e ->
+                        e.applyDelta(
+                            karmaDelta = 16,
+                            fameDelta = 8,
+                            happinessDelta = 12,
+                            logText = "🛟 Aided local mariners during $ev in $water — Coast Guard praised your seamanship!"
+                        )
+                        "Hailed as a true hero of the Indian Ocean! Karma +16."
+                    },
+                    ScenarioChoice("Drop anchor in a calm cove & enjoy the sunset breeze", "🌅") { e ->
+                        e.applyDelta(
+                            stressDelta = -15,
+                            happinessDelta = 10,
+                            healthDelta = 4,
+                            logText = "🌅 Anchored peacefully in $water for a serene ocean sunset."
+                        )
+                        "Pure coastal bliss! Stress -15, Health +4."
+                    }
+                )
+            )
+        )
+    }
+
+    // =========================================================================
+    // 43. CUSTOM PEOPLE & FRIENDS DYNAMIC SCENARIOS (USES YOUR EXACT ADDED NAMES!)
+    // =========================================================================
+    private fun genCustomCircle(engine: DesiEngine): GeneratedScenario {
+        val people = DesiCustomPeople.getCustomPeople(engine.save)
+        if (people.isEmpty()) return genEverydayIndia(engine)
+        val person = people.random()
+        val (hIdx, hangout) = pickTwist(DesiScenarioBanks.CUSTOM_HANGOUTS)
+        val (sIdx, sit) = pickTwist(DesiScenarioBanks.CUSTOM_SITUATIONS)
+        val isRival = person.relation.contains("Rival")
+
+        return GeneratedScenario(
+            "cust_${person.slot}_${hIdx}_${sIdx}",
+            InteractiveScenario(
+                badge = if (isRival) "⚔️ ARCH-RIVAL: ${person.name.uppercase()}" else "👥 ${person.relation.uppercase()}: ${person.name.uppercase()}",
+                title = "Moment with ${person.name}",
+                prompt = "Around $hangout in ${cityShort(engine)}, your ${person.relation} ${person.name} shows up $sit!",
+                choices = listOf(
+                    ScenarioChoice(
+                        if (isRival) "Outclass ${person.name} with calm wit & big results!" else "Show up 100% for ${person.name} & celebrate together!",
+                        if (isRival) "🔥" else "💛"
+                    ) { e ->
+                        val nb = (person.bond + if (isRival) -5 else 12).coerceIn(0, 100)
+                        e.save.edit().putInt("kt_cust_p_bond_${person.slot}", nb).apply()
+                        e.applyDelta(
+                            happinessDelta = 11,
+                            karmaDelta = if (isRival) 2 else 10,
+                            fameDelta = 3,
+                            stressDelta = -8,
+                            logText = if (isRival) "🔥 Outshined arch-rival ${person.name} cleanly at $hangout!"
+                            else "💛 Shared an unforgettable moment with ${person.name} (${person.relation}) at $hangout!"
+                        )
+                        if (isRival) "Clean victory over ${person.name}! Happy +11, Fame +3."
+                        else "${person.name} appreciated you hugely! Bond $nb%, Happy +11."
+                    },
+                    ScenarioChoice("Brainstorm a smart hustle / plan together", "🧠") { e ->
+                        val gain = if (e.age >= 15) Random.nextInt(3_000, 18_000) else 0
+                        val nb = (person.bond + 8).coerceIn(0, 100)
+                        e.save.edit().putInt("kt_cust_p_bond_${person.slot}", nb).apply()
+                        e.applyDelta(
+                            cashDelta = gain,
+                            intelDelta = 4,
+                            happinessDelta = 7,
+                            logText = "🧠 Teamed up with ${person.name} on a clever idea${if (gain > 0) " (+${DesiLifeProfile.formatInr(gain.toLong())})" else ""}!"
+                        )
+                        "Sharp teamwork with ${person.name}! Smarts +4${if (gain > 0) ", +${DesiLifeProfile.formatInr(gain.toLong())}" else ""}."
+                    },
+                    ScenarioChoice("Keep things chill over filter coffee & laughs", "☕") { e ->
+                        val nb = (person.bond + 6).coerceIn(0, 100)
+                        e.save.edit().putInt("kt_cust_p_bond_${person.slot}", nb).apply()
+                        e.applyDelta(stressDelta = -12, happinessDelta = 8, logText = "☕ Chilled peacefully with ${person.name} at $hangout.")
+                        "Zero stress, good vibes! Bond $nb%, Stress -12."
                     }
                 )
             )

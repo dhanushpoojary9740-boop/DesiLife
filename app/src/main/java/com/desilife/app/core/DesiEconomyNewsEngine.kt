@@ -194,6 +194,10 @@ object DesiEconomyNewsEngine {
                 parts.add("👑 ROYAL HERITAGE: ${DesiRoyalDynasty.getRoyalTitle(save, engine.gender).uppercase()} HOSTS GRAND PALACE DURBAR!")
             DesiHospitalSurgeon.getLivesSaved(save) >= 5 ->
                 parts.add("🩺 MEDICAL EXCELLENCE: ${DesiHospitalSurgeon.getMedicalRankTitle(save).uppercase()} ${engine.playerName.uppercase()} HONOURED FOR LIFESAVING SURGERIES!")
+            DesiNightLord.isNightLord(save) && DesiNightLord.getRank(save) >= 4 ->
+                parts.add("🧛 MIDNIGHT CHRONICLES: ${DesiNightLord.getRankTitle(DesiNightLord.getRank(save)).uppercase()} ${engine.playerName.uppercase()} RULES THE SHADOWS!")
+            DesiCruiseCaptain.hasVessel(save) && DesiCruiseCaptain.getVoyagesCount(save) >= 2 ->
+                parts.add("🚢 MARITIME LUXURY: CAPTAIN ${engine.playerName.uppercase()}'S '${DesiCruiseCaptain.getVesselName(save).uppercase()}' SETS NEW CHARTER RECORDS!")
             DesiCricketCareer.getLevel(engine) >= 3 ->
                 parts.add("🏏 IPL BUZZ: ${engine.playerName.uppercase()} SHINES FOR ${DesiCricketCareer.getTeamName(engine).uppercase()}")
             fame >= 65 ->

@@ -337,6 +337,42 @@ object DesiChallengesManager {
                 StepCheck("Reach 60%+ Celebrity Fame") { it.getFame() >= 60 },
                 StepCheck("Keep Stress Under 30%") { it.getStress() <= 30 }
             )
+        ),
+        DesiChallenge(
+            id = "yaksha_night_lord",
+            trophyEmoji = "🧛",
+            title = "The Immortal Yaksha Night-Lord Challenge",
+            rewardCash = 12_00_000,
+            steps = listOf(
+                StepCheck("Awaken the Yaksha or Vetala Night-Lord Bloodline") { DesiNightLord.isNightLord(it.save) },
+                StepCheck("Win 3+ Solar Eclipse Duels") { DesiNightLord.getEclipseWins(it.save) >= 3 },
+                StepCheck("Ascend to Yaksha Night-Lord (Rank 5)") { DesiNightLord.getRank(it.save) >= 5 },
+                StepCheck("Maintain 80%+ Night Essence") { DesiNightLord.getEssence(it.save) >= 80 }
+            )
+        ),
+        DesiChallenge(
+            id = "arabian_ocean_captain",
+            trophyEmoji = "🚢",
+            title = "The Sovereign Ocean Captain Challenge",
+            rewardCash = 14_00_000,
+            steps = listOf(
+                StepCheck("Acquire a Luxury Yacht or Ocean Liner") { DesiCruiseCaptain.hasVessel(it.save) },
+                StepCheck("Command 4+ Safe Sea Voyages") { DesiCruiseCaptain.getVoyagesCount(it.save) >= 4 },
+                StepCheck("Keep Hull Integrity at 85%+") { DesiCruiseCaptain.getHullCondition(it.save) >= 85 },
+                StepCheck("Reach 70%+ Celebrity Fame") { it.getFame() >= 70 }
+            )
+        ),
+        DesiChallenge(
+            id = "custom_squad_legend",
+            trophyEmoji = "👥",
+            title = "The Legendary Inner Circle Challenge",
+            rewardCash = 7_50_000,
+            steps = listOf(
+                StepCheck("Add 3+ Custom Friends / Rivals to Your Life") { DesiCustomPeople.getCount(it.save) >= 3 },
+                StepCheck("Reach 75%+ Happiness") { it.happiness >= 75 },
+                StepCheck("Reach 80%+ Hidden Karma") { it.getKarma() >= 80 },
+                StepCheck("Reach Life Score 650+/1000") { it.getLifeScore() >= 650 }
+            )
         )
     )
 

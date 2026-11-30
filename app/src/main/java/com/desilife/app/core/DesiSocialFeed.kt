@@ -276,6 +276,28 @@ object DesiSocialFeed {
             )
         }
 
+        if (DesiNightLord.isNightLord(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "nightlord", "@MidnightLegendsIN", "🧛",
+                    "Eerie & mesmerizing! Fans spotted @$handleName (${DesiNightLord.getRankTitle(DesiNightLord.getRank(engine.save))}) vanishing into silver mist after midnight!",
+                    Random.nextInt(15000, 140000),
+                    "🌑 Post Cryptic Midnight Riddle (+Fame)"
+                )
+            )
+        }
+
+        if (DesiCruiseCaptain.hasVessel(engine.save)) {
+            posts.add(
+                FeedPost(
+                    "cruise", "@LuxuryYachtsIndia", "🚢",
+                    "Pure Arabian Sea royalty! Captain @$handleName hosted celebrities aboard '${DesiCruiseCaptain.getVesselName(engine.save)}' off Goa & Lakshadweep!",
+                    Random.nextInt(12000, 115000),
+                    "⚓ Drop Sunset Deck Reel (+Fame)"
+                )
+            )
+        }
+
         if (DesiPodcastEmpire.hasPodcast(engine.save)) {
             posts.add(
                 FeedPost(

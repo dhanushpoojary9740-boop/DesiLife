@@ -451,6 +451,15 @@ object DesiRealismManager {
         },
         BucketGoal("rhythm_virtuoso", "🪘", "Perform 3+ Live Classical / Bolly Concerts", 1_25_000, "+₹1.25L & +8 Fame") {
             DesiRhythmConcert.getConcertsPlayed(it.save) >= 3
+        },
+        BucketGoal("night_lord_ascend", "🧛", "Awaken Night-Lord Bloodline & Win an Eclipse Duel", 2_00_000, "+₹2 Lakh & +10 Fame") {
+            DesiNightLord.isNightLord(it.save) && DesiNightLord.getEclipseWins(it.save) >= 1
+        },
+        BucketGoal("sea_voyager", "🚢", "Captain 3+ Luxury Indian Ocean Voyages", 2_25_000, "+₹2.25L & +10 Fame") {
+            DesiCruiseCaptain.getVoyagesCount(it.save) >= 3
+        },
+        BucketGoal("custom_circle_goal", "👥", "Add 2+ Custom People to Your Inner Circle", 1_00_000, "+₹1 Lakh & +10 Happy") {
+            DesiCustomPeople.getCount(it.save) >= 2
         }
     )
 
